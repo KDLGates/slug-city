@@ -7,6 +7,7 @@ const FR = { idle: 0, walk: 1, aim: 5, fire: 6, hide: 7, reload: 8, pain: 9, die
 
 function makeGunProp(parent, kind) {
   const g = joint(parent, 0, 0, 0), M = 0x3a3c44, W = 0x7a4a26;
+  if (kind === 'rifle') { part(g, PART.box(0.05, 0.08, 0.36), W, 0, -0.02, -0.16); part(g, PART.cyl(0.018, 0.022, 0.8), M, 0, 0.02, 0.34, { rot: [Math.PI / 2, 0, 0] }); part(g, PART.cyl(0.03, 0.03, 0.22, 8), 0x20222a, 0, 0.09, 0, { rot: [Math.PI / 2, 0, 0] }); part(g, PART.sph(0.034, 7, 5), 0xff3020, 0, 0.09, 0.12, { bright: true }); }
   if (kind === 'tommy') {
     part(g, PART.box(0.05, 0.09, 0.34), M, 0, 0, 0); part(g, PART.cyl(0.018, 0.018, 0.26), 0x555862, 0, 0.01, 0.28, { rot: [Math.PI / 2, 0, 0] });
     part(g, PART.cyl(0.1, 0.1, 0.06, 12), 0x2a2b32, 0, -0.1, 0.04, { rot: [0, 0, Math.PI / 2] }); part(g, PART.box(0.045, 0.1, 0.2), W, 0, -0.03, -0.24); part(g, PART.box(0.04, 0.05, 0.12), W, 0, -0.04, 0.2);
@@ -42,6 +43,9 @@ function makeBiped(o) {
     part(head, PART.cyl(0.07, 0.08, 0.12), 0xc88a62, 0, -0.02, 0); part(head, PART.box(0.21, 0.27, 0.22), 0xd89a70, 0, 0.13, 0.01); part(head, PART.box(0.22, 0.09, 0.23), 0x5a3420, 0, 0.03, 0.02);
     part(head, PART.box(0.23, 0.065, 0.1), 0x101014, 0, 0.17, 0.09); part(head, PART.box(0.24, 0.09, 0.26), 0xd86a1c, 0, 0.29, 0); part(head, PART.box(0.2, 0.025, 0.16), 0xd86a1c, 0, 0.255, 0.18);
   }
+  if (o.spikes) for (let i = 0; i < 5; i++) part(head, PART.cone(0.035, 0.16, 6), o.spikes, 0, 0.33 - Math.abs(i - 1.5) * 0.03, 0.1 - i * 0.07, { rot: [-i * 0.25, 0, 0] });
+  if (o.goggles) { part(head, PART.box(0.3, 0.07, 0.06), 0x201c24, 0, 0.2, 0.17); part(head, PART.cyl(0.045, 0.045, 0.05, 8), 0xff4030, 0.07, 0.2, 0.2, { rot: [Math.PI / 2, 0, 0], bright: true }); }
+  if (o.helmet) { part(head, PART.sph(0.2, 12, 8), o.helmet, 0, 0.2, -0.01, { scl: [1, 0.85, 1.05] }); part(head, PART.cyl(0.215, 0.215, 0.03, 12), o.helmet, 0, 0.17, 0); }
   if (o.hat) { part(head, PART.cyl(0.24, 0.25, 0.03, 12), o.hat, 0, 0.27, -0.03); part(head, PART.cyl(0.13, 0.16, 0.15, 12), o.hat, 0, 0.35, -0.04); part(head, PART.cyl(0.162, 0.165, 0.035, 12), 0xb02838, 0, 0.3, -0.04); }
   const arms = [], legs = [];
   for (const s of [-1, 1]) {
@@ -52,7 +56,9 @@ function makeBiped(o) {
     part(hp, PART.cyl(0.1 * B, 0.075 * B, 0.42, 8), o.pants || o.suit, 0, -0.2, 0, { stripe: o.stripe || 0 }); part(kn, PART.cyl(0.075 * B, 0.06 * B, 0.4, 8), o.pants || o.suit, 0, -0.19, 0); part(kn, PART.box(0.11 * B, 0.09, 0.24), 0x1c1a20, 0, -0.38, 0.05);
     legs.push({ hp, kn });
   }
-  const gun = makeGunProp(torso, o.gun || 'tommy');
+  const gun = makeGunProp(torso, o.gun || 'tommy'), extra = joint(torso, 0, 0, 0);
+  if (o.shield) { part(extra, PART.cyl(0.52, 0.52, 0.07, 14), 0x6a5a44, 0.02, 0.12, 0.46, { rot: [Math.PI / 2, 0, 0], spots: 9 }); part(extra, PART.torus(0.5, 0.045, 6, 18), 0xa08850, 0.02, 0.12, 0.48); part(extra, PART.torus(0.27, 0.035, 6, 14), 0x8a7848, 0.02, 0.12, 0.5); part(extra, PART.sph(0.1, 8, 6), 0xc8a850, 0.02, 0.12, 0.5); }
+  if (o.keg) { part(extra, PART.cyl(0.2, 0.2, 0.46, 12), 0xb0b4bc, 0, 0.3, 0.36); for (const y of [0.12, 0.3, 0.48]) part(extra, PART.torus(0.2, 0.022, 5, 14), 0x7a2020, 0, y, 0.36, { rot: [Math.PI / 2, 0, 0] }); part(extra, PART.cyl(0.012, 0.012, 0.14, 5), 0xe0d0a0, 0, 0.58, 0.36); part(extra, PART.sph(0.055, 7, 5), 0xffd040, 0, 0.67, 0.36, { bright: true }); }
   const puddle = part(root, PART.cyl(0.55, 0.6, 0.02, 14), 0x86b838, 0, 0.012, -0.7, { scl: [1, 1, 1.3] });
   const setArm = (i, x, z, e, y = 0) => { arms[i].sh.rotation.set(x, y, z); arms[i].el.rotation.set(e, 0, 0); };
   const setLeg = (i, h, k, z = 0) => { legs[i].hp.rotation.set(h, 0, z); legs[i].kn.rotation.x = k; };
@@ -77,7 +83,24 @@ function makeBiped(o) {
     } else if (f === FR.toss) { setArm(1, -2.7, -0.2, -0.5); torso.rotation.set(-0.15, -0.4, 0); gun.position.set(-0.22, 0.15, 0.2); gun.rotation.set(1, 0, 0); }
     else if (f === FR.kick) { setLeg(1, -1.5, 0.15); torso.rotation.x = -0.3; setLeg(0, 0.1, 0.15); }
   };
-  return { root, pose };
+  return { root, pose(f) {
+    pose(f); const down = f >= FR.die && f <= FR.dead; extra.visible = !down && (f !== FR.pain || !!o.keg);
+    if (o.keg) { gun.visible = false; if (!down) { setArm(0, -1.0, 0.35, -0.75); setArm(1, -1.0, -0.35, -0.75); } }
+    if (o.shield && extra.visible) { setArm(0, -0.9, 0.2, -0.7); gun.position.set(-0.3, f === FR.fire || f === FR.aim ? 0.52 : 0.42, 0.36); gun.rotation.set(0, 0, 0); }
+  } };
+}
+
+// One muscle, one mouth
+function makeLeech() {
+  const root = new THREE.Group(), seg = [], RX = { rot: [Math.PI / 2, 0, 0] };
+  for (let i = 0; i < 6; i++) { const r = 0.105 - Math.abs(i - 1.6) * 0.014; seg.push(part(root, PART.sph(r, 9, 7), i & 1 ? 0x7a2c48 : 0xa03c5c, 0, r, 0.26 - i * 0.12, { spots: 26 })); }
+  const mouth = part(root, PART.cyl(0.075, 0.05, 0.05, 10), 0xe07088, 0, 0.11, 0.35, RX), hole = part(root, PART.cyl(0.045, 0.045, 0.055, 8), 0x20040c, 0, 0.11, 0.355, RX), teeth = [];
+  for (let i = 0; i < 6; i++) teeth.push(part(root, PART.cone(0.014, 0.05, 4), 0xf4ecc8, 0, 0.11, 0.39, RX));
+  const eyes = [-1, 1].map((s) => part(root, PART.sph(0.024, 6, 5), 0xffe060, s * 0.055, 0.2, 0.27, { bright: true }));
+  return { root, pose(f) {
+    const up = [0, 0.09, 0.04, 0][f]; seg.forEach((m, i) => { m.position.y = 0.09 + Math.max(0, Math.sin(i * 1.1 + f * 2.1)) * up + (i === 0 ? up * 0.8 : 0); m.position.z = (0.26 - i * 0.12) * (f === 1 ? 0.75 : 1.05); });
+    const z = f === 1 ? 0.27 : 0.34, y = seg[0].position.y + 0.02; mouth.position.set(0, y, z); hole.position.set(0, y, z + 0.005); teeth.forEach((t, i) => { const a = (i / 6) * TAU; t.position.set(Math.cos(a) * 0.05, y + Math.sin(a) * 0.05, z + 0.04); }); eyes.forEach((e, i) => e.position.set(i ? 0.055 : -0.055, y + 0.09, z - 0.07));
+  } };
 }
 
 // Regulars and staff at the Salt Lick. Frames: 0-1 idle, 2-3 talking, 4 ducking, 5 waving.
@@ -227,6 +250,12 @@ function bakeActors() {
   R.sheets = {
     goon: R.bakeSheet(makeBiped({ head: 'slug', skin: 0xb4c04a, suit: 0x3e4466, stripe: 13, hat: 0x30344e, gun: 'tommy' }), 16, 8, 96, 2.3, 40),
     enforcer: R.bakeSheet(makeBiped({ head: 'slug', skin: 0xc88a50, suit: 0x6a2434, stripe: 13, hat: 0x4a1824, gun: 'tommy' }), 16, 8, 96, 2.3, 20),
+    goonb: R.bakeSheet(makeBiped({ head: 'slug', skin: 0x86b070, suit: 0x5a4a34, pants: 0x2e3644, spikes: 0xe04890, gun: 'tommy' }), 16, 8, 96, 2.3, 40),
+    marksman: R.bakeSheet(makeBiped({ head: 'slug', skin: 0x78a0a8, suit: 0x34302c, goggles: true, hat: 0x26221e, gun: 'rifle' }), 16, 8, 96, 2.3, 8),
+    shellback: R.bakeSheet(makeBiped({ head: 'slug', skin: 0xb88858, suit: 0x3c4438, helmet: 0x7a6a50, gun: 'tommy', shield: true, bulk: 1.1 }), 16, 8, 96, 2.3, 8),
+    shellbare: R.bakeSheet(makeBiped({ head: 'slug', skin: 0xb88858, suit: 0x3c4438, helmet: 0x7a6a50, gun: 'tommy', bulk: 1.1 }), 16, 8, 96, 2.3, 8),
+    kegger: R.bakeSheet(makeBiped({ head: 'slug', skin: 0xd06848, suit: 0xc8b890, pants: 0x4a2a2a, spikes: 0xffb030, keg: true }), 16, 8, 96, 2.3, 12),
+    leech: R.bakeSheet(makeLeech(), 4, 8, 48, 0.9, 50),
     bruiser: R.bakeSheet(makeBiped({ head: 'slug', skin: 0x9a7ab0, suit: 0xd8d0c0, belly: 0xd8d0c0, pants: 0x3a3a44, gun: 'shotgun', bulk: 1.45 }), 16, 8, 96, 2.3, 12),
     drone: R.bakeSheet(makeDrone(), 4, 8, 48, 1.4, 16),
     boss: R.bakeSheet(makeBoss(), 8, 8, 184, 5.6, 2),

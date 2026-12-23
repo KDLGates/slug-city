@@ -14,12 +14,12 @@ Object.assign(G, {
   // gunfire carries along open sight lines; walls and windows muffle it
   noise(x, z, r) { for (const e of G.enemies) if (!e.dead && !e.awake && !e.ambush && Math.hypot(e.x - x, e.z - z) < r * 0.75) { const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz) || 0.01, open = d < r * 0.22 || G.world.ray(e.x, e.y + 1.5, e.z, dx / d, 0, dz / d, d, { sector: e.sec }).t > d - 0.6; if (open) FX.after(rnd(0.05, 0.4), () => e.alert()); } },
   wake(g) { for (const e of G.enemies) if (e.group === g && !e.dead) { e.ambush = false; e.alert(); } },
-  spawnWave(n) { for (const [t, x, z] of G.waves[n] || []) { const e = new Enemy(t, x, z, { group: 'w' + n }); G.enemies.push(e); e.awake = true; e.state = 'react'; e.t = rnd(0.2, 0.8); e.last = { x: G.player.x, z: G.player.z }; e.lostT = 0; } Snd.play('alert', G.player); G.waves[n] = null; },
+  spawnWave(n) { for (const [t, x, z] of G.waves[n] || []) { if (t === 'leech') { const s = G.world.find(x, z); FX.goo(x, G.world.fl(s, x, z) + 0.2, z, 7, 0, 0, s); Snd.play('squish', { x, z }); } const e = new Enemy(t, x, z, { group: 'w' + n }); G.enemies.push(e); e.awake = true; e.state = 'react'; e.t = rnd(0.2, 0.8); e.last = { x: G.player.x, z: G.player.z }; e.lostT = 0; } Snd.play('alert', G.player); G.waves[n] = null; },
   checkpoint(id) { const p = G.player; G.cp = { x: p.x, z: p.z, yaw: p.yaw, id }; },
-  onPlayerHit(zone) { G.hitThisShot = true; HUD.mark = 0.12; HUD.markHead = zone === 'head'; Snd.play('hitmark'); if (zone === 'head') G.hitStop = 0.035; },
+  onPlayerHit(zone) { if (zone === 'shield') { HUD.mark = 0.05; HUD.markHead = false; return; } G.hitThisShot = true; HUD.mark = 0.12; HUD.markHead = zone === 'head'; Snd.play('hitmark'); if (zone === 'head') G.hitStop = 0.035; },
   win() {
     if (G.mode === 'win') return; G.mode = 'win'; document.exitPointerLock && document.exitPointerLock(); const s = G.stats, acc = s.shots ? Math.round((s.hits / s.shots) * 100) : 0, m = Math.floor(s.time / 60), ss = String(Math.floor(s.time % 60)).padStart(2, '0');
-    $('tally').innerHTML = [['Time', m + ':' + ss], ['Par', '9:00'], ['Pests controlled', Math.min(s.kills, s.total) + ' / ' + s.total], ['Secrets', s.secrets + ' / ' + s.secretTotal], ['Accuracy', acc + '%'], ['Headshots', s.heads], ['Deaths', s.deaths], ['Invoice total', '$' + G.player.score.toLocaleString('en-US')]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+    $('tally').innerHTML = [['Time', m + ':' + ss], ['Par', '9:00'], ['Pests controlled', Math.min(s.kills, s.total) + ' / ' + s.total], ['Secrets', s.secrets + ' / ' + s.secretTotal], ['Accuracy', acc + '%'], ['Headshots', s.heads], ['Finishers', s.execs || 0], ['Longest chain', Rush.best], ['Deaths', s.deaths], ['Invoice total', '$' + G.player.score.toLocaleString('en-US')]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
     show('win');
   },
 });
@@ -29,7 +29,7 @@ function newGame() {
   for (const m of R.sectorMeshes) if (m) { R.scene.remove(m); m.geometry.dispose(); }
   R.sectorMeshes = []; for (const p of G.world ? G.world.props : []) { if (p.mesh) R.scene.remove(p.mesh); if (p.glass) R.scene.remove(p.glass); if (p.screen) R.scene.remove(p.screen); }
   const P = R.decals.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, -99); P.needsUpdate = true; R.decalOwner.fill(null);
-  FX.reset(); Object.assign(G, { enemies: [], pickups: [], projectiles: [], doors: [], lifts: [], breakwalls: [], mirrors: [], flags: {}, keys: {}, tokens: new Set(), navQ: [], nadeCool: 10, aiBudget: 1, objective: null, bossE: null, camdesk: null, time: 0, quakeT: 0, cp: null, hitStop: 0 });
+  FX.reset(); Rush.reset(); Object.assign(G, { chains: [], zones: [], slowT: 0, fightT: 0, enemies: [], pickups: [], projectiles: [], doors: [], lifts: [], breakwalls: [], mirrors: [], flags: {}, keys: {}, tokens: new Set(), navQ: [], nadeCool: 10, aiBudget: 1, objective: null, bossE: null, camdesk: null, time: 0, quakeT: 0, cp: null, hitStop: 0 });
   G.stats = { kills: 0, total: 0, secrets: 0, secretTotal: 0, shots: 0, hits: 0, heads: 0, time: 0, deaths: 0 }; HUD.msgs = []; HUD.quip = null; HUD.hintT = 0; Music.setTrack(0); Music.queued = undefined; Music.on = true; Music.heat = 0;
   G.world = new World(SECTORS);
   for (const s of G.world.sectors) R.buildSector(s);
@@ -38,7 +38,7 @@ function newGame() {
   G.nav = new Nav(G.world); G.setObjective('start'); G.cp = { x: -13.2, z: 7, yaw: EAST }; G.world.byId.alley.seen = true;
 }
 function respawn() {
-  const o = G.player, p = (G.player = new Player(G.cp.x, G.cp.z, G.cp.yaw)); p.arms = o.arms; p.arms.reloadT = -1; p.arms.cook = -1; p.score = Math.max(0, o.score - 500); p.arms.res.cal = Math.max(p.arms.res.cal, 24); if (p.arms.own.shotgun) p.arms.res.shells = Math.max(p.arms.res.shells, 6);
+  const o = G.player, p = (G.player = new Player(G.cp.x, G.cp.z, G.cp.yaw)); p.arms = o.arms; p.arms.reloadT = -1; p.arms.cook = -1; p.score = Math.max(0, o.score - 500); Rush.reset(false); p.iframe = 1.5; p.arms.res.cal = Math.max(p.arms.res.cal, 24); if (p.arms.own.shotgun) p.arms.res.shells = Math.max(p.arms.res.shells, 6);
   G.projectiles = []; for (const e of G.enemies) if (!e.dead && e.awake && e.type !== 'boss') { e.releaseToken(); e.state = 'react'; e.t = 2.5; e.lostT = 9; e.canSee = false; } if (G.bossE.awake) { G.bossE.phase = 'crawl'; G.bossE.pt = 2; } G.say(pick(['THEY DO NOT PAY ME ENOUGH.', 'HAZARD PAY. DEFINITELY HAZARD PAY.', 'WORSE THAN THE TERMITES.']));
 }
 
@@ -47,7 +47,8 @@ const EMPTY = {};
 function tick(dt, inp) {
   G.time += dt; if (!G.player.dead) G.stats.time += dt; G.nadeCool -= dt; G.aiBudget = 1;
   if (G.navQ.length) { const q = G.navQ.shift(); G.nav.refresh(...q); }
-  const p = G.player, was = p.sec; p.update(dt, inp);
+  Rush.update(dt); const p = G.player, was = p.sec; p.update(dt, inp); Grime.update(dt);
+  for (const z of G.zones) if (!z.done && p.x > z.x0 && p.x < z.x1 && p.z > z.z0 && p.z < z.z1) { z.done = true; z.fn(); }
   if (p.sec !== was || !p.sec.seen) { p.sec.seen = true; for (const w of p.sec.walls) if (w.nb) w.nb.seen = true; G.onEnter(p.sec); }
   if (p.dead && p.deadT > 1 && inp.firePressed) { respawn(); return; }
   for (const d of G.doors) d.update(dt); for (const l of G.lifts) l.update(dt);
@@ -68,7 +69,7 @@ function drawWorld() {
   let ex = p.camX, ey = p.camY, ez = p.camZ, yaw = p.yaw + p.recY, pitch = p.pitch + p.recP, roll = p.roll;
   if (menu) { const t = performance.now() / 1000; ex = 1.5 + Math.sin(t * 0.1) * 2; ez = 9.4; ey = 2.1; yaw = -1.05 + Math.sin(t * 0.13) * 0.28; pitch = 0.06; roll = 0; }
   if (p.shake > 0 && !menu) { const s = p.shake * p.shake * 0.03; yaw += rnd(-s, s); pitch += rnd(-s, s); roll += rnd(-s, s) * 1.5; ey += rnd(-s, s); }
-  const zoom = lerp(1, WEAPONS[p.arms.cur].zoom, p.ads) * (p.sprinting ? 1.04 : 1), hf = (G.opts.fov * Math.PI) / 180, vf = 2 * Math.atan(Math.tan(hf / 2) / Math.max(1.2, R.cam.aspect)) * zoom; R.vfov = vf;
+  const zoom = lerp(1, WEAPONS[p.arms.cur].zoom, p.ads) * (p.sprinting ? 1.05 : 1) * (R.rushK = damp(R.rushK || 1, Rush.on > 0 ? 1.1 : 1, 8, 1 / 60)), hf = (G.opts.fov * Math.PI) / 180, vf = 2 * Math.atan(Math.tan(hf / 2) / Math.max(1.2, R.cam.aspect)) * zoom; R.vfov = vf;
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
   R.setView(R.cam, ex, ey, ez, yaw, pitch, roll, (vf * 180) / Math.PI, G.opts.shear);
   R.shared.eye.value.set(ex, ey, ez);
@@ -94,7 +95,7 @@ function drawWorld() {
   r.setRenderTarget(R.main); r.clear(); r.render(R.scene, R.cam);
   if (!menu && !p.dead && G.mode !== 'win') { drawViewmodel(p); r.clearDepth(); r.render(R.vmScene, R.vmCam); }
   const u = R.postMat.uniforms; u.usePal.value = G.opts.palette ? 1 : 0; u.grey.value = p.dead ? 0.6 : 0; u.vig.value = p.cover && !p.exposed ? 0.55 : 0.28 + p.suppress * 0.4;
-  if (p.hurtT > 0 || p.dead) u.tint.value.set(0.75, 0.06, 0.03, Math.min(0.75, p.hurtT + (p.dead ? 0.4 : 0))); else if (p.gotFlash > 0) u.tint.value.set(1, 0.85, 0.35, p.gotFlash * 0.8); else if (p.hp < 30) u.tint.value.set(0.7, 0.05, 0.03, 0.18 + 0.1 * Math.sin(G.time * 5)); else u.tint.value.w = 0;
+  if (p.hurtT > 0 || p.dead) u.tint.value.set(0.75, 0.06, 0.03, Math.min(0.75, p.hurtT + (p.dead ? 0.4 : 0))); else if (Rush.on > 0) u.tint.value.set(1, 0.66, 0.16, 0.08 + 0.04 * Math.sin(G.time * 9)); else if (p.gotFlash > 0) u.tint.value.set(1, 0.85, 0.35, p.gotFlash * 0.8); else if (p.hp < 30) u.tint.value.set(0.7, 0.05, 0.03, 0.18 + 0.1 * Math.sin(G.time * 5)); else u.tint.value.w = 0;
   r.setRenderTarget(null); r.render(R.postScene, R.postCam);
 }
 R.shadows = [];
@@ -129,7 +130,7 @@ function drawViewmodel(p) {
 // ---------------------------------------------------------------- input
 const IN = { k: {}, fire: false, aim: false, q: {}, mdx: 0, mdy: 0, lastD: 0, locked: false, soft: false };
 function gatherInput() {
-  const k = IN.k, q = IN.q, inp = { fwd: k.KeyW, back: k.KeyS, left: k.KeyA, right: k.KeyD, sprint: k.ShiftLeft || k.ShiftRight, crouchHeld: k.KeyC, fire: IN.fire, aim: IN.aim, nadeHeld: k.KeyG, firePressed: q.fire, jump: q.Space, crouch: q.KeyC, cover: q.KeyQ, use: q.KeyE, reload: q.KeyR, kick: q.KeyF, nadeDown: q.KeyG };
+  const k = IN.k, q = IN.q, inp = { fwd: k.KeyW, back: k.KeyS, left: k.KeyA, right: k.KeyD, sprint: k.ShiftLeft || k.ShiftRight, crouchHeld: k.KeyC, fire: IN.fire, aim: IN.aim, nadeHeld: k.KeyG, firePressed: q.fire, jump: q.Space, crouch: q.KeyC, cover: q.KeyQ, use: q.KeyE, rush: q.KeyV, reload: q.KeyR, kick: q.KeyF, nadeDown: q.KeyG };
   IN.q = {}; return inp;
 }
 const show = (id) => { for (const e of document.querySelectorAll('.screen')) e.hidden = e.id !== id; document.body.dataset.screen = id || ''; };
@@ -185,12 +186,12 @@ function frame_(t) {
 G.frame = (raw) => {
   if (G.mode === 'play') {
     const p = G.player, key = IN.k; if (!p.dead) { const tr = 2.6 * raw / (0.0022 * G.opts.sens); p.look(((key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0)) * tr, ((key.ArrowDown ? 1 : 0) - (key.ArrowUp ? 1 : 0)) * tr * 0.6); }
-    G.hitStop -= raw; const dt = raw * (G.hitStop > 0 ? 0.12 : 1), n = Math.max(1, Math.ceil(dt / 0.02)), inp = gatherInput();
-    for (let i = 0; i < n; i++) { tick(dt / n, inp); if (!i) for (const k of ['firePressed', 'jump', 'crouch', 'cover', 'use', 'reload', 'kick', 'nadeDown']) inp[k] = false; }
+    G.hitStop -= raw; G.slowT -= raw; const dt = raw * (G.hitStop > 0 ? 0.12 : G.slowT > 0 ? 0.35 : 1), n = Math.max(1, Math.ceil(dt / 0.02)), inp = gatherInput();
+    for (let i = 0; i < n; i++) { tick(dt / n, inp); if (!i) for (const k of ['firePressed', 'jump', 'crouch', 'cover', 'use', 'reload', 'kick', 'rush', 'nadeDown']) inp[k] = false; }
     if (G.quakeT > 0) { G.quakeT -= raw; G.player.shake = Math.max(G.player.shake, Math.min(0.9, G.quakeT)); }
     IN.mdx *= 0.6; IN.mdy *= 0.6;
-  } else if (G.mode === 'menu') { G.time += raw; }
-  Music.update(); drawWorld(); HUD.draw(raw);
+  } else if (G.mode === 'menu') { G.time += raw; Grime.update(raw); }
+  Snd.setRain(); Music.update(); drawWorld(); HUD.draw(raw);
 };
 
 function boot() {

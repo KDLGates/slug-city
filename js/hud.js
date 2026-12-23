@@ -45,6 +45,11 @@ const HUD = {
     else if (A.mag[A.cur] === 0) this.ctext(A.res[d.ammo] ? '[R] RELOAD' : 'OUT OF AMMO', cx, cy + 20 * k, '#ff7050', k);
     if (A.cook >= 0) { this.ctext((2.7 - A.cook).toFixed(1), cx, cy - 26 * k, A.cook > 1.7 ? '#ff4030' : '#ffd040', k * 2); }
 
+    // ---- momentum: meter, chain name, finisher prompt
+    { const w = 99 * k, x = W - 104 * k, y = H - barH - 17 * k, f = Rush.on > 0 ? clamp(Rush.on / 7, 0, 1) : Rush.v / 100, full = Rush.on > 0 || Rush.v >= 100, bl = (G.time * 6) & 1; this.text(Rush.on > 0 ? 'SALT RUSH' : full ? '[V] SALT RUSH' : 'RUSH', x, y - k, full ? (bl ? '#ffffff' : '#ffd040') : '#a29db0', k); c.fillStyle = '#14121a'; c.fillRect(x, y + 9 * k, w, 5 * k); c.fillStyle = full ? (bl ? '#fff3d0' : '#ffb020') : '#ff5a9a'; c.fillRect(x + 1, y + 9 * k + 1, (w - 2) * f, 5 * k - 2); if (G.time < Rush.saveT) { c.fillStyle = '#6a2030'; c.fillRect(x, y + 14 * k, w * clamp((Rush.saveT - G.time) / 80, 0, 1), k); } if (Rush.chain > 1) { const s = 'X' + Rush.chain; this.text(s, x + w - textW(s, k), y - k, '#ffe07a', k); } }
+    if (Rush.ann) { const a = Rush.ann, age = 1.5 - a.t, kk = Math.min(k * (a.big > 1 ? 3 : 2) + (age < 0.07 ? k : 0), Math.max(1, Math.floor((W * 0.94) / textW(a.s)))); this.ctext(a.s, cx, cy - 74 * k, a.t < 0.3 && (G.time * 20) & 1 ? '#ff5a9a' : age < 0.12 ? '#ffffff' : '#ffd040', kk, '#6a1030'); }
+    for (const e of G.enemies) if (!e.dead && e.state === 'dazed') { const dx = e.x - p.x, dz = e.z - p.z, D = Math.hypot(dx, dz); if (D < 4 && (dx * fwdX(p.yaw) + dz * fwdZ(p.yaw)) / (D || 1) > 0.6) { this.ctext('[F] FINISH HIM', cx, cy - 34 * k, (G.time * 8) & 1 ? '#ffffff' : '#80ffa0', k); break; } }
+
     // ---- cover widget
     const y0 = H - barH - 22 * k;
     if (p.cover) {

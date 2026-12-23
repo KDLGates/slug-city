@@ -20,11 +20,13 @@ const Snd = {
       this.verb = c.createConvolver(); this.verb.buffer = ir; const vg = c.createGain(); vg.gain.value = 0.22; this.verb.connect(vg); vg.connect(this.comp);
       const nb = (this.noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate)), d = nb.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const rs = c.createBufferSource(), rf = c.createBiquadFilter(); this.rain = c.createGain(); this.rain.gain.value = 0; rs.buffer = nb; rs.loop = true; rf.type = 'bandpass'; rf.frequency.value = 1500; rf.Q.value = 0.35; rs.connect(rf); rf.connect(this.rain); this.rain.connect(this.comp); rs.start();
       this.setVol();
       c.resume();
     } catch (e) { this.ctx = null; }
   },
   setVol() { if (this.ctx) { this.master.gain.value = G.opts.vol; this.mus.gain.value = G.opts.music * 0.55; } },
+  setRain() { if (this.rain) { const s = G.mode === 'play' && G.player.sec, v = !s ? 0 : s.sky ? 0.11 : 0.035; this.rain.gain.value += (v - this.rain.gain.value) * 0.08; } },
   // Returns an input node panned/attenuated for a world position (or straight to the bus)
   bus(pos, gain = 1, wet = 0.5) {
     const c = this.ctx, g = c.createGain(), p = G.player;
@@ -55,14 +57,14 @@ const Snd = {
     g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(vol, T + att); g.gain.exponentialRampToValueAtTime(0.0001, T + dur);
     o.connect(g); g.connect(dst); o.start(T); o.stop(T + dur + 0.02);
   },
-  play(name, pos = null, k = 1) {
+  play(name, pos = null, k = 1, arg) {
     if (!this.ctx || G.mode === 'menu') return;
     const now = this.ctx.currentTime, gap = SFX_GAP[name] || 0.02;
     if (this.last[name] && now - this.last[name] < gap) return;
     this.last[name] = now;
     const fn = SFX[name]; if (!fn) return;
     const b = this.bus(pos, k, name.startsWith('ui') ? 0 : 0.5);
-    if (b) fn(b, this);
+    if (b) fn(b, this, arg);
   },
 };
 const SFX_GAP = { impact: 0.03, flesh: 0.04, casing: 0.06, glass: 0.05, step: 0.1, squish: 0.05, ball: 0.03, whiz: 0.07, creak: 0.3 };
@@ -129,6 +131,19 @@ const SFX = {
   fire(b, s) { s.noise(b, { dur: 0.5, vol: 0.25, type: 'bandpass', f0: 700, f1: 400, q: 0.6, att: 0.1 }); },
   hitmark(b, s) { s.noise(b, { dur: 0.025, vol: 0.32, type: 'bandpass', f0: 3400, q: 2 }); },
   uikill(b, s) { s.tone(b, { dur: 0.07, vol: 0.2, type: 'square', f0: 300, f1: 200 }); },
+  // ---- momentum
+  ready(b, s) { [440, 660, 880].forEach((f, i) => s.tone(b, { t: i * 0.08, dur: 0.3, vol: 0.22, type: 'square', f0: f })); },
+  rush(b, s) { s.tone(b, { dur: 0.5, vol: 0.7, type: 'sawtooth', f0: 70, f1: 420, att: 0.05 }); s.noise(b, { dur: 0.45, vol: 0.5, type: 'bandpass', f0: 400, f1: 5000, q: 1, att: 0.1 }); s.tone(b, { t: 0.4, dur: 0.9, vol: 1.5, f0: 120, f1: 28 }); s.noise(b, { t: 0.4, dur: 0.7, vol: 1, f0: 4000, f1: 120 }); [110, 165, 220].forEach((f) => s.tone(b, { t: 0.4, dur: 1.1, vol: 0.28, type: 'sawtooth', f0: f })); },
+  rushend(b, s) { s.tone(b, { dur: 0.6, vol: 0.4, type: 'sawtooth', f0: 300, f1: 60 }); },
+  chain(b, s, n) { const f = 220 * 2 ** (Math.min(n, 12) / 12); [1, 1.5, 2].forEach((m, i) => s.tone(b, { t: i * 0.05, dur: 0.35, vol: 0.26, type: 'square', f0: f * m })); s.tone(b, { dur: 0.3, vol: 0.8, f0: 110, f1: 40 }); },
+  finish(b, s) { s.noise(b, { dur: 0.3, vol: 1.3, f0: 3000, f1: 150 }); s.tone(b, { dur: 0.3, vol: 1.5, f0: 160, f1: 32 }); s.noise(b, { t: 0.06, dur: 0.4, vol: 0.9, type: 'bandpass', f0: 1000, f1: 200, q: 2 }); },
+  slam(b, s) { s.tone(b, { dur: 0.22, vol: 1.3, f0: 110, f1: 30 }); s.noise(b, { dur: 0.16, vol: 1, f0: 1400, f1: 150 }); },
+  shield(b, s) { for (const m of [1, 2.3, 3.9]) s.tone(b, { dur: 0.22 / m + 0.04, vol: 0.32 / m, type: 'triangle', f0: 330 * m }); s.noise(b, { dur: 0.05, vol: 0.4, type: 'highpass', f0: 2500 }); },
+  fuse(b, s) { s.tone(b, { dur: 0.05, vol: 0.5, type: 'square', f0: 1250 }); s.noise(b, { dur: 0.12, vol: 0.25, type: 'highpass', f0: 4500 }); },
+  laser(b, s) { s.tone(b, { dur: 1.3, vol: 0.22, type: 'sawtooth', f0: 260, f1: 1100, att: 0.2 }); },
+  lock(b, s) { for (let i = 0; i < 3; i++) s.tone(b, { t: i * 0.09, dur: 0.06, vol: 0.4, type: 'square', f0: 1700 }); },
+  heart(b, s) { s.tone(b, { dur: 0.13, vol: 0.9, f0: 70, f1: 38 }); s.tone(b, { t: 0.16, dur: 0.12, vol: 0.6, f0: 62, f1: 36 }); },
+  thunder(b, s) { s.noise(b, { dur: 2.6, vol: 0.8, f0: 420, f1: 45, att: 0.08 }); s.noise(b, { t: 0.3, dur: 1.8, vol: 0.5, f0: 240, f1: 40, att: 0.2 }); },
   stinger(b, s) { [98, 98, 131, 147].forEach((f, i) => s.tone(b, { t: i * 0.16, dur: i === 3 ? 0.9 : 0.15, vol: 0.4, type: 'sawtooth', f0: f })); },
 };
 
@@ -206,9 +221,9 @@ const Music = {
   // play one sixteenth, t seconds from now; returns its length
   emit(t) {
     if (this.queued !== undefined && this.step % 16 === 0) { this.setTrack(this.queued); this.queued = undefined; }
-    const T = this.tracks[this.track], dt = 60 / T.bpm / 4, s = this.step % 16, bar = ((this.step / 16) | 0) % 8, h = this.heat, dst = Snd.mus, hot = h > 0.5;
+    const T = this.tracks[this.track], dt = 60 / (T.bpm * (Rush.on > 0 ? 1.14 : 1)) / 4, s = this.step % 16, bar = ((this.step / 16) | 0) % 8, h = this.heat, dst = Snd.mus, hot = h > 0.5;
     if (!this.sec || (s === 0 && bar === 0)) this.sec = this.compose(T);
-    const Q = this.sec, shift = Q.move[bar] + Q.up, hz = (n, o = 1) => T.root * o * 2 ** ((n + shift) / 12), thin = Q.thin && !hot && bar < 4, fill = bar === 7 && s >= 12, r = Math.random;
+    const Q = this.sec, shift = Q.move[bar] + Q.up, hz = (n, o = 1) => T.root * o * 2 ** ((n + shift) / 12), thin = Q.thin && !hot && Rush.on <= 0 && bar < 4, fill = bar === 7 && s >= 12, r = Math.random;
     // bass, with the odd octave hop so no two passes are quite the same
     let n = T.bass[Q.bass[bar]][s];
     if (n !== null) {
@@ -219,7 +234,7 @@ const Music = {
     const K = Q.drums.k[s], S = Q.drums.s[s];
     if (fill) { Snd.noise(dst, { t, dur: 0.1, vol: 0.12 + (s - 11) * 0.04, type: 'bandpass', f0: 1500 + (s - 12) * 250, f1: 800, q: 0.8 }); if (s === 12 || s === 15) Snd.tone(dst, { t, dur: 0.16, vol: 0.5, f0: 190 - (s - 12) * 22, f1: 70 }); }
     else if (!thin) {
-      if (K === 'K' || (hot && K === 'k')) Snd.tone(dst, { t, dur: 0.14, vol: 0.7, f0: 140, f1: 38 });
+      if (K === 'K' || (hot && K === 'k') || (Rush.on > 0 && s % 4 === 0)) Snd.tone(dst, { t, dur: 0.14, vol: 0.7, f0: 140, f1: 38 });
       if (S === 'S' || (hot && S === 's')) Snd.noise(dst, { t, dur: 0.15, vol: (S === 'S' ? 0.25 : 0.12) + h * 0.15, type: 'bandpass', f0: 1900, f1: 900, q: 0.8 });
     } else if (s === 0) Snd.tone(dst, { t, dur: 0.14, vol: 0.6, f0: 140, f1: 38 });
     if (s === 0 && bar === 0 && this.count > 1) Snd.noise(dst, { t, dur: 0.9, vol: 0.1, type: 'highpass', f0: 5200 }); // crash into the new section
@@ -230,7 +245,7 @@ const Music = {
     if (l !== null) { const o = Q.voice === 2 ? 4 : 8, ty = Q.voice === 1 ? 'triangle' : 'square', v = Q.voice === 1 ? 0.15 : 0.085; Snd.tone(dst, { t, dur: dt * 2.2, vol: v, type: ty, f0: hz(l, o) }); Snd.tone(dst, { t: t + dt * 3, dur: dt * 1.8, vol: v * 0.35, type: ty, f0: hz(l, o) }); }
     // colour
     if (Q.extra === 1 && !thin && (s === 6 || s === 14)) for (const q of [0, 3, 7]) Snd.tone(dst, { t, dur: dt * 1.3, vol: 0.045, type: 'sawtooth', f0: hz(q, 4) });
-    if ((Q.extra === 2 || thin) && s % 2 === (thin ? 0 : 1)) Snd.tone(dst, { t, dur: dt * 1.6, vol: thin ? 0.06 : 0.035, type: 'triangle', f0: hz(T.scale[(s * 3 + bar * 2) % T.scale.length], 8) });
+    if ((Q.extra === 2 || thin || Rush.on > 0) && s % 2 === (thin ? 0 : 1)) Snd.tone(dst, { t, dur: dt * 1.6, vol: thin ? 0.06 : 0.035, type: 'triangle', f0: hz(T.scale[(s * 3 + bar * 2) % T.scale.length], 8) });
     this.step++; return dt;
   },
 };

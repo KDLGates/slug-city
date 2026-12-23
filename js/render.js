@@ -379,7 +379,7 @@ R.updateSectorLights = () => {
     s.lightMul = damp(s.lightMul, k, 24, 1 / 60);
     let c = s.lightBase;
     if (s.on && s.fx === 'disco') { const h = Math.floor(T * 2.13) % 5; c = [[0.75, 0.35, 0.8], [0.35, 0.55, 0.9], [0.85, 0.5, 0.3], [0.4, 0.8, 0.5], [0.85, 0.35, 0.5]][h]; }
-    for (let i = 0; i < 3; i++) { s.lightCur[i] = c[i] * s.lightMul; R.secData[s.idx * 4 + i] = clamp(s.lightCur[i] * 127.5, 0, 255); }
+    for (let i = 0; i < 3; i++) { s.lightCur[i] = c[i] * s.lightMul + (s.sky ? R.bolt || 0 : 0); R.secData[s.idx * 4 + i] = clamp(s.lightCur[i] * 127.5, 0, 255); }
     R.secData[s.idx * 4 + 3] = 255;
   }
   R.secTex.needsUpdate = true;

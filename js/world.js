@@ -31,7 +31,15 @@ class World {
     let b = [1e9, 1e9, -1e9, -1e9];
     for (const w of this.walls) b = [Math.min(b[0], w.ax), Math.min(b[1], w.az), Math.max(b[2], w.ax), Math.max(b[3], w.az)];
     this.bounds = b;
+    // Walls near each 2 m cell, padded by 1 m, in the same order as this.walls
+    const S = 2, nx = (this.gw = Math.ceil((b[2] - b[0]) / S) + 1), nz = Math.ceil((b[3] - b[1]) / S) + 1;
+    this.grid = Array.from({ length: nx * nz }, () => []);
+    for (const w of this.walls) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const x = b[0] + (i + 0.5) * S, z = b[1] + (j + 0.5) * S, t = clamp((x - w.ax) * w.nz - (z - w.az) * w.nx, 0, w.len);
+      if (Math.hypot(x - w.ax - w.nz * t, z - w.az + w.nx * t) < S * 0.71 + 1) this.grid[j * nx + i].push(w);
+    }
   }
+  near(x, z, r) { return r > 1 ? this.walls : this.grid[Math.floor((z - this.bounds[1]) / 2) * this.gw + Math.floor((x - this.bounds[0]) / 2)] || this.walls; }
   static rect(x0, z0, x1, z1) { return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]; }
   static area(p) {
     let a = 0;
@@ -135,7 +143,9 @@ class World {
       break;
     }
     if (!o.noProps) {
+      const ex = ox + dx * hit.t, ez = oz + dz * hit.t, bx0 = Math.min(ox, ex), bx1 = Math.max(ox, ex), bz0 = Math.min(oz, ez), bz1 = Math.max(oz, ez);
       for (const p of this.props) {
+        if (p.x0 > bx1 || p.x1 < bx0 || p.z0 > bz1 || p.z1 < bz0) continue;
         if (!p.shootable || !p.alive || (o.skip && o.skip.has(p)) || (o.see && p.seeThru)) continue;
         const r = rayBox(ox, oy, oz, dx, dy, dz, p.x0, p.y0, p.z0, p.x1, p.y1, p.z1, hit.t);
         if (r) hit = { t: r.t, tExit: r.t1, kind: 'prop', prop: p, nx: r.nx, ny: r.ny, nz: r.nz, mat: p.mat, sector: hit.sector };
@@ -157,7 +167,7 @@ class World {
   }
   // Is a cylinder free to stand here?
   fits(x, z, feet, r, h, ignore) {
-    for (const w of this.walls) {
+    for (const w of this.near(x, z, r)) {
       const px = x - w.ax, pz = z - w.az, side = px * w.nx + pz * w.nz;
       if (side < -1e-3 || side > r) continue;
       const a = clamp(px * w.nz - pz * w.nx, 0, w.len);
@@ -165,6 +175,7 @@ class World {
       if (Math.hypot(x - cx, z - cz) < r - 1e-3 && this.wallBlocks(w, cx, cz, feet, h)) return false;
     }
     for (const p of this.props) {
+      if (p.x0 > x + r || p.x1 < x - r || p.z0 > z + r || p.z1 < z - r) continue;
       if (!p.solid || !p.alive || p === ignore) continue;
       if (p.y1 <= feet + STEP_H || p.y0 >= feet + h) continue;
       const cx = clamp(x, p.x0, p.x1), cz = clamp(z, p.z0, p.z1);
@@ -175,6 +186,7 @@ class World {
   ground(x, z, feet, r, sector) {
     let y = sector ? this.fl(sector, x, z) : feet, prop = null;
     for (const p of this.props) {
+      if (p.x0 > x + r || p.x1 < x - r || p.z0 > z + r || p.z1 < z - r) continue;
       if (!p.solid || !p.alive || p.y1 > feet + STEP_H || p.y1 <= y) continue;
       const cx = clamp(x, p.x0, p.x1), cz = clamp(z, p.z0, p.z1);
       if ((x - cx) ** 2 + (z - cz) ** 2 < r * r * 0.6) { y = p.y1; prop = p; }
@@ -190,7 +202,7 @@ class World {
       a.x += dx / n; a.z += dz / n;
       for (let k = 0; k < 4; k++) {
         let moved = false;
-        for (const w of this.walls) {
+        for (const w of this.near(a.x, a.z, a.r)) {
           const px = a.x - w.ax, pz = a.z - w.az, side = px * w.nx + pz * w.nz;
           if (side < -a.r * 0.5 || side > a.r) continue;
           const t = clamp(px * w.nz - pz * w.nx, 0, w.len);
@@ -204,6 +216,7 @@ class World {
           moved = bumped = true;
         }
         for (const p of this.props) {
+          if (p.x0 > a.x + a.r || p.x1 < a.x - a.r || p.z0 > a.z + a.r || p.z1 < a.z - a.r) continue;
           if (!p.solid || !p.alive || p === ignore || p.y1 <= a.y + STEP_H || p.y0 >= a.y + a.h) continue;
           const cx = clamp(a.x, p.x0, p.x1), cz = clamp(a.z, p.z0, p.z1);
           const ex = a.x - cx, ez = a.z - cz, d2 = ex * ex + ez * ez;

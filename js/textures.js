@@ -37,6 +37,7 @@ class Px {
 
 const TEXDEF = [];
 const tex = (name, w, h, mat, fn) => { const p = new Px(w, h); fn(p); TEXDEF.push({ name, w, h, mat, p }); };
+const pick2 = (x, y) => (hash2(x, y, 32) > 0.5 ? [170, 214, 200] : [96, 150, 100]);
 const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 
 function paintBrick(p, base, mortar, seed, bw = 16, bh = 8) {
@@ -82,6 +83,24 @@ function neon(p, s, y, c, k = 1) {
   eachGlyphPx(s, (gx, gy) => { const x0 = Math.round((p.w - textW(s, k)) / 2); p.rect(x0 + gx * k, y + gy * k, k, k, c, 128); });
 }
 function frame(p, c, t = 2, a = 255) { p.rect(0, 0, p.w, t, c, a).rect(0, p.h - t, p.w, t, c, a).rect(0, 0, t, p.h, c, a).rect(p.w - t, 0, t, p.h, c, a); }
+
+// Years of neglect: blotches, chips and drips baked over a clean texture
+function wear(p, { stain = 0.4, tint = [0.62, 0.56, 0.5], drips = 0, drip = 0.6, chips = 0, dark = 0.9, seed = 1 }) {
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    const i = p.i(x, y); if (p.d[i + 3] < 200) continue;
+    const n = vnoise((x / p.w) * 3, (y / p.h) * 3, 3, seed) * 0.65 + vnoise((x / p.w) * 12, (y / p.h) * 12, 12, seed + 1) * 0.35, k = clamp((n - 0.5) * 6, 0, 1) * stain;
+    for (let q = 0; q < 3; q++) p.d[i + q] = clamp(p.d[i + q] * dark * (1 - k + k * tint[q]), 0, 255);
+  }
+  for (let i = 0; i < drips; i++) { const x = (hash2(i, 1, seed) * p.w) | 0, y = (hash2(i, 2, seed) * p.h) | 0, L = 8 + hash2(i, 3, seed) * 26; for (let k = 0; k < L; k++) { const f = 1 - (1 - drip) * (1 - k / L); p.mul(x, y + k, f); if (k < L * 0.5) p.mul(x + 1, y + k, (f + 1) / 2); } }
+  for (let i = 0; i < chips; i++) { const x = (hash2(i, 4, seed) * p.w) | 0, y = (hash2(i, 5, seed) * p.h) | 0, r = 1 + ((hash2(i, 6, seed) * 3) | 0); for (let b = 0; b < r; b++) for (let a = 0; a < r + 1; a++) p.mul(x + a, y + b, b === 0 ? 0.45 : 0.68); }
+}
+const WEAR = {
+  brick: { stain: 0.75, drips: 7, chips: 12, seed: 3 }, brickd: { stain: 0.8, drips: 7, chips: 12, seed: 4 }, facadeA: { stain: 0.6, drips: 12, chips: 14, seed: 5 }, facadeB: { stain: 0.6, drips: 12, chips: 14, seed: 6 }, facadeC: { stain: 0.6, drips: 12, chips: 14, seed: 7 },
+  concrete: { stain: 0.7, drips: 4, chips: 10, seed: 8 }, asphalt: { stain: 0.75, chips: 16, tint: [0.5, 0.5, 0.58], seed: 9 }, sidewalk: { stain: 0.7, chips: 16, seed: 10 }, planks: { stain: 0.6, chips: 10, seed: 11 }, darkwood: { stain: 0.55, chips: 8, seed: 12 }, stagewood: { stain: 0.6, chips: 12, seed: 13 },
+  wainscot: { stain: 0.5, drips: 6, chips: 6, seed: 14 }, carpet: { stain: 0.8, tint: [0.5, 0.42, 0.4], seed: 15 }, walltile: { stain: 0.7, tint: [0.7, 0.68, 0.42], drips: 10, chips: 8, seed: 16 }, floortile: { stain: 0.7, tint: [0.66, 0.6, 0.42], chips: 10, seed: 17 }, kitchentile: { stain: 0.8, tint: [0.5, 0.42, 0.36], chips: 8, seed: 18 },
+  ceil: { stain: 0.75, tint: [0.72, 0.58, 0.36], seed: 19 }, corr: { stain: 0.8, tint: [0.78, 0.5, 0.34], drips: 14, seed: 20 }, metal: { stain: 0.6, tint: [0.8, 0.56, 0.4], drips: 8, seed: 21 }, garage: { stain: 0.6, tint: [0.78, 0.56, 0.4], drips: 10, seed: 22 }, dumpster: { stain: 0.7, tint: [0.8, 0.5, 0.36], drips: 8, seed: 23 }, cratemetal: { stain: 0.4, chips: 6, seed: 24 },
+  curtain: { stain: 0.5, seed: 25 }, doorclub: { stain: 0.5, drips: 5, chips: 8, seed: 26 }, doormetal: { stain: 0.6, tint: [0.8, 0.56, 0.4], drips: 8, chips: 6, seed: 27 }, doorwood: { stain: 0.5, chips: 8, seed: 28 }, white: { stain: 0.5, tint: [0.8, 0.74, 0.5], seed: 29, dark: 0.94 }, leather: { stain: 0.5, chips: 3, seed: 30 }, fridge: { stain: 0.5, tint: [0.8, 0.66, 0.44], drips: 4, seed: 31 }, steel: { stain: 0.5, tint: [0.7, 0.6, 0.44], seed: 32 },
+};
 
 function generateTextures() {
   // --- structure
@@ -174,8 +193,8 @@ function generateTextures() {
   const btn = (c) => (p) => { p.each((x, y) => [92, 94, 104]); p.bevel(0, 0, 24, 24, 0.45).disc(11.5, 11.5, 7, [40, 38, 44]).disc(11.5, 11.5, 5.5, c, 128).disc(10, 10, 1.5, [255, 255, 255], 128); };
   tex('btnred', 24, 24, 'metal', btn([240, 50, 40])); tex('btngreen', 24, 24, 'metal', btn([60, 230, 80]));
   tex('signsalt', 128, 40, 'glass', (p) => { p.each(() => [26, 18, 40]); frame(p, [255, 70, 170], 2, 128); p.ctext('THE', 5, [90, 220, 255], 1, 128); neon(p, 'SALT LICK', 17, [255, 90, 190], 2); });
-  tex('signguns', 128, 32, 'wood', (p) => { p.each((x, y) => shade([44, 84, 52], 0.9 + hash2(x, y, 2) * 0.15)); frame(p, [220, 180, 80], 2); p.ctext("GUS'S", 5, [250, 236, 190]); p.ctext('GUNS & BAIT', 17, [255, 210, 70]); });
-  tex('signgarage', 128, 24, 'metal', (p) => { p.each(() => [28, 44, 104]); frame(p, [230, 230, 236], 2); p.ctext('UPLIFT AUTO', 8, [250, 250, 255], 1, 128); });
+  tex('signguns', 128, 40, 'wood', (p) => { p.each((x, y) => shade([44, 84, 52], 0.9 + hash2(x, y, 2) * 0.15)); frame(p, [220, 180, 80], 2); p.ctext("MARGE'S GUNS & BAIT", 6, [255, 210, 70]); p.rect(12, 17, 104, 1, [220, 180, 80]); p.ctext('WE HANDLE YOUR ROD', 24, [250, 236, 190]); });
+  tex('signgarage', 128, 24, 'metal', (p) => { p.each(() => [28, 44, 104]); frame(p, [230, 230, 236], 2); p.ctext("VAL'S LUBE & TUNE", 8, [250, 250, 255], 1, 128); });
   tex('signwc', 40, 16, 'metal', (p) => { p.each(() => [30, 60, 110]); frame(p, [220, 224, 230], 1); p.ctext('RELIEF', 4, [240, 244, 250]); });
   tex('signkitchen', 52, 16, 'metal', (p) => { p.each(() => [120, 40, 30]); frame(p, [240, 220, 180], 1); p.ctext('KITCHEN', 4, [250, 240, 220]); });
   tex('signexit', 40, 16, 'glass', (p) => { p.each(() => [20, 40, 24]); p.ctext('EXIT', 4, [90, 255, 110], 1, 128); });
@@ -183,6 +202,28 @@ function generateTextures() {
   tex('poster1', 48, 64, 'soft', (p) => { p.each((x, y) => [236, 206 - y, 130 - y]); p.disc(24, 28, 12, [150, 190, 70]).rect(17, 10, 2, 10, [150, 190, 70]).rect(29, 10, 2, 10, [150, 190, 70]).disc(18, 9, 2.5, [255, 255, 255]).disc(30, 9, 2.5, [255, 255, 255]).rect(18, 31, 13, 2, [60, 20, 30]); p.ctext('VOTE', 44, [130, 20, 30]).ctext('SLUG', 54, [130, 20, 30]); });
   tex('poster2', 48, 64, 'soft', (p) => { p.each((x, y) => [24, 30 + y, 70 + y]); p.disc(24, 26, 14, [240, 240, 235]).disc(24, 26, 10, [200, 40, 50]); p.ctext('SALT', 23, [255, 255, 255]).ctext('IT IS', 46, [240, 230, 160]).ctext('GOOD', 55, [240, 230, 160]); });
   tex('poster3', 48, 64, 'soft', (p) => { p.each((x, y) => (((x >> 2) + (y >> 2)) & 1 ? [250, 90, 150] : [236, 70, 130])); p.rect(4, 6, 40, 24, [30, 20, 44]).ctext('LIVE', 9, [255, 240, 90]).ctext('TONITE', 19, [90, 230, 255]).ctext('THE DON', 40, [255, 255, 255]).ctext('SINGS', 51, [255, 255, 255]); });
+  // the neighbourhood
+  tex('signsausage', 128, 40, 'glass', (p) => { p.each(() => [34, 14, 12]); frame(p, [255, 170, 40], 2, 128); neon(p, "BIG RICHARD'S", 7, [255, 120, 60]); p.ctext('FOOT LONGS', 20, [255, 230, 120], 1, 128); p.rect(14, 32, 100, 3, [230, 90, 50], 128).disc(14, 33, 2, [230, 90, 50], 128).disc(113, 33, 2, [230, 90, 50], 128); });
+  tex('signlaundry', 128, 40, 'glass', (p) => { p.each(() => [12, 24, 40]); frame(p, [90, 210, 255], 2, 128); neon(p, 'THE WET SPOT', 7, [90, 220, 255]); p.ctext('LAUNDROMAT', 18, [240, 250, 255], 1, 128); p.ctext('WE GET IT OUT', 28, [160, 190, 220]); });
+  tex('signmotel', 96, 56, 'glass', (p) => { p.each(() => [30, 12, 34]); frame(p, [255, 80, 170], 2, 128); p.ctext('THE', 5, [255, 220, 120], 1, 128); neon(p, 'SNUG HARBOR', 15, [255, 100, 190]); p.ctext('MOTEL', 26, [120, 230, 255], 1, 128); p.ctext('HOURLY RATES', 36, [240, 236, 226]); p.ctext('NO VACANCY', 45, [255, 60, 50], 1, 128); });
+  tex('signtow', 112, 28, 'metal', (p) => { p.each((x, y) => shade([210, 160, 40], 0.85 + hash2(x, y, 2) * 0.2)); frame(p, [40, 34, 30], 2); p.ctext('RUBS & TUGS', 5, [40, 30, 28]); p.ctext('BOAT DETAILING', 16, [90, 30, 26]); });
+  tex('signpipe', 128, 28, 'metal', (p) => { p.each((x, y) => shade([190, 196, 200], 0.85 + hash2(x, y, 2) * 0.15)); frame(p, [40, 70, 130], 2); p.ctext('LONGFELLOW & SONS', 5, [30, 50, 110]); p.ctext('WE LAY PIPE 24 HRS', 16, [170, 40, 36]); });
+  const ad = (name, bg, lines, art) => tex(name, 64, 80, 'soft', (p) => { p.each((x, y) => shade(bg, 0.86 + hash2(x >> 1, y >> 1, 7) * 0.2)); frame(p, shade(bg, 0.5), 2); if (art) art(p); for (const [s, y, c] of lines) p.ctext(s, y, c); for (let i = 0; i < 5; i++) { const x = (hash2(i, 3, bg[0]) * 60) | 0, w = 3 + hash2(i, 4, bg[1]) * 8; for (let a = 0; a < w; a++) for (let b = 0; b < w - a; b++) if (i < 2) p.set(i ? 63 - a : a, i ? 79 - b : b, [0, 0, 0], 0); } });
+  ad('adnuts', [214, 170, 90], [['BIG SACK', 6, [120, 30, 24]], ['SALTY NUTS', 56, [120, 30, 24]], ['GRAB SOME!', 67, [50, 34, 26]]], (p) => { p.disc(32, 36, 14, [150, 104, 60]).rect(24, 17, 16, 5, [120, 80, 44]).ctext('NUTS', 33, [250, 236, 200]); });
+  ad('adwood', [84, 130, 96], [['MORNING', 6, [250, 240, 200]], ['WOOD?', 16, [255, 220, 90]], ['WE CAN', 58, [250, 240, 200]], ['HELP. SAWS', 67, [250, 240, 200]]], (p) => { for (let i = 0; i < 3; i++) p.rect(10, 30 + i * 8, 44, 7, [150, 96, 54]).bevel(10, 30 + i * 8, 44, 7, 0.3).disc(53, 33 + i * 8, 3, [220, 180, 120]); });
+  ad('adoyster', [56, 84, 124], [['SHUCK ME!', 6, [255, 240, 200]], ['OYSTER BAR', 56, [255, 220, 90]], ['SLURP LATE', 67, [220, 230, 240]]], (p) => { p.disc(32, 38, 13, [120, 116, 124]).disc(32, 38, 10, [210, 206, 216]).disc(34, 39, 4, [250, 250, 255]); });
+  ad('adstiff', [130, 40, 70], [['STIFF ONES', 6, [255, 240, 200]], ['HALF PRICE', 56, [255, 220, 90]], ['ALL NIGHT', 67, [255, 240, 200]]], (p) => { p.rect(24, 22, 16, 28, [190, 210, 220]).rect(26, 30, 12, 18, [220, 150, 50]).rect(28, 32, 4, 4, [240, 220, 180]).bevel(24, 22, 16, 28, 0.3); });
+  ad('adplumb', [196, 196, 184], [['CLOGGED?', 6, [170, 40, 36]], ['LET US', 56, [40, 50, 90]], ['SNAKE IT', 67, [40, 50, 90]]], (p) => { p.rect(14, 24, 8, 26, [130, 136, 146]).rect(14, 42, 36, 8, [130, 136, 146]).rect(42, 24, 8, 26, [130, 136, 146]).rect(12, 22, 12, 4, [160, 166, 176]).rect(40, 22, 12, 4, [160, 166, 176]); });
+  ad('adbuffet', [220, 110, 50], [['ALL YOU', 6, [255, 244, 210]], ['CAN EAT', 16, [255, 244, 210]], ['CLAMS', 56, [90, 24, 20]], ["DON'T ASK", 67, [90, 24, 20]]], (p) => { p.disc(32, 40, 13, [236, 226, 210]); for (let i = 0; i < 5; i++) p.line(32, 50, 21 + i * 5.5, 30, [170, 150, 130]); });
+  const graf = (name, w, h, lines) => tex(name, w, h, 'none', (p) => { p.each(() => [0, 0, 0, 0]); let i = 0; for (const [s, x, y, k, c] of lines) eachGlyphPx(s, (gx, gy) => { const j = Math.round(Math.sin(gx * 0.35 + y) * k * 0.8); for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) if (hash2(gx * k + a, gy * k + b, y) > 0.1) p.set(x + gx * k + a, clamp(y + gy * k + b + j, 0, h - 1), c); if (hash2(gx, gy, ++i) > 0.95) for (let q = 0; q < 9; q++) if (y + gy * k + j + q < h) p.set(x + gx * k, y + gy * k + j + q, shade(c, 0.8)); }); });
+  graf('graf1', 128, 40, [['SLUGS', 6, 3, 2, [230, 60, 150]], ['SUCK', 68, 14, 2, [230, 60, 150]]]);
+  graf('graf2', 128, 48, [['FOR A GOOD TIME', 4, 4, 1, [120, 220, 240]], ['CALL PEST', 4, 14, 2, [120, 220, 240]], ['CONTROL', 30, 31, 2, [120, 220, 240]]]);
+  graf('graf3', 128, 40, [['SIZE', 4, 3, 2, [250, 200, 60]], ['MATTERS', 38, 20, 2, [250, 200, 60]]]);
+  graf('graf4', 96, 40, [['DON', 6, 3, 2, [150, 230, 90]], ['IS LIMP', 6, 21, 2, [150, 230, 90]]]);
+  graf('graf5', 96, 32, [['AIM', 4, 2, 2, [220, 80, 60]], ['HIGHER, CHAMP', 8, 21, 1, [220, 80, 60]]]);
+  graf('graf6', 96, 32, [['I LICKED IT', 4, 3, 1, [230, 230, 240]], ["SO IT'S MINE", 10, 14, 1, [230, 230, 240]]]);
+  tex('rust', 32, 32, 'metal', (p) => { p.each((x, y) => shade(vnoise(x / 4, y / 4, 8, 3) > 0.5 ? [138, 76, 42] : [92, 58, 44], 0.7 + hash2(x, y, 3) * 0.45)); p.rect(0, 9, 32, 2, [60, 40, 34]).rect(0, 21, 32, 2, [60, 40, 34]); });
+  tex('binbag', 16, 16, 'soft', (p) => p.each((x, y) => shade([40, 40, 50], 0.6 + vnoise(x / 2, y / 2, 8, 5) * 1.2)));
   tex('hazard', 32, 32, 'metal', (p) => p.each((x, y) => ((x + y) % 16 < 8 ? [214, 176, 44] : [34, 30, 32])));
   // --- fx sprites and decals
   const blob = (name, s, cols, seed, bright, rag = 0.35) => tex(name, s, s, 'none', (p) => p.each((x, y) => { const cx = x - s / 2 + 0.5, cy = y - s / 2 + 0.5, a = Math.atan2(cy, cx), r = Math.hypot(cx, cy) / (s / 2); const lim = 1 - rag * vnoise(((a + Math.PI) / TAU) * 9, seed * 1.3, 9, seed); if (r > lim) return [0, 0, 0, 0]; const c = cols[Math.min(cols.length - 1, ((r / lim) * cols.length + (hash2(x, y, seed) - 0.5) * 0.7) | 0)] || cols[0]; return [...c, bright ? 128 : 255]; }));
@@ -221,6 +262,23 @@ function generateTextures() {
   [[240, 236, 226], [240, 200, 50], [50, 80, 200], [210, 40, 40], [130, 50, 150], [230, 120, 40], [40, 130, 70], [130, 40, 40], [30, 28, 34]].forEach((c, i) => tex('ball' + i, 5, 5, 'none', (p) => p.disc(2, 2, 2.3, c).set(1, 1, [255, 255, 255])));
   for (let i = 0; i < 4; i++) tex('fx_gib' + i, 14, 14, 'none', (p) => p.each((x, y) => { const r = Math.hypot(x - 6.5, y - 6.5) / 7, n = vnoise(x / 3, y / 3, 9, 60 + i); return r + n * 0.6 < 1.05 ? shade(n > 0.6 ? [210, 240, 120] : i === 3 ? [70, 66, 90] : [140, 170, 60], 0.7 + n * 0.6) : [0, 0, 0, 0]; }));
 
+  // --- grime decals
+  const rag = (name, w, h, seed, cut, col, soft = 0.25) => tex(name, w, h, 'none', (p) => p.each((x, y) => { const cx = (x + 0.5) / w * 2 - 1, cy = (y + 0.5) / h * 2 - 1, r = Math.hypot(cx, cy), n = vnoise(x / 5, y / 5, 99, seed) * 0.7 + vnoise(x / 2, y / 2, 99, seed + 1) * 0.3, v = 1 - r + (n - 0.5) * 0.9; return v < cut || (v < cut + soft && (x + y) & 1) ? [0, 0, 0, 0] : [...col(x, y, n, v), 255]; }));
+  rag('gr_stain', 40, 40, 81, 0.3, (x, y, n) => shade([40, 36, 40], 0.7 + n * 0.5));
+  rag('gr_spill', 32, 32, 83, 0.38, (x, y, n) => shade([74, 40, 30], 0.7 + n * 0.5));
+  rag('gr_puddle', 48, 40, 85, 0.36, (x, y, n, v) => (hash2(x >> 2, y, 5) > 0.93 && v > 0.55 ? [190, 120, 190] : (x + y * 3) % 17 < 2 && v > 0.5 ? [110, 122, 170] : shade([34, 38, 62], 0.8 + n * 0.5)));
+  rag('gr_soot', 40, 32, 87, 0.34, (x, y, n) => shade([36, 32, 34], 0.7 + n * 0.5), 0.4);
+  rag('gr_mould', 40, 32, 89, 0.38, (x, y, n) => shade([70, 84, 48], 0.6 + n * 0.6), 0.4);
+  tex('gr_drip', 20, 56, 'none', (p) => p.each((x, y) => { const L = 14 + hash2(x >> 1, 3, 9) * 44, k = y / L; return y < L && hash2(x >> 1, 7, 9) > 0.35 && (k < 0.5 || (x + y) & 1) ? shade([50, 42, 38], 0.8 + hash2(x, y, 2) * 0.3) : [0, 0, 0, 0]; }));
+  tex('gr_crack', 40, 40, 'none', (p) => { p.each(() => [0, 0, 0, 0]); let x = 2, y = 20; for (let i = 0; i < 36; i++) { p.set(x | 0, clamp(y, 0, 39) | 0, [26, 24, 28]); if (hash2(i, 2, 6) > 0.8) { let a = x, b = y; const d = hash2(i, 3, 6) > 0.5 ? 1 : -1; for (let q = 0; q < 10; q++) { a += 0.6; b += d * (0.5 + hash2(q, i, 6)); if (b > 1 && b < 38 && a < 38) p.set(a | 0, b | 0, [30, 28, 32]); } } x += 1; y += (hash2(i, 1, 6) - 0.5) * 3; } });
+  tex('gr_paper', 12, 16, 'none', (p) => p.each((x, y) => (hash2(x >> 1, y >> 1, 8) < 0.08 && (x < 2 || y < 2 || x > 9) ? [0, 0, 0, 0] : shade(y % 3 === 1 && x > 1 && x < 10 ? [110, 106, 104] : [196, 190, 172], 0.85 + hash2(x, y, 4) * 0.15))));
+  tex('gr_butts', 24, 20, 'none', (p) => { p.each(() => [0, 0, 0, 0]); for (let i = 0; i < 7; i++) { const x = 2 + hash2(i, 1, 3) * 17, y = 1 + hash2(i, 2, 3) * 17, v = hash2(i, 3, 3) > 0.5; p.line(x, y, x + (v ? 3 : 2), y + (v ? 0 : 2), [214, 208, 196]).set(x | 0, y | 0, [206, 130, 60]); } });
+  tex('gr_glass', 24, 24, 'none', (p) => p.each((x, y) => (hash2(x, y, 31) > 0.93 ? pick2(x, y) : [0, 0, 0, 0])));
+  tex('gr_flyer', 14, 20, 'none', (p) => { p.each((x, y) => (x > 10 && y > 15 && x + y > 28 ? [0, 0, 0, 0] : shade([188, 180, 150], 0.8 + hash2(x, y, 6) * 0.2))); p.rect(2, 3, 10, 2, [70, 30, 40]); for (let y = 8; y < 18; y += 3) p.rect(2, y, 9, 1, [110, 104, 96]); });
+  tex('gr_tyre', 96, 24, 'none', (p) => p.each((x, y) => ((y > 2 && y < 7) || (y > 17 && y < 22)) && hash2(x >> 1, y, 12) > 0.35 + Math.abs(x - 48) / 90 ? [26, 25, 30] : [0, 0, 0, 0]));
+  tex('gr_outline', 56, 32, 'none', (p) => { p.each(() => [0, 0, 0, 0]); const c = [226, 224, 214]; for (let i = 0; i < 150; i++) { const a = (i / 150) * TAU, x = 26 + Math.cos(a) * 21, y = 18 + Math.sin(a) * 9; if (hash2(i, 1, 2) > 0.12) p.set(x | 0, y | 0, c).set((x + 1) | 0, y | 0, c); } p.line(43, 12, 50, 3, c).line(39, 10, 42, 1, c); });
+
+  for (const t of TEXDEF) if (WEAR[t.name]) wear(t.p, WEAR[t.name]);
   // --- pack (shelf)
   TEXDEF.sort((a, b) => b.h - a.h || b.w - a.w);
   let x = 0, y = 0, rowH = 0;

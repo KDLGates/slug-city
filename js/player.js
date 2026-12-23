@@ -17,7 +17,7 @@ class Player {
     Object.assign(this, { x, z, yaw, pitch: 0, r: 0.32, h: 1.72, vx: 0, vy: 0, vz: 0, hp: 100, armor: 0, ground: true, crouch: false, eye: EYE, sec: G.world.find(x, z) });
     this.y = G.world.fl(this.sec, x, z);
     this.arms = new Arsenal();
-    Object.assign(this, { ads: 0, lean: 0, rise: 0, recP: 0, recY: 0, shake: 0, bob: 0, bobA: 0, roll: 0, suppress: 0, cover: null, near: null, edge: 0, blind: false, braced: false, slideT: 0, vault: null, dead: false, score: 0, awayT: 0, hurtT: 0, sinceHurt: 9, gotFlash: 0, dirs: [], coverT: 0, coverBuf: 0, stepD: 0, landK: 0, healT: 0 });
+    Object.assign(this, { ads: 0, lean: 0, rise: 0, recP: 0, recY: 0, shake: 0, bob: 0, bobA: 0, roll: 0, suppress: 0, cover: null, near: null, edge: 0, blind: false, braced: false, slideT: 0, vault: null, dead: false, score: 0, awayT: 0, hurtT: 0, sinceHurt: 9, gotFlash: 0, dirs: [], coverT: 0, coverBuf: 0, stepD: 0, landK: 0, healT: 0, iframe: 0, lungeT: 0, lx: 0, lz: 0, beatT: 0, target: null });
     this.camX = x; this.camY = this.y + EYE; this.camZ = z; this.viewSec = this.sec;
   }
   dir(ax, ay) { // view direction with small angular offsets
@@ -126,20 +126,37 @@ class Player {
   }
   hurt(d, from, kind) {
     if (this.dead || G.mode !== 'play' || G.god) return;
-    d *= [0.55, 1, 1.45][G.opts.difficulty];
+    if (this.iframe > 0) return; d *= [0.42, 0.7, 1.15][G.opts.difficulty] * (Rush.on > 0 ? 0.4 : 1);
     if (this.armor > 0 && kind !== 'fire' && kind !== 'slime') { const a = Math.min(this.armor, d * 0.6); this.armor -= a; d -= a; }
     this.hp -= d; this.sinceHurt = 0; this.hurtT = Math.min(1, this.hurtT + 0.22 + d * 0.018); this.shake = Math.min(1.2, this.shake + 0.08 + d * 0.012);
     if (from) this.dirs.push({ x: from.x, z: from.z, t: 1 });
     if (kind !== 'slime' && kind !== 'fire') Snd.play('hurt', null, 0.8);
+    if (this.hp <= 0 && kind !== 'slime' && kind !== 'fall' && G.time >= Rush.saveT) { // a killing blow buys one last round instead, then has to recharge
+      Rush.saveT = G.time + [30, 45, 80][G.opts.difficulty]; this.hp = 15; Rush.on = 0; Rush.v = 100; Rush.fire(); this.iframe = 1.2; G.slowmo(0.8); Rush.say('LAST CALL', 2); return;
+    }
     if (this.hp <= 0) this.die();
   }
   die() { this.hp = 0; this.dead = true; this.deadT = 0; this.cover = null; this.vault = null; G.stats.deaths++; Snd.play('die'); FX.burst('fx_blood', 14, this.x, this.y + 1, this.z, 3, { sec: this.sec }); }
+  // A dazed enemy in front: the kick carries you to him
+  lunge() {
+    const f = [fwdX(this.yaw), fwdZ(this.yaw)]; let best = null, bd = 4;
+    for (const e of G.enemies) { if (e.dead || e.state !== 'dazed') continue; const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz); if (d < bd && Math.abs(e.y - this.y) < 1.2 && (dx * f[0] + dz * f[1]) / (d || 1) > 0.6 && G.world.los(this.x, this.y + 1.2, this.z, e.x, e.y + 1.2, e.z)) { bd = d; best = e; } }
+    this.target = best; if (!best) return; this.leaveCover(); const d = bd || 1; this.lx = (best.x - this.x) / d; this.lz = (best.z - this.z) / d; this.lungeT = bd > 1.2 ? Math.min(0.24, (bd - 1.1) / 13) : 0; this.iframe = 0.6; best.t = Math.max(best.t, 0.5);
+  }
+  execute(e) {
+    const f = [fwdX(this.yaw), fwdZ(this.yaw)], d = this.arms.d; this.target = null; this.iframe = 0.6; this.shake += 0.35; G.slowmo(0.3); Snd.play('finish');
+    e.hurt(9999, { dx: f[0], dz: f[1], src: 'player', blast: true, exec: true, zone: 'body', weapon: 'boot', dist: 1 }); heal(18);
+    this.arms.addAmmo(d.ammo, { cal: 10, shells: 3, drum: 16, rockets: 1 }[d.ammo]); G.flash('FINISHED +HP +AMMO', 'good'); G.stats.execs = (G.stats.execs || 0) + 1;
+    if (Math.random() < 0.4) G.say(pick(FINISH));
+  }
   kickHit() {
     const W = G.world, f = [fwdX(this.yaw), fwdZ(this.yaw)]; let hit = false;
+    const T = this.target; this.target = null; if (T && !T.dead && Math.hypot(T.x - this.x, T.z - this.z) < 2.6) { this.execute(T); return; }
     for (const q of G.projectiles) if (q.type === 'nade' && Math.hypot(q.x - this.x, q.z - this.z) < 2.1 && Math.abs(q.y - this.y) < 1.4) { q.vx = f[0] * 14; q.vz = f[1] * 14; q.vy = 4.5; q.src = 'player'; q.fuse = Math.max(q.fuse, 0.7); hit = true; G.flash('RETURN TO SENDER', 'good'); }
     for (const e of G.enemies) {
-      if (e.dead) continue; const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz); if (d > 1.75 + e.r || Math.abs(e.y - this.y) > 1.3 || (dx * f[0] + dz * f[1]) / d < 0.55) continue;
-      e.hurt(42, { dx: f[0], dz: f[1], src: 'player', stagger: true, knock: 9, x: e.x, y: e.y + 1, z: e.z, zone: 'body', weapon: 'boot' }); hit = true;
+      if (e.dead) continue; const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz); if (d > 1.85 + e.r || Math.abs(e.y - this.y) > 1.3 || (dx * f[0] + dz * f[1]) / d < 0.5) continue;
+      if (e.state === 'dazed') { this.execute(e); hit = true; continue; }
+      e.hurt(48, { dx: f[0], dz: f[1], src: 'player', stagger: true, knock: 15, x: e.x, y: e.y + 1, z: e.z, zone: 'body', weapon: 'boot' }); hit = true;
     }
     if (!hit) { // props win over walls, so a grate above a sill still gets the boot
       let wall = null;
@@ -167,6 +184,8 @@ class Player {
     const W = G.world;
     this.sinceHurt += dt; this.hurtT = Math.max(0, this.hurtT - dt * 1.4); this.gotFlash -= dt; this.suppress = Math.max(0, this.suppress - dt * 0.5); this.shake = Math.max(0, this.shake - dt * 2.4);
     for (const d of this.dirs) d.t -= dt; this.dirs = this.dirs.filter((d) => d.t > 0);
+    this.iframe -= dt; if (inp.rush) Rush.fire();
+    if (this.hp < 30 && !this.dead && (this.beatT -= dt) <= 0) { this.beatT = 0.45 + this.hp * 0.015; Snd.play('heart'); }
     this.recP = damp(this.recP, 0, 9, dt); this.recY = damp(this.recY, 0, 9, dt);
     if (this.dead) { this.deadT += dt; this.eye = damp(this.eye, 0.25, 5, dt); this.roll = damp(this.roll, 0.5, 4, dt); this.ads = 0; this.camera(dt); return; }
     // a second wind, not a health bar: only tops up to 30
@@ -231,7 +250,7 @@ class Player {
       if (this.near && this.near.t < 0.85 && !this.cover && -(this.vx * this.near.nx + this.vz * this.near.nz) > 1) this.takeCover(); // slide straight into cover
       if (this.slideT <= 0 && !inp.crouchHeld && !this.cover) this.crouch = !roomToStand;
     } else {
-      let sp = sprint ? 8.3 : low ? 2.5 : 5.4; sp *= lerp(1, 0.6, this.ads);
+      let sp = (sprint ? 9.2 : low ? 2.7 : 6.1) * Rush.speed(); sp *= lerp(1, 0.6, this.ads);
       if (this.cover) {
         const cv = this.cover, away = wx * cv.nx + wz * cv.nz; sp = cv.low ? 2.7 : 3.2;
         this.awayT = !cv.snap && wl > 0 && away > 0.65 && !inp.aim ? this.awayT + dt : 0; if (this.awayT > 0.16) this.leaveCover();
@@ -249,7 +268,13 @@ class Player {
       const acc = this.ground ? 13 : 2.6; const tx = wl ? wx * sp : 0, tz = wl ? wz * sp : 0;
       if (this.ground || wl) { this.vx = damp(this.vx, tx, acc, dt); this.vz = damp(this.vz, tz, acc, dt); }
     }
+    if (this.lungeT > 0) { this.lungeT -= dt; this.vx = this.lx * 13; this.vz = this.lz * 13; }
     W.slide(this, this.vx * dt, this.vz * dt);
+    if (this.slideT > 0 || this.sprinting || this.vy < -2) for (const e of G.enemies) { // run over the small, take the legs off the rest
+      if (e.dead || Math.abs(e.y - this.y) > 0.9) continue; const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz) || 0.01, v = Math.hypot(this.vx, this.vz) || 1;
+      if (e.type === 'leech' && d < 0.75) e.hurt(99, { dx: this.vx / v, dz: this.vz / v, src: 'player', blast: true, dist: 1, weapon: 'boot' });
+      else if (this.slideT > 0 && e.type !== 'boss' && e.type !== 'drone' && d < e.r + 0.65 && !(e.tackled > G.time)) { e.tackled = G.time + 1; e.hurt(24, { dx: dx / d, dz: dz / d, src: 'player', stagger: true, knock: 9, weapon: 'boot', dist: 1 }); Snd.play('kickhit'); this.shake += 0.2; }
+    }
     this.sprinting = sprint && Math.hypot(this.vx, this.vz) > 6;
 
     // ---- vertical

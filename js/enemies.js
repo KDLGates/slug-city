@@ -4,10 +4,18 @@
 // the live world, so flipped tables count and shattered crates don't.
 // ================================================================
 const ETYPE = {
-  goon: { hp: 62, speed: 3.9, r: 0.32, h: 1.72, dmg: 4.5, burst: [4, 7], rate: 0.105, spread: 0.052, score: 100, nade: 0.25 },
-  enforcer: { hp: 115, speed: 4.2, r: 0.32, h: 1.72, dmg: 5.5, burst: [6, 9], rate: 0.092, spread: 0.042, score: 250, nade: 0.8 },
-  bruiser: { hp: 290, speed: 2.7, r: 0.46, h: 1.85, dmg: 4.2, pellets: 8, spread: 0.095, score: 500 },
+  goon: { hp: 50, speed: 3.9, r: 0.32, h: 1.72, dmg: 4.5, burst: [4, 7], rate: 0.105, spread: 0.052, score: 100, nade: 0.25 },
+  enforcer: { hp: 100, speed: 4.2, r: 0.32, h: 1.72, dmg: 5.5, burst: [6, 9], rate: 0.092, spread: 0.042, score: 250, nade: 0.8 },
+  bruiser: { hp: 260, speed: 2.7, r: 0.46, h: 1.85, dmg: 4.2, pellets: 8, spread: 0.095, score: 500 },
   drone: { hp: 46, speed: 4.4, r: 0.36, h: 0.8, dmg: 11, score: 150 },
+  // swarms: one hit each, dangerous only if you stand still
+  leech: { hp: 9, speed: 6.4, r: 0.2, h: 0.42, dmg: 5, score: 40 },
+  // one patient shot down a visible laser; the beam locks just before he fires
+  marksman: { hp: 52, speed: 4, r: 0.32, h: 1.72, dmg: 30, score: 200 },
+  // bulletproof from the front until the shield breaks; kick it aside or get round him
+  shellback: { hp: 130, shield: 170, speed: 2.7, r: 0.38, h: 1.75, dmg: 4.5, rate: 0.115, spread: 0.055, score: 350 },
+  // a lit keg on legs. Shoot him near his friends, or punt him into them
+  kegger: { hp: 40, speed: 5.3, r: 0.34, h: 1.72, dmg: 100, score: 150 },
   boss: { hp: 2300, speed: 1.5, r: 1.15, h: 3.1, dmg: 5.5, score: 10000 },
 };
 
@@ -16,22 +24,25 @@ class Enemy {
     const T = ETYPE[type];
     Object.assign(this, { type, T, x, z, r: T.r, h: T.h, hp: T.hp * [0.8, 1, 1.25][G.opts.difficulty], yaw: 0, vx: 0, vz: 0, kx: 0, kz: 0, awake: false, dead: false, state: 'idle', t: 0, frame: 0, anim: rnd(4), path: null, pi: 0, seenT: 0, lostT: 99, suppress: 0, cool: rnd(0.5, 1.2), burst: 0, flash: 0, muzzleT: 0, cover: null, fails: 0, senseT: rnd(0.15), canSee: false, stuck: 0, group: null, flyY: 1.5, strafe: pick([-1, 1]), slow: 0, ...o });
     this.sec = G.world.find(x, z); this.y = o.y !== undefined ? o.y : G.world.fl(this.sec, x, z); this.hpMax = this.hp;
-    this.home = { x, z }; this.last = null;
+    this.home = { x, z }; this.last = null; this.shield = T.shield || 0; this.thrown = 0; this.aimT = 0; this.peeks = 0; this.dist = 99; this.look = type === 'goon' && hash2((x * 10) | 0, (z * 10) | 0, 5) > 0.5 ? 'goonb' : type;
     if (type === 'boss') Object.assign(this, { phase: 'intro', pt: 2.2, armorT: 0, taken: 0, wave: 0 });
   }
   get low() { return this.state === 'hide' || this.state === 'flip' || this.state === 'reload'; }
-  get eyeY() { return this.type === 'drone' ? this.y + 0.4 : this.y + (this.low ? 0.75 : this.type === 'boss' ? 2.6 : 1.5); }
+  get eyeY() { return this.type === 'leech' ? this.y + 0.35 : this.type === 'drone' ? this.y + 0.4 : this.y + (this.low ? 0.75 : this.type === 'boss' ? 2.6 : 1.5); }
   hitTest(ox, oy, oz, dx, dy, dz, max) {
     if (this.type === 'drone') { const cy = this.y + 0.42, tx = this.x - ox, ty = cy - oy, tz = this.z - oz, b = tx * dx + ty * dy + tz * dz, d2 = tx * tx + ty * ty + tz * tz - b * b; return b > 0 && b < max && d2 < 0.17 ? { t: b, zone: d2 < 0.02 ? 'head' : 'body' } : null; }
+    if (this.type === 'leech') { const c = rayCyl(ox, oy, oz, dx, dy, dz, this.x, this.z, this.y, this.y + 0.55, 0.3, max); return c ? { t: c.t, zone: 'body' } : null; }
     const top = this.low ? this.y + 1.02 : this.y + this.h * (this.type === 'boss' ? 1.12 : 1.04), c = rayCyl(ox, oy, oz, dx, dy, dz, this.x, this.z, this.y, top, this.r, max);
     if (!c) return null;
     if (this.type === 'boss') { if (this.phase === 'shell') return { t: c.t, zone: 'armor' }; const front = -(dx * fwdX(this.yaw) + dz * fwdZ(this.yaw)); return { t: c.t, zone: front < 0.15 ? 'armor' : c.y > this.y + 1.55 && c.miss < 0.75 ? 'head' : 'body' }; }
+    if (this.shield > 0 && this.state !== 'pain' && this.state !== 'dazed' && c.y < this.y + 1.36 && -(dx * fwdX(this.yaw) + dz * fwdZ(this.yaw)) > 0.3) return { t: c.t, zone: 'shield' };
     const k = (top - c.y) / (this.low ? 1.02 : this.h);
     if (k < (this.low ? 0.36 : 0.23)) return c.miss < 0.21 * (this.r / 0.32) ? { t: c.t, zone: 'head' } : null; // shots past the ears miss
     return { t: c.t, zone: k > 0.66 && !this.low ? 'leg' : 'body' };
   }
   alert(quiet) {
     if (this.awake || this.dead) return;
+    if (!G.enemies.some((e) => e !== this && e.awake && !e.dead && e.lostT < 8)) G.fightT = G.time; // fights open with one shooter, then build
     this.awake = true; this.state = 'react'; this.t = rnd(0.25, 0.6); this.last = { x: G.player.x, z: G.player.z }; this.lostT = 0;
     if (!quiet) Snd.play('alert', this);
     if (this.group) for (const e of G.enemies) if (e.group === this.group && !e.awake) FX.after(rnd(0.1, 0.6), () => e.alert(true));
@@ -40,28 +51,42 @@ class Enemy {
     if (this.dead) return;
     if (this.type === 'boss' && this.phase === 'intro') return;
     if (this.type === 'boss' && this.phase === 'shell' && !i.blast) d *= 0.4;
+    if (this.shield > 0 && (i.zone === 'shield' || i.blast) && !i.exec) {
+      this.shield -= d; this.alert();
+      if (this.shield <= 0) { Snd.play('clang', this, 1.6); FX.burst(['fx_metal', 'fx_spark'], 22, this.x + fwdX(this.yaw) * 0.4, this.y + 0.9, this.z + fwdZ(this.yaw) * 0.4, 6, { size: 0.18, life: 1.2, sec: this.sec }); this.releaseToken(); this.burst = 0; this.state = 'pain'; this.t = 1.1; G.flash('SHIELD DOWN', 'good'); Rush.add(6); }
+      if (i.zone === 'shield') return;
+    }
+    if (this.type === 'kegger' && i.weapon === 'boot' && !i.exec) { this.alert(true); this.state = 'punt'; this.t = 0.85; this.thrown = 0.85; this.kx = i.dx * 17; this.kz = i.dz * 17; Snd.play('clang', this); if (!G.flags.punt) { G.flags.punt = true; G.say('RETURN THE KEG FOR A DEPOSIT.'); } return; }
     this.hp -= d; this.flash = 0.07; if (!this.awake) { if (i.src === 'player') { d *= 1.5; this.hp -= d / 3; } this.alert(); }
     if (i.src === 'player') { this.last = { x: G.player.x, z: G.player.z }; }
     const heavy = i.stagger || d > 34;
     if (i.dx !== undefined && this.type !== 'boss') { const k = (i.knock || Math.min(5, d * 0.09)) * (this.type === 'bruiser' ? 0.35 : 1); this.kx += i.dx * k; this.kz += i.dz * k; }
     if (this.hp <= 0) return this.die(i, d);
+    if (i.weapon === 'boot') this.thrown = 0.5;
+    if (!this.dazedOnce && this.hp < this.hpMax * 0.32 && !['boss', 'drone', 'leech', 'kegger'].includes(this.type)) { // on the ropes: finish him
+      this.dazedOnce = true; this.releaseToken(); this.burst = 0; this.aimT = 0; this.cover = null; this.path = null; this.state = 'dazed'; this.t = 2.8; Snd.play('pain', this); if (!G.flags.daze) { G.flags.daze = true; G.hint('HE IS DAZED. PRESS F UP CLOSE TO FINISH HIM'); } return;
+    }
     if (this.type === 'boss') { this.taken += d; if (Math.random() < 0.12) Snd.play('pain', this); return; }
     this.slow = i.zone === 'leg' ? 0.9 : this.slow;
+    if (this.state === 'dazed') return;
     const chance = this.type === 'bruiser' ? (heavy ? 0.35 : 0) : heavy ? 1 : d / 60;
     if (Math.random() < chance && this.state !== 'pain') { Snd.play('pain', this); this.releaseToken(); this.state = 'pain'; this.t = heavy ? 0.55 : 0.26; this.burst = 0; }
   }
   die(i, d) {
     this.dead = true; this.t = 0; this.releaseToken(); this.cover = null; G.stats.kills++; const p = G.player; p.score += this.T.score;
     if (i.zone === 'head') { G.stats.heads++; p.score += 50; }
-    const gib = this.type !== 'boss' && ((i.blast && this.hp < -15) || (i.weapon === 'shotgun' && i.dist < 3.2 && this.hp < -20) || this.type === 'drone');
-    if (gib) { this.gibbed = true; FX.gibs(this.x, this.y + this.h * 0.5, this.z, this.sec, this.type === 'drone' ? 5 : 11); } else { Snd.play(i.zone === 'head' ? 'head' : 'death', this); if (i.zone === 'head') FX.goo(this.x, this.eyeY + 0.2, this.z, 14, i.dx || 0, i.dz || 0, this.sec); }
-    Snd.play('uikill'); G.onKill(this, i);
+    const gib = this.type !== 'boss' && ((i.blast && this.hp < -15) || (i.weapon === 'shotgun' && i.dist < 3.2 && this.hp < -20) || i.exec || ['drone', 'leech', 'kegger'].includes(this.type));
+    if (this.type === 'leech') { this.gibbed = true; FX.goo(this.x, this.y + 0.2, this.z, 9, i.dx || 0, i.dz || 0, this.sec); Snd.play('squish', this); }
+    else if (gib) { this.gibbed = true; FX.gibs(this.x, this.y + this.h * 0.5, this.z, this.sec, this.type === 'drone' ? 5 : 11); } else { Snd.play(i.zone === 'head' ? 'head' : 'death', this); if (i.zone === 'head') FX.goo(this.x, this.eyeY + 0.2, this.z, 14, i.dx || 0, i.dz || 0, this.sec); }
+    if (this.type === 'kegger') { const mine = i.src === 'self' ? 'enemy' : 'player'; FX.after(0.06, () => FX.explode(this.x, this.y + 0.8, this.z, 4.7, this.T.dmg * (mine === 'player' ? 1.5 : 1), { src: mine })); }
+    if (i.exec) FX.light(this.x, this.y + 1, this.z, 6, [0.8, 1.2, 0.5], 0.25);
+    if (i.src !== 'self') Snd.play('uikill'); G.onKill(this, i);
     if (this.type === 'goon' || this.type === 'enforcer') { const r = Math.random(), t = p.arms.own.smg && r < 0.45 ? 'drum' : r < 0.62 ? 'bullets' : r < 0.74 ? 'snack' : null; if (t) spawnPickup(t, this.x, this.z, this.y); }
     if (this.type === 'bruiser') spawnPickup('shells', this.x, this.z, this.y);
     if (this.type === 'enforcer' && Math.random() < 0.6) spawnPickup('grenades', this.x + 0.3, this.z, this.y);
   }
   // Only a couple of enemies may shoot at once; the rest keep moving. Keeps fights readable.
-  takeToken() { if (this.token) return true; if (G.tokens.size >= 1 + G.opts.difficulty) return false; G.tokens.add(this); this.token = true; return true; }
+  takeToken() { if (this.token) return true; if (G.tokens.size >= (G.time - (G.fightT || 0) < 5 ? 1 : 1 + G.opts.difficulty)) return false; G.tokens.add(this); this.token = true; return true; }
   releaseToken() { if (this.token) { G.tokens.delete(this); this.token = false; } }
 
   sense(dt) {
@@ -87,7 +112,20 @@ class Enemy {
   }
   move(dt) {
     for (const e of G.enemies) if (e !== this && !e.dead) { const dx = this.x - e.x, dz = this.z - e.z, m = this.r + e.r + 0.1, d = Math.hypot(dx, dz); if (d < m && d > 0.01) { this.vx += (dx / d) * (m - d) * 6; this.vz += (dz / d) * (m - d) * 6; } }
-    G.world.slide(this, (this.vx + this.kx) * dt, (this.vz + this.kz) * dt); const f = Math.exp(-7 * dt); this.kx *= f; this.kz *= f; this.anim += Math.hypot(this.vx, this.vz) * dt * 1.7;
+    const bump = G.world.slide(this, (this.vx + this.kx) * dt, (this.vz + this.kz) * dt);
+    if (this.thrown > 0) { // a kicked body is a projectile
+      this.thrown -= dt; const v = Math.hypot(this.kx, this.kz);
+      if (v > 4.5) {
+        const other = G.enemies.find((e) => e !== this && !e.dead && e.type !== 'boss' && Math.abs(e.y - this.y) < 1 && Math.hypot(e.x - this.x, e.z - this.z) < this.r + e.r + 0.25);
+        if (bump || other) {
+          this.thrown = 0; const dx = this.kx / v, dz = this.kz / v; this.kx *= -0.25; this.kz *= -0.25; Snd.play('slam', this); FX.burst('fx_dust', 6, this.x, this.y + 0.9, this.z, 2, { size: 0.25, g: 0, life: 0.5, sec: this.sec }); G.player.shake += 0.12;
+          if (other) other.hurt(34, { dx, dz, src: 'player', stagger: true, knock: 9 });
+          if (this.type === 'kegger') { this.hp = 0; this.die({ src: 'player', blast: true }, 99); return; }
+          this.hurt(40, { dx: -dx, dz: -dz, knock: 0, src: 'player', stagger: true }); if (this.dead) return;
+        }
+      }
+    }
+    const f = Math.exp((this.thrown > 0 ? -2.6 : -7) * dt); this.kx *= f; this.kz *= f; this.anim += Math.hypot(this.vx, this.vz) * dt * 1.7;
   }
   face(x, z, dt, k = 8) { this.yaw += clamp(angDiff(yawTo(x - this.x, z - this.z), this.yaw), -k * dt, k * dt); }
 
@@ -121,7 +159,7 @@ class Enemy {
   }
   decide() {
     this.releaseToken(); this.burst = 0; const p = G.player;
-    if (this.type === 'bruiser') { this.state = 'chase'; return; }
+    const own = { bruiser: 'chase', leech: 'swarm', kegger: 'bomb', shellback: 'press', marksman: 'snipe' }[this.type]; if (own) { this.state = own; this.path = null; this.rep = 0; return; }
     if (this.dist < 1.7) { this.state = 'melee'; this.t = 0.45; this.did = false; return; }
     if (G.aiBudget <= 0 && this.fails < 5) { this.state = 'react'; this.t = 0.05; return; } // someone else is thinking this tick
     const flank = this.fails > 1 || (p.coverT > 4 && Math.random() < 0.55);
@@ -153,7 +191,46 @@ class Enemy {
     this.t -= dt; this.vx = this.vz = 0; this.cool -= dt;
     switch (this.state) {
       case 'react': this.face(p.x, p.z, dt, 9); if (this.t <= 0) this.decide(); break;
-      case 'pain': this.move(dt); if (this.t <= 0) this.decide(); break;
+      case 'pain': this.move(dt); if (!this.dead && this.t <= 0) this.decide(); break;
+      case 'dazed': this.move(dt); if (this.dead) break; this.yaw += Math.sin(G.time * 7) * dt * 1.5; if (this.t <= 0) { this.hp = Math.max(this.hp, this.hpMax * 0.4); this.decide(); } break;
+      case 'swarm': {
+        const dx = p.x - this.x, dz = p.z - this.z, d = (this.dist = Math.hypot(dx, dz)), wob = Math.sin(G.time * 5 + this.home.x * 9) * 0.55;
+        this.rep -= dt;
+        if (this.canSee && Math.abs(p.y - this.y) < 0.7) { this.path = null; const c = Math.cos(wob), s = Math.sin(wob), sp = this.T.speed * (d < 2 ? 0.8 : 1); this.vx = ((dx * c - dz * s) / (d || 1)) * sp; this.vz = ((dx * s + dz * c) / (d || 1)) * sp; this.face(p.x, p.z, dt, 14); if (d < 0.85) this.vx = this.vz = 0; this.move(dt); }
+        else { if (this.rep <= 0) { this.rep = 0.7 + rnd(0.5); if (!this.goto(p.x, p.z)) this.path = null; } if (this.path) this.follow(dt, 1); }
+        if (d < 1.05 && Math.abs(p.y - this.y) < 0.9 && this.cool <= 0 && !p.vault) { this.cool = rnd(0.8, 1.2); p.hurt(this.T.dmg, this, 'bite'); Snd.play('squish', this); }
+        break;
+      }
+      case 'bomb': {
+        const d = (this.dist = Math.hypot(p.x - this.x, p.z - this.z)); this.beep = (this.beep || 0) - dt; if (this.beep <= 0) { this.beep = clamp(d * 0.045, 0.1, 0.5); Snd.play('fuse', this); }
+        if (Math.random() < dt * 30) FX.part({ tex: 'fx_spark', x: this.x + fwdX(this.yaw) * 0.3, y: this.y + 1.5, z: this.z + fwdZ(this.yaw) * 0.3, vx: rnd(-1, 1), vy: rnd(1, 2.5), vz: rnd(-1, 1), g: 6, life: 0.4, size: 0.06, sec: this.sec });
+        if (d < 1.9 && this.canSee) { this.state = 'fuse'; this.t = 0.6; Snd.play('alert', this); break; }
+        this.rep -= dt; if (this.rep <= 0) { this.rep = 0.45 + rnd(0.25); if (!this.goto(p.x, p.z)) this.path = null; }
+        if (this.path) this.follow(dt, this.slow > 0 ? 0.7 : 1); else if (this.canSee) { this.face(p.x, p.z, dt); this.vx = fwdX(this.yaw) * this.T.speed; this.vz = fwdZ(this.yaw) * this.T.speed; this.move(dt); } break;
+      }
+      case 'fuse': this.face(p.x, p.z, dt, 9); this.move(dt); if (!this.dead && this.t <= 0) { this.hp = 0; this.die({ src: 'self', blast: true }, 99); } break;
+      case 'punt': this.move(dt); if (!this.dead && this.t <= 0) { this.hp = 0; this.die({ src: 'player', blast: true }, 99); } break;
+      case 'press': { // turns slowly, so the way in is round the side
+        const d = (this.dist = Math.hypot(p.x - this.x, p.z - this.z)), l = this.canSee ? p : this.last || p; this.face(l.x, l.z, dt, this.shield > 0 ? 1.9 : 5);
+        if (d < 1.9 && this.canSee) { this.releaseToken(); this.burst = 0; this.state = 'bash'; this.t = 0.42; this.did = false; break; }
+        if (this.burst > 0) { this.gap -= dt; if (this.gap <= 0) { this.gap = this.T.rate; this.burst--; this.shoot(1); this.muzzle('tommy'); if (!this.burst) { this.releaseToken(); this.cool = rnd(1.1, 1.8); } } break; }
+        if (this.canSee && d < 15 && this.cool <= 0 && Math.abs(angDiff(yawTo(p.x - this.x, p.z - this.z), this.yaw)) < 0.3 && this.takeToken()) { this.burst = 7; this.gap = 0.3; break; }
+        this.rep -= dt; if (this.rep <= 0) { this.rep = 0.8 + rnd(0.3); if (!this.goto(l.x, l.z)) this.path = null; }
+        if (this.path && (d > 2.6 || !this.canSee)) { const y = this.yaw; this.follow(dt, this.shield > 0 ? 1 : 1.5); if (this.canSee) this.yaw = y; } break;
+      }
+      case 'bash': this.face(p.x, p.z, dt, 4); if (this.t < 0.16 && !this.did) { this.did = true; Snd.play('kick', this); if (Math.hypot(p.x - this.x, p.z - this.z) < 2.1 && Math.abs(p.y - this.y) < 1.2) { p.hurt(14, this, 'melee'); Snd.play('shield', this); p.leaveCover(); p.vx += fwdX(this.yaw) * 10; p.vz += fwdZ(this.yaw) * 10; } } if (this.t <= 0) { this.state = 'press'; this.cool = 0.5; } break;
+      case 'snipe': {
+        this.dist = Math.hypot(p.x - this.x, p.z - this.z); const A = this.aim || (this.aim = { x: p.camX, y: p.camY, z: p.camZ });
+        if (this.canSee && this.cool <= 0) {
+          if (this.aimT === 0) { A.x = p.camX + rnd(-1.5, 1.5); A.y = p.camY - 0.4; A.z = p.camZ + rnd(-1.5, 1.5); Snd.play('laser', this); } this.aimT += dt; const lock = this.aimT > 1.35;
+          if (!lock) { const k = 1 - Math.exp(-5.5 * dt); A.x += (p.camX - A.x) * k; A.y += (p.camY - 0.12 - A.y) * k; A.z += (p.camZ - A.z) * k; } else if (!this.locked) { this.locked = true; Snd.play('lock'); }
+          this.face(A.x, A.z, 1, 20); const ox = this.x + fwdX(this.yaw) * 0.6, oy = this.y + 1.4, oz = this.z + fwdZ(this.yaw) * 0.6, dx = A.x - ox, dy = A.y - oy, dz = A.z - oz, L = Math.hypot(dx, dy, dz) || 1, h = G.world.ray(ox, oy, oz, dx / L, dy / L, dz / L, 60, { sector: this.sec, see: true });
+          if (!lock || (G.time * 24) & 1) FX.tracers.push({ a: [ox, oy, oz], b: [h.x, h.y, h.z], c: lock ? [1, 0.75, 0.6] : [1, 0.1, 0.08], t: dt + 0.002 });
+          if (this.aimT > 1.68) { fireBullet(ox, oy, oz, dx / L, dy / L, dz / L, { dmg: this.T.dmg, src: 'enemy', pen: 1, color: [1, 0.9, 0.7], sector: this.sec }); this.muzzle('shotgun'); this.aimT = 0; this.locked = false; this.cool = rnd(1.3, 2); if (!this.post && ++this.peeks > 1) { this.peeks = 0; if (this.findCover(true)) { this.cover = null; this.state = 'reloc'; } } }
+        } else { this.locked = false; this.aimT = 0; const l = this.last || p; this.face(l.x, l.z, dt, 4); if (!this.post && this.lostT > 4) { this.rep -= dt; if (this.rep <= 0) { this.rep = 1.5; if (!this.goto(p.x, p.z)) this.path = null; } if (this.path) this.follow(dt, 0.7); } }
+        break;
+      }
+      case 'reloc': if (this.follow(dt, 1.2)) { this.state = 'snipe'; this.cool = 0.4; } break;
       case 'run': {
         // run and gun when caught in the open
         if (this.canSee && this.cool <= 0 && this.dist < 13 && this.takeToken()) { this.burst = 3; this.cool = 1.6; this.gap = 0; }
@@ -237,14 +314,16 @@ class Enemy {
     if (this.t >= 3.4) { this.gone = true; FX.gibs(this.x, this.y + 1.6, this.z, this.sec, 40); Snd.play('bigboom', this); G.quake(1.2); G.onBossDead(); }
   }
   draw() {
-    if (this.gibbed) return; const S = R.sheets[this.type], p = G.player, L = this.sec.lightCur, fl = this.flash > 0 ? 0.7 : 0; let f = 0, y = this.y, sc = 1;
-    if (this.type === 'drone') { f = this.charge ? 2 : (G.time * 4) & 1; } else if (this.type === 'boss') { f = this.dead ? (this.t < 1.2 ? 5 : this.t < 2.4 ? 6 : 7) : this.phase === 'shell' ? 4 : this.muzzleT > 0 ? 3 : this.phase === 'spin' || this.phase === 'gun' ? 2 : this.phase === 'mortar' ? 5 : (G.time * 2.5) & 1; }
+    if (this.gibbed) return; const S = R.sheets[this.type === 'shellback' && this.shield <= 0 ? 'shellbare' : this.look], p = G.player, L = this.sec.lightCur.map((v) => Math.max(v, 0.56)), fl = this.flash > 0 ? 0.7 : this.state === 'dazed' && (G.time * 6) & 1 ? 0.3 : this.state === 'fuse' && (G.time * 20) & 1 ? 0.8 : 0; let f = 0, y = this.y, sc = 1;
+    if (this.type === 'leech') f = Math.hypot(this.vx, this.vz) > 0.4 ? ((this.anim * 1.4) | 0) % 3 : 0; else if (this.type === 'drone') { f = this.charge ? 2 : (G.time * 4) & 1; } else if (this.type === 'boss') { f = this.dead ? (this.t < 1.2 ? 5 : this.t < 2.4 ? 6 : 7) : this.phase === 'shell' ? 4 : this.muzzleT > 0 ? 3 : this.phase === 'spin' || this.phase === 'gun' ? 2 : this.phase === 'mortar' ? 5 : (G.time * 2.5) & 1; }
     else {
       if (this.type === 'bruiser') sc = 1.12;
       if (this.dead) f = Math.min(FR.dead, FR.die + ((this.t * 9) | 0));
-      else { const s = this.state, mv = Math.hypot(this.vx, this.vz) > 0.4; f = s === 'pain' ? FR.pain : s === 'toss' ? FR.toss : s === 'melee' ? FR.kick : s === 'flip' ? FR.kick : s === 'hide' ? (this.t > 0.8 && ((G.time * 2) & 1) ? FR.reload : FR.hide) : this.muzzleT > 0 ? FR.fire : mv ? FR.walk + ((this.anim * 1.6) | 0) % 4 : s === 'peek' || s === 'windup' || s === 'react' ? FR.aim : FR.idle; }
+      else { const s = this.state, mv = Math.hypot(this.vx, this.vz) > 0.4; f = s === 'pain' || s === 'dazed' || s === 'punt' ? FR.pain : s === 'toss' ? FR.toss : s === 'melee' || s === 'bash' ? FR.kick : s === 'flip' ? FR.kick : s === 'hide' ? (this.t > 0.8 && ((G.time * 2) & 1) ? FR.reload : FR.hide) : this.muzzleT > 0 ? FR.fire : mv ? FR.walk + ((this.anim * 1.6) | 0) % 4 : s === 'peek' || s === 'snipe' || s === 'windup' || s === 'react' ? FR.aim : FR.idle; }
     }
     S.add(this.x, y, this.z, f, spriteDir(this.yaw, p.camX, p.camZ, this.x, this.z), L, sc, fl);
+    if (this.aimT > 0 && !this.dead && this.state === 'snipe') { const g = this.locked ? 0.7 : 0.15 + this.aimT * 0.25; R.spr.tex('fx_star', this.x + fwdX(this.yaw) * 0.6, y + 1.42 - g / 2, this.z + fwdZ(this.yaw) * 0.6, g, g, [1, 1, 1]); }
+    if (this.state === 'dazed' && !this.dead) for (let i = 0; i < 3; i++) { const a = G.time * 5 + i * 2.1; R.spr.tex('fx_star', this.x + Math.cos(a) * 0.3, y + 1.85, this.z + Math.sin(a) * 0.3, 0.16, 0.16, [1, 1, 1]); }
     if (this.type !== 'boss' && !this.dead) { const gy = this.type === 'drone' ? G.world.fl(this.sec, this.x, this.z) : y; R.shadows.push([this.x, gy, this.z, this.r * 2.4]); }
   }
 }

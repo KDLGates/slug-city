@@ -37,6 +37,7 @@ function fireBullet(ox, oy, oz, dx, dy, dz, o) {
         end = [x, y, z];
         G.onPlayerHit(best.r.zone, best.e);
         if (best.r.zone === 'armor') { FX.burst('fx_spark', 4, x, y, z, 4, { life: 0.3 }); Snd.play('clang', { x, z }, 0.6); }
+        else if (best.r.zone === 'shield') { FX.burst('fx_spark', 5, x, y, z, 5, { life: 0.3 }); Snd.play('shield', { x, z }, 0.8); }
         else { FX.goo(x, y, z, best.r.zone === 'head' ? 10 : 5, dx, dz, best.e.sec); splatBehind(x, y, z, dx, dy, dz, best.e.sec); }
         break;
       }
@@ -108,9 +109,9 @@ class Arsenal {
   }
   update(dt, inp, p) {
     const d = this.d;
-    this.cool -= dt; this.bloom = damp(this.bloom, 0, 6, dt); this.flashT -= dt; this.kickZ = damp(this.kickZ, 0, 14, dt); this.kickR = damp(this.kickR, 0, 12, dt); this.pumpT = Math.min(1, this.pumpT + dt * 2.4);
+    this.cool -= dt; this.bloom = damp(this.bloom, 0, 6, dt); this.flashT -= dt; this.kickZ = damp(this.kickZ, 0, 14, dt); this.kickR = damp(this.kickR, 0, 12, dt); this.pumpT = Math.min(1, this.pumpT + dt * 2.4 * Rush.rate());
     if (this.boot > 0) { const was = this.boot; this.boot -= dt; if (was > 0.3 && this.boot <= 0.3) p.kickHit(); }
-    if (inp.kick && this.boot <= 0) { this.boot = 0.42; Snd.play('kick'); }
+    if (inp.kick && this.boot <= 0) { this.boot = 0.42; Snd.play('kick'); p.lunge(); }
     // grenades: hold to cook, release to throw
     this.tossT -= dt;
     if (inp.nadeDown && this.cook < 0 && this.nades > 0 && this.tossT <= 0) { this.cook = 0; Snd.play('click'); }
@@ -118,7 +119,7 @@ class Arsenal {
     if (this.next) { this.swap = Math.min(1, this.swap + dt * 6); if (this.swap >= 1) { this.cur = this.next; this.next = null; this.bloom = 0; this.boost = 0; Snd.play('click'); } return; }
     this.swap = Math.max(0, this.swap - dt * 5);
     if (this.reloadT >= 0) {
-      this.reloadT += dt;
+      this.reloadT += dt * Rush.reload();
       if (this.reloadT >= d.reload) {
         if (d.perShell) { this.mag[this.cur]++; this.res[d.ammo]--; Snd.play('shell'); if (this.mag[this.cur] >= d.mag || this.res[d.ammo] <= 0) { this.reloadT = -1; this.pumpT = 0; Snd.play('pump'); } else this.reloadT = 0; }
         else { this.finishReload(); Snd.play('magin'); }
@@ -134,7 +135,7 @@ class Arsenal {
     this.fire(p);
   }
   fire(p) {
-    const d = this.d; this.cool = 60 / d.rpm; this.mag[this.cur]--; G.stats.shots++;
+    const d = this.d; this.cool = 60 / d.rpm / Rush.rate(); if (Rush.on <= 0) this.mag[this.cur]--; G.stats.shots++;
     const eye = p.muzzleOrigin(), spread = this.spreadNow(p), boosted = this.boost > 0; if (boosted) this.boost--;
     const m = R.vm[this.cur].muzzle, f = p.dir(0, 0), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw), side = lerp(0.17, 0, p.ads), dn = lerp(0.13, 0.05, p.ads);
     const mz = [eye.x + f[0] * 0.75 + rx * side, eye.y + f[1] * 0.75 - dn, eye.z + f[2] * 0.75 + rz * side];
@@ -142,7 +143,7 @@ class Arsenal {
       const v = p.dir(rnd(-spread, spread), rnd(-spread, spread)); G.projectiles.push(new Projectile('rocket', mz[0], mz[1], mz[2], v[0] * 27, v[1] * 27, v[2] * 27, 'player', d.dmg));
     } else {
       const n = d.pellets || 1; let hitAny = false; G.hitThisShot = false;
-      for (let i = 0; i < n; i++) { const a = rnd(TAU), r = Math.sqrt(Math.random()) * spread, v = p.dir(Math.cos(a) * r, Math.sin(a) * r); fireBullet(eye.x, eye.y, eye.z, v[0], v[1], v[2], { dmg: d.dmg * (boosted ? 1.25 : 1), src: 'player', head: d.head, pen: d.pen, muzzle: mz, weapon: this.cur, sector: p.viewSec, skip: eye.skip, color: boosted ? [0.6, 1, 0.6] : undefined }); }
+      for (let i = 0; i < n; i++) { const a = rnd(TAU), r = Math.sqrt(Math.random()) * spread, v = p.dir(Math.cos(a) * r, Math.sin(a) * r); fireBullet(eye.x, eye.y, eye.z, v[0], v[1], v[2], { dmg: d.dmg * (boosted ? 1.25 : 1) * Rush.dmg(), src: 'player', head: d.head, pen: d.pen, muzzle: mz, weapon: this.cur, sector: p.viewSec, skip: eye.skip, color: Rush.on > 0 ? [1, 0.95, 0.7] : boosted ? [0.6, 1, 0.6] : undefined }); }
       hitAny = G.hitThisShot; if (hitAny) G.stats.hits++;
     }
     const brace = p.braced ? 0.6 : 1, k = lerp(1, 0.72, p.ads) * brace;

@@ -7,10 +7,10 @@ const NORTH = 0, SOUTH = Math.PI, WEST = Math.PI / 2, EAST = -Math.PI / 2;
 
 const SECTORS = [
   // ---- outside
-  { id: 'alley', rect: [-16, 5, -2, 9], f: 0, c: 12, ft: 'asphalt', ct: null, wt: 'brickd', band: [4, 'facadeB'], light: [0.4, 0.4, 0.58] },
-  { id: 'road', poly: [[-2, 4], [40, 4], [44, 8], [44, 11], [40, 14], [-2, 14]], f: 0, c: 12, ft: 'asphalt', ct: null, wt: 'brickd', band: [4, 'facadeB'], light: [0.46, 0.44, 0.62] },
-  { id: 'walkN', rect: [-2, 0, 40, 4], f: 0.2, c: 12, ft: 'sidewalk', ct: null, wt: 'brick', band: [4, 'facadeA'], loT: 'concrete', light: [0.52, 0.46, 0.6] },
-  { id: 'walkS', rect: [-2, 14, 40, 17], f: 0.2, c: 12, ft: 'sidewalk', ct: null, wt: 'brickd', band: [4, 'facadeC'], loT: 'concrete', light: [0.5, 0.46, 0.6] },
+  { id: 'alley', rect: [-16, 5, -2, 9], f: 0, c: 12, ft: 'asphalt', ct: null, wt: 'brickd', band: [4, 'facadeB'], light: [0.33, 0.33, 0.5] },
+  { id: 'road', poly: [[-2, 4], [40, 4], [44, 8], [44, 11], [40, 14], [-2, 14]], f: 0, c: 12, ft: 'asphalt', ct: null, wt: 'brickd', band: [4, 'facadeB'], light: [0.38, 0.37, 0.54] },
+  { id: 'walkN', rect: [-2, 0, 40, 4], f: 0.2, c: 12, ft: 'sidewalk', ct: null, wt: 'brick', band: [4, 'facadeA'], loT: 'concrete', light: [0.43, 0.38, 0.52] },
+  { id: 'walkS', rect: [-2, 14, 40, 17], f: 0.2, c: 12, ft: 'sidewalk', ct: null, wt: 'brickd', band: [4, 'facadeC'], loT: 'concrete', light: [0.41, 0.38, 0.52] },
   // ---- Gus's Guns & Bait
   { id: 'shopdoor', rect: [11, 17, 13, 18], f: 0.2, c: 2.7, ft: 'planks', ct: 'ceildark', wt: 'planks', light: [0.6, 0.55, 0.5] },
   { id: 'shopwin', rect: [14, 17, 17, 18], f: 1.1, c: 2.7, ft: 'planks', ct: 'ceildark', wt: 'planks', light: [0.6, 0.55, 0.5] },
@@ -27,7 +27,7 @@ const SECTORS = [
   { id: 'bardoor', rect: [14, -1, 17, 0], f: 0.2, c: 0.2, openC: 2.95, upT: 'doorclub', ft: 'carpet', ct: 'ceildark', wt: 'darkwood', light: [0.6, 0.45, 0.5] },
   { id: 'barwin1', rect: [6, -1, 10, 0], f: 1.2, c: 2.9, ft: 'darkwood', ct: 'ceildark', wt: 'darkwood', light: [0.6, 0.45, 0.5] },
   { id: 'barwin2', rect: [20, -1, 24, 0], f: 1.2, c: 2.9, ft: 'darkwood', ct: 'ceildark', wt: 'darkwood', light: [0.6, 0.45, 0.5] },
-  { id: 'bar', rect: [4, -17, 30, -1], f: 0.2, c: 5, ft: 'carpet', ct: 'ceildark', wt: 'wainscot', light: [0.72, 0.52, 0.48] },
+  { id: 'bar', rect: [4, -17, 30, -1], f: 0.2, c: 5, ft: 'carpet', ct: 'ceildark', wt: 'wainscot', light: [0.62, 0.43, 0.4] },
   { id: 'barcounter', in: 'bar', rect: [6.2, -14, 7.2, -4], f: 1.3, c: 5, ft: 'planks', ct: 'ceildark', wt: 'wainscot', loT: 'darkwood', light: [0.85, 0.62, 0.5] },
   { id: 'ring', in: 'bar', rect: [16.5, -15, 28.5, -4.5], f: -0.15, c: 5, ft: 'stagewood', ct: 'ceildark', wt: 'neonstrip', light: [0.6, 0.45, 0.55] },
   { id: 'dance', in: 'ring', rect: [17.5, -14, 27.5, -5.5], f: -0.5, c: 6.6, ft: 'dance', ffx: 3, ct: 'ceildark', wt: 'neonstrip', loT: 'neonstrip', light: [0.6, 0.5, 0.7], fx: 'disco' },
@@ -50,7 +50,7 @@ const SECTORS = [
   { id: 'dockdoor', rect: [35, -11, 36, -9], f: 1.1, c: 1.1, openC: 3.8, upT: 'doorblue', ft: 'concrete', ct: 'ceildark', wt: 'concrete', light: [0.5, 0.5, 0.6] },
   { id: 'platform', rect: [36, -16, 40, -5], f: 1.1, c: 12, ft: 'concrete', ct: null, wt: 'brick', band: [4, 'facadeA'], loT: 'hazard', light: [0.55, 0.5, 0.62] },
   { id: 'ramp', rect: [40, -9, 45, -7], f: 1.1, fs: [-0.22, 0, 40, 0], c: 12, ft: 'metalfloor', ct: null, wt: 'concrete', loT: 'concrete', light: [0.5, 0.48, 0.6] },
-  { id: 'yard', poly: [[36, -18], [58, -18], [58, -6], [54, -2], [36, -2], [36, -5], [40, -5], [40, -7], [45, -7], [45, -9], [40, -9], [40, -16], [36, -16]], f: 0, c: 12, ft: 'asphalt', ct: null, wt: 'corr', band: [4, 'facadeC'], light: [0.48, 0.45, 0.6] },
+  { id: 'yard', poly: [[36, -18], [58, -18], [58, -6], [54, -2], [36, -2], [36, -5], [40, -5], [40, -7], [45, -7], [45, -9], [40, -9], [40, -16], [36, -16]], f: 0, c: 12, ft: 'asphalt', ct: null, wt: 'corr', band: [4, 'facadeC'], light: [0.41, 0.39, 0.54] },
   { id: 'breach', rect: [58, -14, 59.5, -9], f: 0, c: 0, openC: 4.6, upT: 'crackbrick', ft: 'nestfloor', ct: 'nest', wt: 'nest', light: [0.45, 0.6, 0.34] },
   // ---- the nest
   { id: 'arena', poly: [[59.5, -18], [64, -24], [80, -24], [85, -18], [85, -4], [80, 2], [64, 2], [59.5, -4]], f: -0.4, c: 10, ft: 'nestfloor', ct: 'nest', wt: 'nest', light: [0.95, 1.0, 0.8], fx: 'pulse' },
@@ -176,25 +176,32 @@ function buildLevel() {
   const lift = new Lift('lift', 3.2); new BreakWall('wcbreak'); new BreakWall('breach', { big: true });
 
   // ---- alley: teaches kick, crouch, cover
-  S('fence', -2.3, 7, 1, { w: 2 }); S('dumpster', -8.6, 5.65, 0); S('trash', -10.6, 5.5); S('trash', -11.3, 8.5); S('crate', -5, 8.4); S('propane', -15.4, 8.4); S('streetlamp', -13.4, 5.15, 0, { c: [0.7, 0.8, 1] });
-  S('poster', -6, 5.02, 0, { y: 1.0, t: 'poster1' }); S('poster', -12.2, 8.98, 2, { y: 1.0, t: 'poster2' }); P('bullets', -7, 8.2);
+  S('fence', -2.3, 7, 1, { w: 2 }); S('dumpster', -8.6, 5.65, 0); S('trash', -10.6, 5.5); S('trash', -10.4, 8.55); S('crate', -5, 8.4); S('propane', -15.4, 8.4); S('streetlamp', -13.4, 5.15, 0, { c: [0.7, 0.8, 1] });
+  S('poster', -6, 5.02, 0, { y: 1.0, t: 'poster1' }); S('poster', -12.2, 8.98, 2, { y: 1.0, t: 'poster2' }); P('bullets', -7, 8.2); P('shotgun', -9.4, 7.4); P('shells', -4.4, 6);
+  S('bags', -7, 5.5, 0); S('bags', -12.7, 5.5, 0); S('bags', -3.2, 8.5, 2); S('firebarrel', -12.2, 8.5); S('poster', -9.6, 8.98, 2, { y: 1.5, w: 3.4, h: 1.06, t: 'graf1' }); S('poster', -14.4, 5.02, 0, { y: 1.2, w: 1.1, h: 1.38, t: 'adnuts' });
   // ---- street
   S('car', 7.5, 6.2, 0, { t: 'carred' }); S('car', 17.5, 11.2, 0, { t: 'carcab' }); S('car', 28.4, 7, 1, { t: 'carteal' }); S('car', 35.5, 11.8, 0, { t: 'carred' });
   S('barrier', 13, 8.2, 1); S('barrier', 22.6, 5.6, 1); S('barrier', 22.8, 10.4, 1); S('sandbags', 32.4, 8.2, 1); S('barrier', 38, 6.2, 1); S('barrel', 24.2, 12.9); S('barrel', 33.4, 4.6); S('crate', 11.6, 13.3); S('crate', 19.8, 15.6);
   S('hydrant', 4.6, 3.4); S('phone', 2.4, 0.32, 0); S('trash', 12.4, 0.5); S('trash', 19, 16.4); S('trash', 32.6, 1.4); S('dumpster', 34.6, 0.65, 0); S('vending', 25.6, 0.42, 0);
-  for (const x of [1, 12.8, 25, 37]) S('streetlamp', x, 3.6, 0); for (const x of [8.2, 21.4, 33]) S('streetlamp', x, 14.4, 2);
+  for (const x of [1, 12.8, 25, 37]) S('streetlamp', x, 3.6, 0, { flick: x === 12.8 || x === 37 });
+  S('neon', 29.6, 0.1, 0, { y: 2.5, w: 4.6, h: 1.44, t: 'signsausage', c: [1, 0.55, 0.25], ly: -0.4, lr: 6, flick: true, tough: true }); S('neon', 36.6, 0.1, 0, { y: 2.5, w: 4, h: 1.25, t: 'signlaundry', c: [0.35, 0.8, 1], lr: 5, tough: true }); S('neon', 43.9, 9.5, 3, { y: 2.6, w: 2.7, h: 1.58, t: 'signmotel', c: [1, 0.35, 0.7], lr: 6, tough: true });
+  S('neon', 21.6, 16.9, 2, { y: 2.75, w: 4.6, h: 1.01, t: 'signpipe', dark: true, tough: true }); S('neon', 3.2, 16.9, 2, { y: 2.6, w: 4, h: 1, t: 'signtow', dark: true, tough: true });
+  S('manhole', 20.4, 9); S('manhole', 6.4, 9.6); S('manhole', 33.4, 10.4); S('firebarrel', 21, 15.9); S('firebarrel', 39, 1.3);
+  for (const [x, z, r] of [[11, 0.55, 0], [27.2, 0.55, 0], [33.6, 16.3, 2], [18.6, 16.4, 2], [0.2, 16.4, 2], [5.6, 16.4, 2]]) S('bags', x, z, r);
+  for (const [x, z, r, t] of [[3.6, 0.02, 0, 'adplumb'], [11.6, 0.02, 0, 'adstiff'], [32.8, 0.02, 0, 'adbuffet'], [18.8, 16.98, 2, 'adwood'], [0.2, 16.98, 2, 'adoyster'], [34.6, 16.98, 2, 'adnuts']]) S('poster', x, z, r, { y: 0.9, w: 1.1, h: 1.38, t });
+  S('poster', 26.6, 0.02, 0, { y: 1.5, w: 2, h: 0.83, t: 'graf4' }); S('poster', 7.4, 16.98, 2, { y: 0.8, w: 3, h: 1.13, t: 'graf2' }); S('poster', 39.2, 0.02, 0, { y: 0.8, w: 1.5, h: 0.5, t: 'graf6' }); S('poster', 24.2, 16.98, 2, { y: 0.9, w: 2.8, h: 0.88, t: 'graf3' }); for (const x of [8.2, 21.4, 33]) S('streetlamp', x, 14.4, 2);
   S('neon', 15.5, 0.1, 0, { y: 3.15, w: 4.4, h: 1.38, t: 'signsalt', c: [1, 0.35, 0.75], ly: -0.6, lr: 8, lk: 1.2, flick: true, hp: 60 });
-  S('neon', 13.2, 16.9, 2, { y: 2.95, w: 5.2, h: 1.3, t: 'signguns', c: [1, 0.85, 0.5], lr: 5, ly: 0, tough: true }); S('neon', 28.5, 16.9, 2, { y: 3.6, w: 5, h: 0.94, t: 'signgarage', c: [0.5, 0.7, 1], lr: 5, tough: true });
-  S('poster', 12.9, 0.02, 0, { y: 0.9, t: 'poster3' }); S('poster', 18.2, 0.02, 0, { y: 0.9, t: 'poster3' }); S('poster', 5, 0.02, 0, { y: 1, t: 'poster1' }); S('poster', 22.3, 16.98, 2, { y: 1, t: 'poster2' }); S('poster', 9.6, 16.98, 2, { y: 1, t: 'poster1' });
+  S('neon', 13.2, 16.9, 2, { y: 2.95, w: 5.2, h: 1.62, t: 'signguns', c: [1, 0.85, 0.5], lr: 5, ly: 0, tough: true }); S('neon', 28.5, 16.9, 2, { y: 3.6, w: 5, h: 0.94, t: 'signgarage', c: [0.5, 0.7, 1], lr: 5, tough: true });
+  S('poster', 12.9, 0.02, 0, { y: 0.9, t: 'poster3' }); S('poster', 18.2, 0.02, 0, { y: 0.9, t: 'poster3' }); S('poster', 22.3, 16.98, 2, { y: 1, t: 'poster2' }); 
   P('snack', 37.4, 15.6); P('bullets', 23.6, 2.2); P('grenades', 42.6, 9.5);
   // ---- gun shop
   S('glass', 15.5, 17.4, 0, { y: 1.1, w: 3, h: 1.6 }); S('counter', 9.4, 24.2, 0, { w: 1.9, t: 'darkwood' }); S('register', 10.6, 24.2, 2, { y: 1.25 }); S('shelf', 13.2, 21.6, 1); S('shelf', 16.2, 24.8, 0); S('shelf', 6.35, 21.4, 1, { w: 1.6 });
   S('poster', 9.4, 26.98, 2, { y: 1.1, w: 3.4, h: 1.8, t: 'gunrack' }); S('switch', 10.6, 18.03, 0, { y: 1.35, secs: ['shop'] }); S('tv', 7, 24.2, 2, { y: 1.25 }); S('poster', 17.98, 21.2, 3, { y: 1, t: 'poster2' });
-  P('shotgun', 9.4, 25.5); P('shells', 7.4, 25.8); P('vest', 17.3, 26.2); P('grenades', 19.6, 22); P('medkit', 21, 24.4); P('drum', 20, 25); P('shells', 21.2, 21.8);
+  P('smg', 9.4, 25.5); S('poster', 6.02, 25.2, 1, { y: 1, w: 1.1, h: 1.38, t: 'adplumb' }); P('shells', 7.4, 25.8); P('vest', 17.3, 26.2); P('grenades', 19.6, 22); P('medkit', 21, 24.4); P('drum', 20, 25); P('shells', 21.2, 21.8);
   // ---- garage
   S('car', 28, 22.6, 1, { t: 'carteal' }); S('barrel', 24.7, 27.2); S('barrel', 25.5, 27.4); S('propane', 24.5, 18.7); S('cratemetal', 32.8, 26.6); S('crate', 25, 20.4); S('crate', 31.6, 19); S('shelf', 30.4, 27.65, 2);
   S('button', 33.93, 20.1, 3, { y: 1.3, label: 'CALL LIFT', act: () => lift.toggle() }); S('button', 36.5, 27.93, 2, { y: 4.3, label: 'CALL LIFT', act: () => lift.toggle() });
-  S('glass', 37, 17.4, 0, { y: 4.15, w: 3, h: 1.55 }); S('crate', 38.3, 23.4); S('sofa', 38.5, 26, 3); P('smg', 37, 22.6); P('drum', 35.2, 27); P('medkit', 38, 21); P('shells', 26, 25.6);
+  S('glass', 37, 17.4, 0, { y: 4.15, w: 3, h: 1.55 }); S('crate', 38.3, 23.4); S('sofa', 38.5, 26, 3); P('launcher', 37, 22.6); S('poster', 24.02, 23, 1, { y: 1.1, w: 1.1, h: 1.38, t: 'adwood' }); S('poster', 24.02, 25.4, 1, { y: 1.1, w: 3, h: 0.94, t: 'graf3' }); P('drum', 35.2, 27); P('medkit', 38, 21); P('shells', 26, 25.6);
   // ---- the bar
   S('glass', 8, -0.5, 0, { y: 1.2, w: 4, h: 1.7 }); S('glass', 22, -0.5, 0, { y: 1.2, w: 4, h: 1.7 });
   S('ledge', 4.15, -9, 1, { y: 1.55, w: 7 }); S('ledge', 4.15, -9, 1, { y: 2.2, w: 7 }); for (let i = 0; i < 11; i++) { S('bottle', 4.16, -12.2 + i * 0.64, 0, { y: 1.61 }); if (i % 2 === 0) S('bottle', 4.16, -11.9 + i * 0.64, 0, { y: 2.26 }); }
@@ -204,14 +211,16 @@ function buildLevel() {
   S('disco', 22.5, -9.75, 0, { y: 4.9 }); S('speaker', 31, -14.3, 3); S('speaker', 31, -4.8, 3); S('piano', 33.6, -13, 3); S('crate', 33.4, -5.2); S('barrier', 18.6, -9.8, 1); S('sofa', 25.2, -16.4, 0); S('sofa', 28.9, -13, 3, {});
   S('neon', 9.1, -16.95, 0, { y: 2.75, w: 1.4, h: 0.56, t: 'signwc', lr: 2.5, c: [0.5, 0.7, 1], tough: true }); S('neon', 20.9, -16.95, 0, { y: 2.75, w: 1.8, h: 0.55, t: 'signkitchen', lr: 2.5, c: [1, 0.7, 0.5], tough: true }); S('neon', 34.95, -10, 3, { y: 3.9, w: 1.3, h: 0.52, t: 'signexit', lr: 4, c: [0.4, 1, 0.5], tough: true });
   S('poster', 13.4, -16.98, 0, { y: 1.8, t: 'poster3' }); S('poster', 24, -16.98, 0, { y: 1.8, t: 'poster3' }); FX.lamp(11, 3.6, -6.4, 6, [1, 0.7, 0.4], 0.7); FX.lamp(11.6, 2.9, -13.4, 4.2, [0.9, 1, 0.6], 0.9); FX.lamp(5.2, 3, -9, 5, [1, 0.6, 0.35], 0.8);
-  P('bullets', 5, -5); P('snack', 14.4, -15.6); P('shells', 5.1, -13); P('medkit', 29.2, -16); P('drum', 34.2, -4.7);
+  S('poster', 19.4, -16.98, 0, { y: 1.5, w: 1.1, h: 1.38, t: 'adstiff' }); S('poster', 26.6, -16.98, 0, { y: 1.6, w: 1.1, h: 1.38, t: 'adoyster' }); S('poster', 29.98, -1.9, 3, { y: 1.4, w: 1.1, h: 1.38, t: 'adnuts' }); P('bullets', 5, -5); P('snack', 14.4, -15.6); P('shells', 5.1, -13); P('medkit', 29.2, -16); P('drum', 34.2, -4.7);
   // ---- restroom
   S('mirror', 4.03, -21.6, 1, { y: 1.3, w: 3.8, h: 1.35 }); for (const z of [-22.8, -21.6, -20.4]) S('sink', 4.28, z, 1); for (const x of [6, 7.1, 8.2]) S('urinal', x, -25.8, 0);
   S('stall', 12.1, -21.5, 0, { w: 0.9 }); S('stall', 12.1, -19.9, 0, { w: 0.9 }); S('stall', 12.1, -23.1, 0, { w: 0.9 }); S('toilet', 12.6, -20.7, 3); S('toilet', 12.6, -22.3, 3); S('toilet', 12.6, -18.9, 3); S('propane', 12.6, -25.5); S('trash', 4.6, -18.7); S('poster', 9.9, -25.98, 0, { y: 1, t: 'poster2' });
+  S('poster', 7.1, -25.97, 0, { y: 1.75, w: 2.4, h: 0.8, t: 'graf5' }); S('poster', 11, -18.03, 2, { y: 1.3, w: 2.2, h: 0.73, t: 'graf6' }); S('poster', 4.03, -24.8, 1, { y: 1.2, w: 2.4, h: 0.9, t: 'graf2' });
   P('launcher', 15.4, -24); P('vest', 15.4, -25.3); P('rockets', 15.6, -22.7); P('snack', 10, -19);
   // ---- kitchen
   S('counter', 22.6, -22.4, 0, { w: 2 }); S('counter', 19.6, -26.55, 0, { w: 1.3 }); S('microwave', 19.2, -26.6, 0, { y: 1.25 }); S('stove', 21.6, -26.55, 0); S('stove', 22.7, -26.55, 0); S('counter', 25.6, -26.55, 0, { w: 1.4 }); S('fridge', 17.95, -23.6, 1); S('fridge', 17.95, -22.5, 1);
   S('propane', 23.8, -26.4); S('propane', 28.6, -18.6); S('crate', 27.2, -22.6); S('crate', 27.6, -19.6); S('grate', 28.97, -25.5, 3, { y: 0.7, w: 1, h: 1.15 }); S('switch', 19.6, -18.03, 2, { y: 1.35, secs: ['kitchen'] }); S('sink', 28.7, -23.5, 3); S('bottle', 21.6, -22.4, 0, { y: 1.25 }); S('bottle', 23.4, -22.3, 0, { y: 1.25 });
+  S('poster', 17.53, -20.4, 1, { y: 1.1, w: 1.1, h: 1.38, t: 'adbuffet' }); S('poster', 28.97, -21.2, 3, { y: 1.1, w: 1.1, h: 1.38, t: 'adoyster' });
   P('shells', 25.2, -25.4); P('grenades', 27.4, -26.2);
   // ---- security office
   S('camdesk', 41.5, -23.6, 3); S('counter', 37.4, -23.6, 1, { w: 1.4, t: 'darkwood' }); S('table', 39.6, -26.4, 0); S('shelf', 36.6, -27.65, 0); S('sofa', 34, -22.8, 1); S('switch', 35.4, -19.03, 2, { y: 1.35, secs: ['office'] }); S('glass', 39, -18.5, 0, { y: 1.25, w: 4, h: 1.45 }); S('vending', 40.6, -27.55, 0); S('poster', 33.53, -26.8, 1, { y: 1, t: 'poster1' });
@@ -219,6 +228,7 @@ function buildLevel() {
   // ---- loading dock
   S('tanker', 55, -11.5, 0); S('cratemetal', 38.6, -14.8); S('crate', 38.6, -6); S('crate', 39.3, -11.8); S('sandbags', 39.3, -9.6, 1); S('crate', 39.2, -12.95); S('dumpster', 44, -17.2, 0); S('barrel', 47.9, -16.6); S('barrel', 48.8, -16.2); S('barrel', 41, -3); S('barrier', 43.4, -12.4, 1); S('cratemetal', 47, -10.4); S('crate', 47, -11.7); S('crate', 47.1, -9.2); S('barrier', 49.8, -7, 0); S('sandbags', 50.6, -14, 1); S('car', 47.4, -4.1, 0, { t: 'carcab' }); S('cratemetal', 52, -4.4); S('barrier', 44.6, -15, 0); S('trash', 37, -17.2);
   S('streetlamp', 42.5, -17.6, 0); S('streetlamp', 52, -17.6, 0); S('streetlamp', 45, -2.4, 2); S('poster', 57.97, -16.4, 3, { y: 1, w: 1.4, h: 1.4, t: 'signhazard' }); S('poster', 57.97, -7.8, 3, { y: 1, w: 1.4, h: 1.4, t: 'signhazard' }); FX.lamp(55, 3.8, -7, 6, [1, 0.45, 0.3], 0.9);
+  S('firebarrel', 42, -5); S('firebarrel', 54.6, -17); S('manhole', 44.6, -10.4); S('manhole', 50.4, -11.6); for (const [x, z] of [[40.6, -17.3], [46.4, -17.3], [37.4, -2.6], [57.2, -9]]) S('bags', x, z); S('poster', 36.03, -12.8, 1, { y: 1.2, w: 3, h: 0.94, t: 'graf1' }); S('poster', 48.6, -17.97, 0, { y: 1.1, w: 3.2, h: 1.2, t: 'graf2' }); S('poster', 42.6, -2.03, 2, { y: 1.2, w: 2.4, h: 1, t: 'graf4' });
   P('launcher', 37.2, -14.6); P('rockets', 37.2, -6.2); P('medkit', 37, -3); P('shells', 45.6, -17); P('drum', 53, -3.4); P('grenades', 57, -16.8); P('vest', 36.8, -16.9);
   // ---- nest
   for (const [x, z] of [[66, -17], [66, -5], [78.5, -17], [78.5, -5]]) S('column', x, z, 0, { h: 4.6 });
@@ -233,21 +243,32 @@ function buildLevel() {
 
   // ---- residents
   E('goon', 11, 9.5, WEST, { group: 'street', patrol: [[11, 9.5], [15.5, 7]] }); E('goon', 19.4, 6.4, WEST, { group: 'street' }); E('goon', 25, 2.4, WEST, { group: 'street', patrol: [[25, 2.4], [17, 2.2]] }); E('goon', 31, 12.4, WEST, { group: 'street2' }); E('enforcer', 35, 8, WEST, { group: 'street2', patrol: [[35, 8], [30.6, 5]] });
-  E('goon', 37, 20.6, NORTH, { group: 'loft' }); E('goon', 15, 20, WEST, { group: 'shop', ambush: true }); E('bruiser', 28, 26.6, NORTH, { group: 'garage' });
+  E('marksman', 37, 18, NORTH, { group: 'loft', post: true, ambush: true }); E('goon', 36, 24, NORTH, { group: 'loftin' }); E('goon', 15, 20, WEST, { group: 'shop', ambush: true }); E('bruiser', 28, 26.6, NORTH, { group: 'garage' }); for (const [x, z] of [[25.4, 24], [26, 25.4], [30.4, 20]]) E('leech', x, z, NORTH, { group: 'garage' });
   E('goon', 10, -5.6, SOUTH, { group: 'bar' }); E('goon', 13.2, -11.6, WEST, { group: 'bar' }); E('goon', 22, -8, WEST, { group: 'bar' }); E('goon', 5.1, -8.8, EAST, { group: 'bar' }); E('enforcer', 32.6, -9.4, WEST, { group: 'bar' });
-  E('goon', 11.7, -22.3, WEST, { group: 'wc', ambush: true });
-  E('goon', 25, -24.4, WEST, { group: 'kitchen' }); E('enforcer', 19.6, -23.6, SOUTH, { group: 'kitchen' });
+  E('goon', 11.7, -22.3, WEST, { group: 'wc', ambush: true }); for (const z of [-19.2, -20.9, -23.6]) E('leech', 11.4, z, WEST, { group: 'wc', ambush: true });
+  E('goon', 25, -24.4, WEST, { group: 'kitchen' }); E('enforcer', 19.6, -23.6, SOUTH, { group: 'kitchen' }); E('kegger', 26.6, -20.6, WEST, { group: 'kitchen' });
   E('enforcer', 39.6, -21.4, WEST, { group: 'office' }); E('goon', 35.8, -26, WEST, { group: 'office' }); E('drone', 38.6, -25, WEST, { group: 'office' });
-  E('goon', 45.4, -12.6, WEST, { group: 'yard' }); E('goon', 49, -9.6, WEST, { group: 'yard' }); E('goon', 48.6, -14.4, WEST, { group: 'yard' }); E('enforcer', 51.4, -6, WEST, { group: 'yard' }); E('bruiser', 52, -9.8, WEST, { group: 'yard' }); E('drone', 46, -6, WEST, { group: 'yard' }); E('drone', 52, -15, WEST, { group: 'yard' });
+  E('goon', 45.4, -12.6, WEST, { group: 'yard' }); E('goon', 49, -9.6, WEST, { group: 'yard' }); E('goon', 48.6, -14.4, WEST, { group: 'yard' }); E('marksman', 56.4, -5.6, WEST, { group: 'yard' }); E('enforcer', 51.4, -6, WEST, { group: 'yard' }); E('bruiser', 52, -9.8, WEST, { group: 'yard' }); E('drone', 46, -6, WEST, { group: 'yard' }); E('drone', 52, -15, WEST, { group: 'yard' });
   G.bossE = E('boss', 79, -11, WEST, { ambush: true });
-  G.stats.total = G.enemies.length + 11;
 
   G.waves = {
-    bar: [['goon', 22, -21], ['goon', 24.6, -20], ['bruiser', 9.2, -20.4]],
-    yard: [['goon', 57, -17.2], ['enforcer', 56.8, -7]],
-    arena1: [['goon', 82, -20], ['goon', 82, -2], ['drone', 72, -21]],
-    arena2: [['enforcer', 82, -20], ['drone', 72, -21], ['drone', 72, 0]],
+    st1: [['leech', 20.2, 8.8], ['leech', 20.8, 9.4], ['leech', 20, 9.6], ['leech', 21, 8.7], ['leech', 20.5, 10]],
+    st2: [['kegger', 39.4, 12.4], ['kegger', 42.6, 8.8], ['goon', 38.8, 2.4]],
+    bar1: [['leech', 21.6, -9], ['leech', 22.6, -10.4], ['leech', 23.2, -8.8], ['leech', 20.8, -10.6], ['leech', 22.2, -7.6], ['kegger', 21, -20.4]],
+    bar2: [['goon', 22, -21], ['goon', 24.6, -20], ['shellback', 9.2, -20.4]],
+    bar3: [['bruiser', 9.2, -20.4], ['kegger', 21, -20], ['kegger', 23.6, -21]],
+    yard1: [['leech', 44.4, -10.2], ['leech', 44.9, -10.9], ['leech', 50.2, -11.2], ['leech', 50.8, -12], ['leech', 50, -12.2], ['kegger', 57, -17.2], ['kegger', 56.8, -7]],
+    yard2: [['shellback', 56.8, -7], ['enforcer', 57, -17.2], ['goon', 56.4, -15.6]],
+    arena1: [['goon', 82, -20], ['goon', 82, -2], ['drone', 72, -21], ['leech', 68, -15], ['leech', 76.6, -15], ['leech', 76.6, -7], ['leech', 68, -7]],
+    arena2: [['enforcer', 82, -20], ['drone', 72, -21], ['drone', 72, 0], ['kegger', 82, -2], ['kegger', 63, -20], ['leech', 68, -15], ['leech', 76.6, -15], ['leech', 76.6, -7]],
   };
+  G.stats.total = G.enemies.length + Object.values(G.waves).reduce((n, w) => n + w.length, 0);
+  const drop = (list) => () => { const p = G.player; list.forEach((t, i) => { const a = p.yaw + (i - (list.length - 1) / 2) * 0.7, x = p.x + fwdX(a) * 1.6, z = p.z + fwdZ(a) * 1.6, ok = G.world.fits(x, z, p.y, 0.2, 0.6); P(t, ok ? x : p.x, ok ? z : p.z); }); };
+  // [kills needed, wave, delay, line]
+  G.chain('street', ['street', 'street2'], [[2, 'st1', 0.6, 'SOMETHING WET IS COMING UP THE PIPE.'], [7, 'st2', 1.2, 'WHO ORDERED THE KEGS?']], drop(['medkit', 'shells']));
+  G.chain('bar', ['bar'], [[2, 'bar1', 1, 'THE DANCE FLOOR HAS CRABS. NO. WORSE.'], [7, 'bar2', 1.6, 'SECOND SHIFT JUST CLOCKED IN.'], [11, 'bar3', 1.6, 'HERE COMES THE BIG FELLA.']], drop(['medkit', 'drum', 'vest', 'shells']));
+  G.chain('yard', ['yard'], [[3, 'yard1', 1, 'MORE KEGS. MY KIND OF PARTY.'], [10, 'yard2', 1.4, 'THEY BROUGHT PROTECTION. SENSIBLE.']], drop(['medkit', 'rockets', 'drum']));
+  G.zones.push({ x0: 14, x1: 44, z0: 0, z1: 17, fn: () => { G.wake('loft'); G.say('RED DOT. SOMEBODY LIKES ME.'); } });
   G.secCams = [{ name: 'STREET', x: -1.5, y: 5.5, z: 1, yaw: -1.9, pitch: -0.35 }, { name: 'BAR', x: 29.5, y: 4.6, z: -1.6, yaw: 1.0, pitch: -0.35 }, { name: 'LOADING DOCK', x: 57.5, y: 6, z: -6.6, yaw: 1.15, pitch: -0.4 }, { name: 'THE NEST??', x: 62, y: 5.5, z: -20, yaw: -2.1, pitch: -0.35 }];
 
   // ---- what happens when you walk into places
@@ -259,12 +280,10 @@ function buildLevel() {
   };
   G.onEnter = (s) => { if (s.secret) { s.secret = false; G.stats.secrets++; Snd.play('secret'); G.flash('A SECRET PLACE!', 'good'); G.player.score += 2000; } const f = enter[s.id]; if (f) { delete enter[s.id]; f(); } };
   G.stats.secretTotal = SECTORS.filter((s) => s.secret).length;
-  G.killCount = {};
-  G.onKill = (e) => {
-    G.killCount[e.group] = (G.killCount[e.group] || 0) + 1;
-    if (e.group === 'bar' && G.killCount.bar === 4) FX.after(3, () => { G.spawnWave('bar'); G.say('SECOND SHIFT JUST CLOCKED IN.'); });
-    if (e.group === 'yard' && G.killCount.yard === 4) FX.after(1, () => G.spawnWave('yard'));
-    if (e.type !== 'boss' && Math.random() < 0.16) G.say(pick(["THAT'S GONNA LEAVE A TRAIL.", 'ASSAULTED. PEPPERED NEXT.', 'YOU GOT SERVED. WITH FRIES.', 'CLEANUP ON EVERY AISLE.', 'NO REFUNDS.', 'PEST CONTROLLED.', "THAT'LL BE $49.95."]));
+  Grime.build();
+  G.onKill = (e, i = {}) => {
+    Rush.kill(e, i); G.chainKill(e);
+    if (e.type !== 'boss' && e.type !== 'leech' && !i.exec && Math.random() < 0.16) G.say(pick(["THAT'S GONNA LEAVE A TRAIL.", 'ASSAULTED. PEPPERED NEXT.', 'YOU GOT SERVED. WITH FRIES.', 'CLEANUP ON EVERY AISLE.', 'HE WENT SOFT ON ME.', 'THAT WAS OVER FAST. FOR HIM.', 'I PREFER THEM FIRM.', 'WHO WANTS IT NEXT?', 'SALTY, BUT IT WENT DOWN EASY.', 'BIGGER THEY ARE, THE WETTER THEY LAND.', 'NO REFUNDS.', 'PEST CONTROLLED.', "THAT'LL BE $49.95."]));
     if (G.enemies.every((q) => q.dead || q.type === 'boss')) Music.heat = 0;
   };
   G.onBossDead = () => { exitDoor.locked = false; exitDoor.open = true; G.setObjective('exit'); G.say("BAR'S CLOSED, DON."); for (const e of G.enemies) if (!e.dead && String(e.group).startsWith('warena')) e.hurt(999, { blast: true, src: 'player', dx: 0, dz: 0 }); };
