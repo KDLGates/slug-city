@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slug City: Last Call</title>
+<meta name="claude:search" content="A playable retro first-person shooter in the style of 1990s Build-engine games. Fight alien slug mobsters through a neon street, bar, kitchen and loading dock, using a cover system with peeking, blind fire, vaulting and tables you can flip. Low-resolution, 256-color look with billboard sprites and lots of interactive props. Needs a keyboard and mouse.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap">
+<style>
+  :root { --ink: #0b0812; --panel: #1a1524; --line: #4b3f63; --text: #ece4d4; --dim: #a99fbd; --pink: #ff4fa8; --salt: #fff3d0; --slime: #b6e04a; --head: 'Silkscreen', 'Courier New', monospace; --body: 'VT323', 'Courier New', monospace; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--ink); color: var(--text); overflow: hidden; font: 22px/1.25 var(--body); }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; display: block; outline: none; }
+  #hud { pointer-events: none; }
+  body[data-screen=''] { cursor: none; }
+  .screen { position: fixed; inset: 0; overflow: auto; padding: clamp(16px, 4vmin, 48px); display: flex; }
+  .screen[hidden] { display: none; }
+  #load { background: var(--ink); align-items: center; justify-content: center; font-family: var(--head); }
+  #menu { background: linear-gradient(90deg, rgba(11, 8, 18, 0.94) 0, rgba(11, 8, 18, 0.8) 38%, rgba(11, 8, 18, 0) 72%); }
+  #pause, #win { background: rgba(11, 8, 18, 0.82); justify-content: center; }
+  .col { margin: auto 0; width: min(560px, 100%); }
+  .card { margin: auto; width: min(620px, 100%); background: var(--panel); border: 3px solid var(--line); box-shadow: inset 3px 3px 0 #2c243b, inset -3px -3px 0 #0f0b17; padding: clamp(16px, 3vmin, 30px); }
+  h1 { font: 700 clamp(44px, 8.4vmin, 92px)/0.86 var(--head); margin: 0; color: var(--salt); letter-spacing: -0.05em; text-shadow: 0 5px 0 #b3245f, 0 10px 0 #46123a; }
+  h1 span { display: block; font-size: 0.42em; letter-spacing: 0; color: var(--slime); text-shadow: 0 3px 0 #3f5a10; margin-top: 0.5em; }
+  h2 { font: 700 26px/1 var(--head); margin: 0 0 14px; color: var(--salt); }
+  p { margin: 18px 0; max-width: 46ch; }
+  .diffs { display: grid; gap: 8px; margin: 22px 0; }
+  button { font: 400 18px/1.1 var(--head); color: var(--text); background: #2a2140; border: 0; box-shadow: inset 3px 3px 0 #50407a, inset -3px -3px 0 #130d20; padding: 13px 16px; text-align: left; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; align-items: baseline; }
+  button small { font: 19px/1 var(--body); color: var(--dim); text-align: right; }
+  button:hover, button:focus-visible { background: #a01f5c; box-shadow: inset 3px 3px 0 #ff6fb6, inset -3px -3px 0 #4a0c2a; outline: none; }
+  button:hover small, button:focus-visible small { color: #ffe0ee; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 2px 26px; margin: 0; }
+  .keys div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dotted var(--line); padding: 3px 0; }
+  .keys dt { color: var(--dim); } .keys dd { margin: 0; color: var(--salt); white-space: nowrap; }
+  .opts { display: grid; gap: 7px; margin: 0 0 18px; }
+  .opts label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 200px); align-items: center; gap: 14px; }
+  .opts input[type='checkbox'] { width: 22px; height: 22px; justify-self: start; margin: 0; }
+  .opts input, .opts select { accent-color: var(--pink); width: 100%; } .opts select { font: 20px var(--body); background: #2a2140; color: var(--text); border: 0; padding: 4px 6px; }
+  :is(input, select):focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+  #tally { display: grid; grid-template-columns: 1fr auto; gap: 6px 20px; font-size: 28px; margin: 0 0 8px; } #tally dt { color: var(--dim); } #tally dd { margin: 0; text-align: right; color: var(--salt); font-variant-numeric: tabular-nums; }
+  .touch { display: none; color: var(--pink); } @media (hover: none) and (pointer: coarse) { .touch { display: block; } }
+</style>
+</head>
+<body data-screen="load">
+<canvas id="game" tabindex="-1" aria-label="Game view"></canvas>
+<canvas id="hud" aria-hidden="true"></canvas>
+
+<section class="screen" id="load"><div id="loading">Mixing the brine...</div></section>
+
+<section class="screen" id="menu" hidden>
+  <div class="col">
+    <h1>Slug City<span>Last Call</span></h1>
+    <p>Alien slug mobsters own the bar on 9th. You are a licensed exterminator with a shotgun full of rock salt. Stay behind something solid.</p>
+    <p class="touch">This one needs a keyboard and mouse.</p>
+    <div class="diffs">
+      <button data-diff="0">Pinch of salt <small>easy</small></button>
+      <button data-diff="1">Well seasoned <small>normal</small></button>
+      <button data-diff="2">Hypertension <small>hard</small></button>
+    </div>
+    <dl class="keys">
+      <div><dt>Move, sprint</dt><dd>WASD, Shift</dd></div><div><dt>Take cover</dt><dd>Q</dd></div>
+      <div><dt>Fire, blind fire in cover</dt><dd>Left mouse</dd></div><div><dt>Aim, peek from cover</dt><dd>Right mouse</dd></div>
+      <div><dt>Jump, vault</dt><dd>Space</dd></div><div><dt>Crouch, slide if sprinting</dt><dd>C</dd></div>
+      <div><dt>Use, flip tables</dt><dd>E</dd></div><div><dt>Kick</dt><dd>F</dd></div>
+      <div><dt>Reload, again on green</dt><dd>R</dd></div><div><dt>Hold to cook grenade</dt><dd>G</dd></div>
+      <div><dt>Weapons</dt><dd>1-4, wheel</dd></div><div><dt>Map, pause</dt><dd>Tab, Esc</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="screen" id="pause" hidden>
+  <div class="card">
+    <h2>Smoke break</h2>
+    <div class="opts">
+      <label>Mouse sensitivity <input type="range" min="0.2" max="3" step="0.05" data-opt="sens"></label>
+      <label>Field of view <input type="range" min="70" max="115" step="1" data-opt="fov"></label>
+      <label>Sound <input type="range" min="0" max="1" step="0.05" data-opt="vol"></label>
+      <label>Music <input type="range" min="0" max="1" step="0.05" data-opt="music"></label>
+      <label>Resolution <select data-opt="res"><option value="200">200 lines (1996)</option><option value="270">270 lines</option><option value="400">400 lines</option><option value="540">540 lines</option></select></label>
+      <label>256-color palette <input type="checkbox" data-opt="palette"></label>
+      <label>Build-style look shear <input type="checkbox" data-opt="shear"></label>
+      <label>Invert mouse <input type="checkbox" data-opt="invert"></label>
+      <label>Show frame rate <input type="checkbox" data-opt="fps"></label>
+    </div>
+    <div class="row"><button id="resume">Resume</button><button id="restart">Restart level</button><button id="quit">Main menu</button></div>
+  </div>
+</section>
+
+<section class="screen" id="win" hidden>
+  <div class="card"><h2>Infestation cleared</h2><dl id="tally"></dl><div class="row"><button id="again">Back to menu</button></div></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE || document.write('<script src="vendor/three.min.js"><\/script>');</script>
+<script src="js/core.js"></script>
+<script src="js/world.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/render.js"></script>
+<script src="js/models.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/props.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/player.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/level.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
