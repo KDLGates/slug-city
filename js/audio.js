@@ -102,6 +102,7 @@ const SFX = {
   land(b, s) { s.noise(b, { dur: 0.12, vol: 0.5, f0: 600, f1: 120 }); s.tone(b, { dur: 0.1, vol: 0.5, f0: 100, f1: 40 }); },
   slide(b, s) { s.noise(b, { dur: 0.55, vol: 0.35, type: 'bandpass', f0: 1300, f1: 500, q: 0.8, att: 0.03 }); },
   cover(b, s) { s.noise(b, { dur: 0.13, vol: 0.4, f0: 1000, f1: 200 }); s.tone(b, { dur: 0.09, vol: 0.4, f0: 110, f1: 55 }); },
+  mutter(b, s) { let t = 0; for (let i = 0, n = 3 + ((Math.random() * 4) | 0); i < n; i++) { const f = 95 + Math.random() * 80, d = 0.05 + Math.random() * 0.07; s.tone(b, { t, dur: d, vol: 0.22, type: 'sawtooth', f0: f, f1: f * (0.75 + Math.random() * 0.5) }); s.noise(b, { t, dur: d, vol: 0.12, type: 'bandpass', f0: 500 + Math.random() * 900, q: 5 }); t += d + 0.02 + Math.random() * 0.03; } },
   alert(b, s) { const f = 150 + Math.random() * 90; for (let i = 0; i < 3; i++) s.tone(b, { t: i * 0.11, dur: 0.12, vol: 0.4, type: 'sawtooth', f0: f * (1 + Math.random() * 0.5), f1: f * 0.7 }); s.noise(b, { dur: 0.3, vol: 0.25, type: 'bandpass', f0: 600, f1: 300, q: 4 }); },
   pain(b, s) { const f = 240 + Math.random() * 120; s.tone(b, { dur: 0.2, vol: 0.45, type: 'sawtooth', f0: f, f1: f * 0.45 }); s.noise(b, { dur: 0.12, vol: 0.3, type: 'bandpass', f0: 700, q: 3 }); },
   death(b, s) { const f = 260 + Math.random() * 100; s.tone(b, { dur: 0.65, vol: 0.45, type: 'sawtooth', f0: f, f1: 48 }); s.noise(b, { t: 0.1, dur: 0.6, vol: 0.5, type: 'bandpass', f0: 800, f1: 140, q: 3 }); },
@@ -131,6 +132,15 @@ const SFX = {
   fire(b, s) { s.noise(b, { dur: 0.5, vol: 0.25, type: 'bandpass', f0: 700, f1: 400, q: 0.6, att: 0.1 }); },
   hitmark(b, s) { s.noise(b, { dur: 0.025, vol: 0.32, type: 'bandpass', f0: 3400, q: 2 }); },
   uikill(b, s) { s.tone(b, { dur: 0.07, vol: 0.2, type: 'square', f0: 300, f1: 200 }); },
+  flame(b, s) { s.noise(b, { dur: 0.16, vol: 0.4, type: 'bandpass', f0: 900, f1: 380, q: 0.6, att: 0.02 }); s.noise(b, { dur: 0.1, vol: 0.12, type: 'highpass', f0: 3500 }); },
+  seal(b, s) { SFX.squish(b, s); s.tone(b, { dur: 0.7, vol: 0.9, type: 'sawtooth', f0: 90, f1: 34 }); s.noise(b, { t: 0.1, dur: 0.6, vol: 0.9, type: 'bandpass', f0: 500, f1: 120, q: 1.6 }); },
+  splash(b, s) { s.noise(b, { dur: 0.7, vol: 0.9, type: 'bandpass', f0: 1200, f1: 400, q: 0.7, att: 0.02 }); s.tone(b, { dur: 0.25, vol: 0.5, f0: 160, f1: 60 }); },
+  steam(b, s) { s.noise(b, { dur: 1.5, vol: 0.4, type: 'highpass', f0: 2600, f1: 4200, att: 0.05 }); },
+  bell(b, s) { for (const t of [0, 0.13]) { s.tone(b, { t, dur: 0.6, vol: 0.4, f0: 2100 }); s.tone(b, { t, dur: 0.4, vol: 0.2, f0: 4200 }); } },
+  ram(b, s) { s.tone(b, { dur: 1.1, vol: 0.6, type: 'sawtooth', f0: 80, f1: 190, att: 0.05 }); s.noise(b, { dur: 1.1, vol: 0.5, type: 'bandpass', f0: 500, f1: 1400, q: 1, att: 0.05 }); },
+  cloak(b, s) { s.tone(b, { dur: 0.35, vol: 0.4, f0: 1500, f1: 260 }); s.noise(b, { dur: 0.3, vol: 0.4, type: 'bandpass', f0: 3200, f1: 900, q: 3 }); },
+  sniff(b, s) { for (const t of [0, 0.22, 0.44]) s.noise(b, { t, dur: 0.16, vol: 0.5, type: 'bandpass', f0: 700, f1: 1500, q: 2.5, att: 0.05 }); },
+  buzz(b, s) { for (let i = 0; i < 8; i++) s.tone(b, { t: i * 0.09, dur: 0.08, vol: 0.3, type: 'sawtooth', f0: 58 }); },
   // ---- momentum
   ready(b, s) { [440, 660, 880].forEach((f, i) => s.tone(b, { t: i * 0.08, dur: 0.3, vol: 0.22, type: 'square', f0: f })); },
   rush(b, s) { s.tone(b, { dur: 0.5, vol: 0.7, type: 'sawtooth', f0: 70, f1: 420, att: 0.05 }); s.noise(b, { dur: 0.45, vol: 0.5, type: 'bandpass', f0: 400, f1: 5000, q: 1, att: 0.1 }); s.tone(b, { t: 0.4, dur: 0.9, vol: 1.5, f0: 120, f1: 28 }); s.noise(b, { t: 0.4, dur: 0.7, vol: 1, f0: 4000, f1: 120 }); [110, 165, 220].forEach((f) => s.tone(b, { t: 0.4, dur: 1.1, vol: 0.28, type: 'sawtooth', f0: f })); },
@@ -189,6 +199,22 @@ const Music = {
       moves: [[0, 0, 0, 0, -2, -2, 3, 3], [0, 0, 5, 5, 3, 3, -2, -2], [0, 0, -4, -4, 5, 5, 7, 7]],
       lead: [
         [_, _, 12, _, _, 14, 15, _, _, _, 12, _, 7, _, _, _], [7, _, _, _, 10, _, _, _, 14, _, 12, _, _, _, _, _], [_, _, _, 3, _, 5, _, 7, _, _, _, 10, _, 7, _, _], [15, _, 14, _, 12, _, _, 10, _, _, 7, _, _, _, _, _],
+      ] },
+    { bpm: 142, root: 41.2, wave: 'triangle', scale: [0, 1, 4, 5, 7, 8, 10], // surf
+      bass: [
+        [0, _, 0, 7, _, 0, 12, _, 0, _, 0, 7, _, 7, 5, 4], [0, 0, _, 0, 7, 7, _, 7, 8, 8, _, 8, 7, _, 5, 4], [0, _, 7, _, 12, _, 7, _, 1, _, 8, _, 13, _, 8, _], [0, 0, 0, _, 4, _, 5, _, 7, 7, 7, _, 5, _, 4, 1], [0, _, _, 0, _, _, 0, _, 5, _, _, 4, _, _, 1, _],
+      ],
+      moves: [[0, 0, 0, 0, 5, 5, 0, 0], [0, 0, 1, 1, 0, 0, -2, -2], [0, 0, 5, 5, 8, 7, 5, 1], [0, 1, 0, 1, 5, 8, 7, 7]],
+      lead: [
+        [12, 12, 12, 12, 13, 13, 12, 12, 10, 10, 8, 8, 7, 7, 7, _], [7, _, 8, 7, 5, _, 4, _, 5, _, 7, _, _, _, _, _], [16, _, _, 17, 16, _, 13, _, 12, _, _, _, 10, _, 8, _], [0, 4, 7, 12, _, 12, 13, 12, 10, _, 8, 10, 7, _, _, _], [_, _, 12, _, 13, _, 16, _, 17, 16, 13, 12, _, _, 8, _], [7, 7, _, 7, 7, _, 8, _, 10, _, 8, 7, 5, 4, 1, 0],
+      ] },
+    { bpm: 118, root: 34.65, wave: 'sawtooth', scale: [0, 1, 3, 5, 6, 8, 10], // the grinder
+      bass: [
+        [0, 0, 0, _, 0, 0, _, 1, 0, 0, 0, _, 6, _, 5, _], [0, _, 0, 0, _, 0, 0, _, 0, 0, _, 0, 3, 1, 0, -2], [0, 0, 12, 0, 0, 12, 0, 0, 1, 1, 13, 1, 6, 5, 3, 1], [0, _, _, _, 0, 0, _, 6, _, _, 5, _, 3, _, 1, _], [0, 0, 6, 0, 0, 5, 0, 0, 3, 0, 0, 1, 0, 0, -2, -1],
+      ],
+      moves: [[0, 0, 0, 0, 1, 1, 0, 0], [0, 0, 3, 3, 1, 1, -2, -1], [0, 0, 0, 6, 5, 5, 3, 1], [0, 0, -2, -2, 1, 1, 3, 3]],
+      lead: [
+        [_, _, _, _, 12, _, 13, _, 12, _, _, _, _, _, _, _], [18, _, 17, _, 15, _, 13, _, 12, _, _, _, 10, _, _, _], [0, _, 6, _, _, 5, _, 6, _, _, 3, _, 1, _, 0, _], [12, 12, _, 12, _, 13, _, 15, _, 13, _, 12, _, _, _, _], [_, 6, _, 6, _, _, 5, _, _, 3, _, 5, 6, _, _, _],
       ] },
   ],
   setTrack(i) { this.track = i % this.tracks.length; this.step = 0; this.count = 0; this.sec = null; this.bag = {}; },

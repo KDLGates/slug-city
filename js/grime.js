@@ -16,7 +16,7 @@ const Grime = {
     if (this.mesh) { R.scene.remove(this.mesh); this.mesh.geometry.dispose(); }
     const W = G.world, b = new GeoB(); let n = 0; const rand = () => hash2(n++, 77, 13);
     for (const s of W.sectors) {
-      const set = GRIME[GRIME_AT[s.id]]; if (!set) continue; b.sec = s.idx;
+      const set = GRIME[s.grime || GRIME_AT[s.id]]; if (!set) continue; b.sec = s.idx;
       const l = s.loops[0], xs = l.map((p) => p[0]), zs = l.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), count = Math.min(70, ((x1 - x0) * (z1 - z0)) / set.per);
       for (let i = 0; i < count; i++) {
         const name = set.floor[(rand() * set.floor.length) | 0], t = Tex[name], x = lerp(x0, x1, rand()), z = lerp(z0, z1, rand()), a = rand() * TAU, k = (t.w > 20 ? 0.8 + rand() * 1.3 : 1) / PPM, hw = (t.w * k) / 2, hh = (t.h * k) / 2, c = Math.cos(a), q = Math.sin(a);
@@ -34,7 +34,7 @@ const Grime = {
         }
       }
     }
-    for (const [id, name, x, z, k] of [['walkN', 'gr_outline', 27.6, 2, 1.7], ['road', 'gr_tyre', 24, 9, 4], ['road', 'gr_tyre', 9, 10.4, 4], ['yard', 'gr_tyre', 48.6, -8.2, 4], ['stage', 'gr_outline', 33, -9.6, 1.5]]) { const s = W.byId[id], y = s.f + 0.01, h = k * (Tex[name].h / Tex[name].w) / 2, w = k / 2; b.sec = s.idx; b.quad([x - w, y, z - h], [x + w, y, z - h], [x + w, y, z + h], [x - w, y, z + h], [0, 1, 0], [0.02, 0.02, Tex[name].w - 0.02, 0.02, Tex[name].w - 0.02, Tex[name].h - 0.02, 0.02, Tex[name].h - 0.02], name); }
+    for (const [id, name, x, z, k] of G.level.marks || []) { const s = W.byId[id], y = s.f + 0.01, h = k * (Tex[name].h / Tex[name].w) / 2, w = k / 2; b.sec = s.idx; b.quad([x - w, y, z - h], [x + w, y, z - h], [x + w, y, z + h], [x - w, y, z + h], [0, 1, 0], [0.02, 0.02, Tex[name].w - 0.02, 0.02, Tex[name].w - 0.02, Tex[name].h - 0.02, 0.02, Tex[name].h - 0.02], name); }
     this.count = b.idx.length / 6; this.mesh = b.mesh(R.decalMat); R.scene.add(this.mesh);
     // rain
     if (!this.rain) {

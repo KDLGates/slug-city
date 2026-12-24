@@ -17,7 +17,7 @@ class Player {
     Object.assign(this, { x, z, yaw, pitch: 0, r: 0.32, h: 1.72, vx: 0, vy: 0, vz: 0, hp: 100, armor: 0, ground: true, crouch: false, eye: EYE, sec: G.world.find(x, z) });
     this.y = G.world.fl(this.sec, x, z);
     this.arms = new Arsenal();
-    Object.assign(this, { ads: 0, lean: 0, rise: 0, recP: 0, recY: 0, shake: 0, bob: 0, bobA: 0, roll: 0, suppress: 0, cover: null, near: null, edge: 0, blind: false, braced: false, slideT: 0, vault: null, dead: false, score: 0, awayT: 0, hurtT: 0, sinceHurt: 9, gotFlash: 0, dirs: [], coverT: 0, coverBuf: 0, stepD: 0, landK: 0, healT: 0, iframe: 0, lungeT: 0, lx: 0, lz: 0, beatT: 0, target: null });
+    Object.assign(this, { ads: 0, lean: 0, rise: 0, recP: 0, recY: 0, shake: 0, bob: 0, bobA: 0, roll: 0, suppress: 0, cover: null, near: null, edge: 0, blind: false, braced: false, slideT: 0, vault: null, dead: false, score: 0, awayT: 0, hurtT: 0, sinceHurt: 9, gotFlash: 0, dirs: [], coverT: 0, coverBuf: 0, soapT: 0, stepD: 0, landK: 0, healT: 0, iframe: 0, lungeT: 0, lx: 0, lz: 0, beatT: 0, target: null });
     this.camX = x; this.camY = this.y + EYE; this.camZ = z; this.viewSec = this.sec;
   }
   dir(ax, ay) { // view direction with small angular offsets
@@ -101,11 +101,16 @@ class Player {
     const top = c.prop ? c.prop.y1 : c.wall && c.wall.nb ? W.fl(c.wall.nb, c.x - c.nx * 0.05, c.z - c.nz * 0.05) : 99, rise = top - this.y;
     if (rise < 0.5 || rise > 1.55) return false;
     const over = W.ray(this.x, top + 0.35, this.z, dx, 0, dz, 2.2, { sector: this.sec }), pane = over.prop && over.prop.type === 'glass' ? over.prop : null;
-    const mx = c.x + dx * 0.25, mz = c.z + dz * 0.25, ms = W.find(mx, mz); if (!ms || ms.c - top < 1.02) return false;
+    const mx = c.x + dx * 0.25, mz = c.z + dz * 0.25, ms = W.find(mx, mz); if (!ms || (!ms.sky && ms.c - top < 1.02)) return false;
+    for (const q of W.props) if (q.bars && q.alive && rayBox(this.x, top + 0.4, this.z, dx, 0, dz, q.x0, q.y0, q.z0, q.x1, q.y1, q.z1, 2.6)) return false;
+    if (this.sec.drown) for (const o of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2]) { // shuffle along the edge until there is somewhere to flop out
+      const x = c.x + dx * 0.5 + c.nz * o, z = c.z + dz * 0.5 - c.nx * o, s = W.find(x, z); if (!s || s.drown || Math.abs(W.fl(s, x, z) - top) > 0.3 || !W.fits(x, z, W.fl(s, x, z), this.r, 1.0)) continue;
+      this.vault = { t: 0, dur: 0.4, fx: this.x, fy: this.y, fz: this.z, to: { x, z, y: W.fl(s, x, z) }, top: top + 0.02 }; this.leaveCover(); this.crouch = false; Snd.play('splash', null, 0.6); return true;
+    }
     let to = null;
     for (let d = 0.45; d <= 2.3 && !to; d += 0.15) {
       const x = c.x + dx * d, z = c.z + dz * d, s = W.find(x, z); if (!s) break;
-      if (s.c - top < 1.02) break;
+      if (!s.sky && s.c - top < 1.02) break;
       const g = W.ground(x, z, top - 0.3, 0.3, s);
       if (g.y < top - 0.35 && W.fits(x, z, g.y, this.r, 1.0, pane)) to = { x, z, y: Math.max(g.y, top - 0.5) };
     }
@@ -126,7 +131,7 @@ class Player {
   }
   hurt(d, from, kind) {
     if (this.dead || G.mode !== 'play' || G.god) return;
-    if (this.iframe > 0) return; d *= [0.42, 0.7, 1.15][G.opts.difficulty] * (Rush.on > 0 ? 0.4 : 1);
+    if (this.iframe > 0) return; d *= [0.42, 0.7, 1.15][G.opts.difficulty] * (G.level.bite || 1) * (Rush.on > 0 ? 0.4 : 1);
     if (this.armor > 0 && kind !== 'fire' && kind !== 'slime') { const a = Math.min(this.armor, d * 0.6); this.armor -= a; d -= a; }
     this.hp -= d; this.sinceHurt = 0; this.hurtT = Math.min(1, this.hurtT + 0.22 + d * 0.018); this.shake = Math.min(1.2, this.shake + 0.08 + d * 0.012);
     if (from) this.dirs.push({ x: from.x, z: from.z, t: 1 });
@@ -137,15 +142,18 @@ class Player {
     if (this.hp <= 0) this.die();
   }
   die() { this.hp = 0; this.dead = true; this.deadT = 0; this.cover = null; this.vault = null; G.stats.deaths++; Snd.play('die'); FX.burst('fx_blood', 14, this.x, this.y + 1, this.z, 3, { sec: this.sec }); }
+  // he has no idea you are there
+  sneak(e) { const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz) || 1; return !e.awake && !e.dead && !e.T.boss && !['leech', 'drone', 'kegger'].includes(e.type) && (dx * fwdX(e.yaw) + dz * fwdZ(e.yaw)) / d > 0.2; }
   // A dazed enemy in front: the kick carries you to him
   lunge() {
     const f = [fwdX(this.yaw), fwdZ(this.yaw)]; let best = null, bd = 4;
-    for (const e of G.enemies) { if (e.dead || e.state !== 'dazed') continue; const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz); if (d < bd && Math.abs(e.y - this.y) < 1.2 && (dx * f[0] + dz * f[1]) / (d || 1) > 0.6 && G.world.los(this.x, this.y + 1.2, this.z, e.x, e.y + 1.2, e.z)) { bd = d; best = e; } }
+    for (const e of G.enemies) { if (e.dead || (e.state !== 'dazed' && !this.sneak(e))) continue; const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz); if (d < bd && Math.abs(e.y - this.y) < 1.2 && (dx * f[0] + dz * f[1]) / (d || 1) > 0.6 && G.world.los(this.x, this.y + 1.2, this.z, e.x, e.y + 1.2, e.z)) { bd = d; best = e; } }
     this.target = best; if (!best) return; this.leaveCover(); const d = bd || 1; this.lx = (best.x - this.x) / d; this.lz = (best.z - this.z) / d; this.lungeT = bd > 1.2 ? Math.min(0.24, (bd - 1.1) / 13) : 0; this.iframe = 0.6; best.t = Math.max(best.t, 0.5);
   }
   execute(e) {
-    const f = [fwdX(this.yaw), fwdZ(this.yaw)], d = this.arms.d; this.target = null; this.iframe = 0.6; this.shake += 0.35; G.slowmo(0.3); Snd.play('finish');
+    const f = [fwdX(this.yaw), fwdZ(this.yaw)], d = this.arms.d; e.wasAwake = e.awake; e.awake = true; this.target = null; this.iframe = 0.6; this.shake += 0.35; G.slowmo(0.3); Snd.play('finish');
     e.hurt(9999, { dx: f[0], dz: f[1], src: 'player', blast: true, exec: true, zone: 'body', weapon: 'boot', dist: 1 }); heal(18);
+    if (!e.wasAwake && !G.flags.sneak) { G.flags.sneak = true; G.say('HE NEVER SAW ME COMING. THEY NEVER DO.'); }
     this.arms.addAmmo(d.ammo, { cal: 10, shells: 3, drum: 16, rockets: 1 }[d.ammo]); G.flash('FINISHED +HP +AMMO', 'good'); G.stats.execs = (G.stats.execs || 0) + 1;
     if (Math.random() < 0.4) G.say(pick(FINISH));
   }
@@ -155,7 +163,7 @@ class Player {
     for (const q of G.projectiles) if (q.type === 'nade' && Math.hypot(q.x - this.x, q.z - this.z) < 2.1 && Math.abs(q.y - this.y) < 1.4) { q.vx = f[0] * 14; q.vz = f[1] * 14; q.vy = 4.5; q.src = 'player'; q.fuse = Math.max(q.fuse, 0.7); hit = true; G.flash('RETURN TO SENDER', 'good'); }
     for (const e of G.enemies) {
       if (e.dead) continue; const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz); if (d > 1.85 + e.r || Math.abs(e.y - this.y) > 1.3 || (dx * f[0] + dz * f[1]) / d < 0.5) continue;
-      if (e.state === 'dazed') { this.execute(e); hit = true; continue; }
+      if (e.state === 'dazed' || this.sneak(e)) { this.execute(e); hit = true; continue; }
       e.hurt(48, { dx: f[0], dz: f[1], src: 'player', stagger: true, knock: 15, x: e.x, y: e.y + 1, z: e.z, zone: 'body', weapon: 'boot' }); hit = true;
     }
     if (!hit) { // props win over walls, so a grate above a sill still gets the boot
@@ -224,12 +232,13 @@ class Player {
     this.exposed = peek;
 
     // ---- crouch / slide / jump
-    const roomToStand = W.fits(this.x, this.z, this.y, this.r * 0.9, 1.68) && (!this.sec || this.sec.c - this.y > 1.7);
+    const roomToStand = W.fits(this.x, this.z, this.y, this.r * 0.9, 1.68) && (!this.sec || this.sec.sky || this.sec.c - this.y > 1.7);
     const sprint = inp.sprint && mz > 0 && !inp.aim && !this.cover && !this.crouch;
     if (inp.crouch) {
       if (this.cover && this.cover.low) this.leaveCover();
       else if (inp.sprint && Math.hypot(this.vx, this.vz) > 5.5 && this.ground && !this.crouch) { this.slideT = 0.62; const v = Math.hypot(this.vx, this.vz); this.vx *= 11 / v; this.vz *= 11 / v; this.crouch = true; Snd.play('slide'); } else this.crouch = !this.crouch;
     }
+    if (this.sec.drown && inp.fwd && this.near && this.near.t < 0.95 && this.ground) { this.climbT = (this.climbT || 0) + dt; if (this.climbT > 0.35) { this.climbT = 0; if (this.tryVault()) { this.arms.update(dt, inp, this); this.camera(dt); return; } } }
     if (inp.jump) {
       if (this.tryVault()) { this.arms.update(dt, inp, this); this.camera(dt); return; }
       if (this.cover) this.leaveCover();
@@ -239,7 +248,7 @@ class Player {
     let low = this.crouch || (this.cover && this.cover.low); if (!roomToStand) low = true;
     if (!low && wl > 0 && this.ground) { // walk at a vent and you duck into it
       const ax = this.x + wx * 0.55, az = this.z + wz * 0.55, s = W.find(ax, az, this.sec);
-      if (s && s !== this.sec) { const f = W.fl(s, ax, az), gap = s.c - Math.max(f, this.y); if (gap > 1.02 && s.c - this.y < 1.72 && f - this.y < STEP_H) low = true; }
+      if (s && s !== this.sec && !s.sky) { const f = W.fl(s, ax, az), gap = s.c - Math.max(f, this.y); if (gap > 1.02 && s.c - this.y < 1.72 && f - this.y < STEP_H) low = true; }
     }
     this.h = low ? 1.0 : 1.72;
     this.eye = damp(this.eye, low ? (this.cover ? 0.93 : EYE_C) : EYE, 13, dt);
@@ -265,28 +274,29 @@ class Player {
         // don't slide off the end of cover by accident
         if (t && !inp.sprint && this.cover) { const ahead = W.ray(this.x + wx * 0.22, this.y + 0.62, this.z + wz * 0.22, -cv.nx, 0, -cv.nz, this.r + 0.6, { sector: this.sec, see: true }); if (ahead.t >= this.r + 0.55) { wx = wz = 0; } }
       }
-      const acc = this.ground ? 13 : 2.6; const tx = wl ? wx * sp : 0, tz = wl ? wz * sp : 0;
+      const acc = this.ground ? (this.sec.ice || this.soapT > 0 ? 2.4 : 13) : 2.6; const tx = wl ? wx * sp : 0, tz = wl ? wz * sp : 0;
       if (this.ground || wl) { this.vx = damp(this.vx, tx, acc, dt); this.vz = damp(this.vz, tz, acc, dt); }
     }
+    this.soapT -= dt; if (this.sec.push && this.ground) W.slide(this, this.sec.push[0] * dt, this.sec.push[1] * dt);
     if (this.lungeT > 0) { this.lungeT -= dt; this.vx = this.lx * 13; this.vz = this.lz * 13; }
     W.slide(this, this.vx * dt, this.vz * dt);
     if (this.slideT > 0 || this.sprinting || this.vy < -2) for (const e of G.enemies) { // run over the small, take the legs off the rest
       if (e.dead || Math.abs(e.y - this.y) > 0.9) continue; const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz) || 0.01, v = Math.hypot(this.vx, this.vz) || 1;
       if (e.type === 'leech' && d < 0.75) e.hurt(99, { dx: this.vx / v, dz: this.vz / v, src: 'player', blast: true, dist: 1, weapon: 'boot' });
-      else if (this.slideT > 0 && e.type !== 'boss' && e.type !== 'drone' && d < e.r + 0.65 && !(e.tackled > G.time)) { e.tackled = G.time + 1; e.hurt(24, { dx: dx / d, dz: dz / d, src: 'player', stagger: true, knock: 9, weapon: 'boot', dist: 1 }); Snd.play('kickhit'); this.shake += 0.2; }
+      else if (this.slideT > 0 && !e.T.boss && e.type !== 'drone' && d < e.r + 0.65 && !(e.tackled > G.time)) { e.tackled = G.time + 1; e.hurt(24, { dx: dx / d, dz: dz / d, src: 'player', stagger: true, knock: 9, weapon: 'boot', dist: 1 }); Snd.play('kickhit'); this.shake += 0.2; }
     }
     this.sprinting = sprint && Math.hypot(this.vx, this.vz) > 6;
 
     // ---- vertical
     this.vy -= 17 * dt; let ny = this.y + this.vy * dt; const g = W.ground(this.x, this.z, this.y, this.r, this.sec);
-    if (ny + this.h > this.sec.c - 0.03 && this.vy > 0) { ny = this.sec.c - 0.03 - this.h; this.vy = 0; }
+    if (!this.sec.sky && ny + this.h > this.sec.c - 0.03 && this.vy > 0) { ny = this.sec.c - 0.03 - this.h; this.vy = 0; }
     const snap = this.ground && this.vy <= 0 && this.y - g.y < 0.6;
     if (ny <= g.y || snap) {
       if (!this.ground && this.vy < -4) { this.landK = Math.min(0.35, -this.vy * 0.025); Snd.play('land', null, clamp(-this.vy / 12, 0.2, 1)); if (this.vy < -13) this.hurt((-this.vy - 13) * 6, null, 'fall'); }
       if (g.y > this.y + 0.02 || snap) { this.stepOff = (this.stepOff || 0) + (this.y - g.y); } // smooth stairs
       this.y = g.y; this.vy = 0; this.ground = true;
     } else { this.y = ny; this.ground = false; }
-    if (this.sec.hurt && this.ground) { this.hurt(this.sec.hurt * dt, null, 'slime'); if (Math.random() < dt * 8) Snd.play('squish', null, 0.4); }
+    if (this.sec.hurt && this.ground && this.y < G.world.fl(this.sec, this.x, this.z) + 0.1) { this.hurt(this.sec.hurt * dt, null, this.sec.hot ? 'fire' : 'slime'); if (Math.random() < dt * 8) Snd.play('squish', null, 0.4); }
 
     // ---- footsteps + bob
     const v = Math.hypot(this.vx, this.vz); if (this.ground && this.slideT <= 0) { this.stepD += v * dt; if (this.stepD > (low ? 1.5 : 2.4)) { this.stepD = 0; Snd.play('step', null, low ? 0.35 : 1); if (!low) G.noise(this.x, this.z, sprint ? 9 : 5); } }
@@ -300,7 +310,7 @@ class Player {
     this.stepOff = damp(this.stepOff || 0, 0, 14, dt); this.landK = damp(this.landK, 0, 9, dt);
     const c = this.cover || this.near, lx = c ? c.nz * this.lean : 0, lz = c ? -c.nx * this.lean : 0;
     const eye = lerp(this.eye, 1.5, this.rise), b = Math.sin(this.bob * 2) * 0.035 * this.bobA * (1 - this.ads * 0.7);
-    this.camX = this.x + lx; this.camZ = this.z + lz; this.camY = Math.min(this.y + eye + b + this.stepOff - this.landK, (this.sec ? this.sec.c : 99) - 0.08);
+    this.camX = this.x + lx; this.camZ = this.z + lz; this.camY = Math.min(this.y + eye + b + this.stepOff - this.landK, (this.sec && !this.sec.sky ? this.sec.c : 99) - 0.08);
     this.viewSec = G.world.find(this.camX, this.camZ, this.sec) || this.sec;
   }
 
@@ -309,7 +319,7 @@ class Player {
     const W = G.world, d = this.dir(0, 0), h = W.ray(this.camX, this.camY, this.camZ, d[0], d[1], d[2], 2.3, { sector: this.viewSec });
     if (h.prop && h.prop.use && h.prop.label) return { prop: h.prop, label: h.prop.label };
     const door = (s) => G.doors.find((q) => q.sec === s); let o = h.wall && h.wall.nb && door(h.wall.nb);
-    if (o && !h.prop) return { door: o, label: o.hidden ? '' : o.locked ? (o.key ? o.key.toUpperCase() + ' KEY' : 'LOCKED') : o.open ? 'CLOSE' : 'OPEN' };
+    if (o && !h.prop) return { door: o, label: o.hidden ? '' : o.staff && !o.open && !/^(back|bur|cabin)/.test(this.sec.id) ? 'STAFF ONLY' : o.locked ? (o.key ? o.key.toUpperCase() + ' KEY' : 'LOCKED') : o.open ? 'CLOSE' : 'OPEN' };
     let best = null, bs = 0.72;
     for (const p of W.props) {
       if (!p.alive || !p.use || !p.label) continue; const cx = clamp(this.x, p.x0, p.x1) - this.x, cz = clamp(this.z, p.z0, p.z1) - this.z, D = Math.hypot(cx, cz); if (D > (p.reach || 1.55) || p.y0 > this.y + 2 || p.y1 < this.y - 0.4) continue;
