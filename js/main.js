@@ -8,38 +8,45 @@ Object.assign(G, {
   say(s) { HUD.quip = { s, t: 2 + s.length * 0.045 }; },
   hint(s) { HUD.hintS = s; HUD.hintT = 4.5; },
   flash(s, kind) { HUD.msgs.push({ s, kind, t: 3 }); if (HUD.msgs.length > 5) HUD.msgs.shift(); },
-  setObjective(o) { const order = Object.keys(OBJ); if (G.objective && order.indexOf(o) <= order.indexOf(G.objective)) return; G.objective = o; HUD.objT = 4; if (G.time > 1) Snd.play('uikill'); },
+  setObjective(o) { const order = Object.keys(G.level.obj); if (G.objective && order.indexOf(o) <= order.indexOf(G.objective)) return; G.objective = o; HUD.objT = 4; if (G.time > 1) Snd.play('uikill'); },
   navDirty(x0, z0, x1, z1) { G.navQ.push([x0, z0, x1, z1]); },
   quake(k) { G.player.shake = Math.max(G.player.shake, k); G.quakeT = k; },
-  // gunfire carries along open sight lines; walls and windows muffle it
-  noise(x, z, r) { for (const e of G.enemies) if (!e.dead && !e.awake && !e.ambush && Math.hypot(e.x - x, e.z - z) < r * 0.75) { const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz) || 0.01, open = d < r * 0.22 || G.world.ray(e.x, e.y + 1.5, e.z, dx / d, 0, dz / d, d, { sector: e.sec }).t > d - 0.6; if (open) FX.after(rnd(0.05, 0.4), () => e.alert()); } },
-  wake(g) { for (const e of G.enemies) if (e.group === g && !e.dead) { e.ambush = false; e.alert(); } },
-  spawnWave(n) { for (const [t, x, z] of G.waves[n] || []) { if (t === 'leech') { const s = G.world.find(x, z); FX.goo(x, G.world.fl(s, x, z) + 0.2, z, 7, 0, 0, s); Snd.play('squish', { x, z }); } const e = new Enemy(t, x, z, { group: 'w' + n }); G.enemies.push(e); e.awake = true; e.state = 'react'; e.t = rnd(0.2, 0.8); e.last = { x: G.player.x, z: G.player.z }; e.lostT = 0; } Snd.play('alert', G.player); G.waves[n] = null; },
-  checkpoint(id) { const p = G.player; G.cp = { x: p.x, z: p.z, yaw: p.yaw, id }; },
-  onPlayerHit(zone) { if (zone === 'shield') { HUD.mark = 0.05; HUD.markHead = false; return; } G.hitThisShot = true; HUD.mark = 0.12; HUD.markHead = zone === 'head'; Snd.play('hitmark'); if (zone === 'head') G.hitStop = 0.035; },
+  // a conversation on the radio, or with someone in the room: [[who, line], ...]
+  talk(lines) { G.talkQ = lines.slice(); G.talkT = 0; },
+  checkpoint(id) { const p = G.player; if (!p.dead) G.cp = { x: p.x, z: p.z, yaw: p.yaw, id, falls: G.cp && G.cp.id === id ? G.cp.falls || 0 : 0 }; },
+  onPlayerHit(zone) { if (zone === 'tank') zone = 'head'; if (zone === 'shield') { HUD.mark = 0.05; HUD.markHead = false; return; } G.hitThisShot = true; HUD.mark = 0.12; HUD.markHead = zone === 'head'; Snd.play('hitmark'); if (zone === 'head') G.hitStop = 0.035; },
   win() {
     if (G.mode === 'win') return; G.mode = 'win'; document.exitPointerLock && document.exitPointerLock(); const s = G.stats, acc = s.shots ? Math.round((s.hits / s.shots) * 100) : 0, m = Math.floor(s.time / 60), ss = String(Math.floor(s.time % 60)).padStart(2, '0');
-    $('tally').innerHTML = [['Time', m + ':' + ss], ['Par', '9:00'], ['Pests controlled', Math.min(s.kills, s.total) + ' / ' + s.total], ['Secrets', s.secrets + ' / ' + s.secretTotal], ['Accuracy', acc + '%'], ['Headshots', s.heads], ['Finishers', s.execs || 0], ['Longest chain', Rush.best], ['Deaths', s.deaths], ['Invoice total', '$' + G.player.score.toLocaleString('en-US')]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
-    show('win');
+    $('tally').innerHTML = [['Time', m + ':' + ss], ['Par', G.level.par], ['Pests controlled', Math.min(s.kills, s.total) + ' / ' + s.total], ['Secrets', s.secrets + ' / ' + s.secretTotal], ['Accuracy', acc + '%'], ['Headshots', s.heads], ['Finishers', s.execs || 0], ['Longest chain', Rush.best], ['Deaths', s.deaths], ['Invoice total', '$' + G.player.score.toLocaleString('en-US')]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+    const last = G.levelI === LEVELS.length - 1; $('wintitle').textContent = last ? 'Episode complete' : G.level.name.toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase()) + ' cleared'; $('story').textContent = G.level.won; $('next').hidden = last; if (!last) $('nextname').textContent = LEVELS[G.levelI + 1].id + ' ' + LEVELS[G.levelI + 1].name; show('win');
   },
 });
 
-function newGame() {
+// What you carry out of one level and into the next
+const packUp = () => { const p = G.player, A = p.arms; return { own: { ...A.own }, mag: { ...A.mag }, res: { ...A.res }, nades: A.nades, cur: A.cur, hp: Math.max(p.hp, 60), armor: p.armor, score: p.score }; };
+function equip(p, kit) {
+  const A = p.arms; if (!kit) return; Object.assign(A.own, kit.own); Object.assign(A.res, kit.res); if (kit.mag) Object.assign(A.mag, kit.mag); A.nades = kit.nades; A.cur = kit.cur; p.hp = kit.hp || 100; p.armor = kit.armor || 0; p.score = kit.score || 0;
+}
+// i: which level. kit: what you bring; left out, the level hands you a sensible loadout
+function newGame(i = G.levelI || 0, kit = LEVELS[i].kit) {
+  G.levelI = i; G.level = LEVELS[i]; G.kit = kit; G.talkQ = []; G.pools = []; G.rings = []; G.seals = []; G.count = null; G.waves = {}; G.onTick = null; G.onDraw = null; HUD.objT = 0; HUD.barks = []; Object.assign(G, { via: {}, lateQ: [], dirT: 0, barkT: 0, cueT: 0, sudsT: 0, ramT: 0 });
   // tear down
   for (const m of R.sectorMeshes) if (m) { R.scene.remove(m); m.geometry.dispose(); }
   R.sectorMeshes = []; for (const p of G.world ? G.world.props : []) { if (p.mesh) R.scene.remove(p.mesh); if (p.glass) R.scene.remove(p.glass); if (p.screen) R.scene.remove(p.screen); }
+  for (const k in R.sheets) { R.sheets[k].batch.begin(); R.sheets[k].batch.end(); }
   const P = R.decals.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, -99); P.needsUpdate = true; R.decalOwner.fill(null);
   FX.reset(); Rush.reset(); Object.assign(G, { chains: [], zones: [], slowT: 0, fightT: 0, enemies: [], pickups: [], projectiles: [], doors: [], lifts: [], breakwalls: [], mirrors: [], flags: {}, keys: {}, tokens: new Set(), navQ: [], nadeCool: 10, aiBudget: 1, objective: null, bossE: null, camdesk: null, time: 0, quakeT: 0, cp: null, hitStop: 0 });
-  G.stats = { kills: 0, total: 0, secrets: 0, secretTotal: 0, shots: 0, hits: 0, heads: 0, time: 0, deaths: 0 }; HUD.msgs = []; HUD.quip = null; HUD.hintT = 0; Music.setTrack(0); Music.queued = undefined; Music.on = true; Music.heat = 0;
-  G.world = new World(SECTORS);
+  G.stats = { kills: 0, total: 0, secrets: 0, secretTotal: 0, shots: 0, hits: 0, heads: 0, time: 0, deaths: 0 }; HUD.msgs = []; HUD.goo = []; HUD.quip = null; HUD.hintT = 0; Music.setTrack(G.level.music); Music.queued = undefined; Music.on = true; Music.heat = 0;
+  G.world = new World(G.level.sectors.map((s) => ({ ...s })));
   for (const s of G.world.sectors) R.buildSector(s);
-  G.player = new Player(-13.2, 7, EAST);
-  buildLevel(); G.updateHeights = null;
-  G.nav = new Nav(G.world); G.setObjective('start'); G.cp = { x: -13.2, z: 7, yaw: EAST }; G.world.byId.alley.seen = true;
+  const st = G.level.start; G.player = new Player(...st); equip(G.player, kit); G.keys = {};
+  G.level.build(); G.updateHeights = null;
+  G.nav = new Nav(G.world); G.setObjective(G.level.first); G.cp = { x: st[0], z: st[1], yaw: st[2] }; G.player.sec.seen = true; HUD.card = { id: G.level.id, s: G.level.name, t: 3.6 };
 }
 function respawn() {
-  const o = G.player, p = (G.player = new Player(G.cp.x, G.cp.z, G.cp.yaw)); p.arms = o.arms; p.arms.reloadT = -1; p.arms.cook = -1; p.score = Math.max(0, o.score - 500); Rush.reset(false); p.iframe = 1.5; p.arms.res.cal = Math.max(p.arms.res.cal, 24); if (p.arms.own.shotgun) p.arms.res.shells = Math.max(p.arms.res.shells, 6);
-  G.projectiles = []; for (const e of G.enemies) if (!e.dead && e.awake && e.type !== 'boss') { e.releaseToken(); e.state = 'react'; e.t = 2.5; e.lostT = 9; e.canSee = false; } if (G.bossE.awake) { G.bossE.phase = 'crawl'; G.bossE.pt = 2; } G.say(pick(['THEY DO NOT PAY ME ENOUGH.', 'HAZARD PAY. DEFINITELY HAZARD PAY.', 'WORSE THAN THE TERMITES.']));
+  const o = G.player, p = (G.player = new Player(G.cp.x, G.cp.z, G.cp.yaw)); p.arms = o.arms; p.arms.reloadT = -1; p.arms.cook = -1; p.score = Math.max(0, o.score - 500); Rush.reset(false); p.iframe = 1.5; const again = (G.cp.falls = (G.cp.falls || 0) + 1) - 1; if (again > 0) { p.armor = Math.max(p.armor, Math.min(75, again * 25)); p.iframe = 2.5; G.flash('ON THE HOUSE: ARMOR +' + p.armor); } // dying twice in one spot is the room's fault: no death spirals
+  p.arms.res.cal = Math.max(p.arms.res.cal, 24); if (p.arms.own.shotgun) p.arms.res.shells = Math.max(p.arms.res.shells, 6);
+  G.projectiles = []; for (const e of G.enemies) if (!e.dead && e.awake && !e.T.boss) { e.releaseToken(); e.burst = e.aimT = 0; e.cover = e.leads = e.path = null; e.state = 'search'; e.lostT = 4; e.canSee = false; e.fear = 0; } if (G.bossE && G.bossE.awake && !G.bossE.dead) { G.bossE.phase = G.bossE.T.calm || 'crawl'; G.bossE.pt = 2; } G.pools = []; G.rings = []; G.say(G.deal('back', ['ROUND TWO. I USUALLY NEED A MINUTE.', 'I MEANT TO DO THAT.', 'UP AGAIN. STILL GOT IT.', 'NOBODY SAW THAT.', 'THEY DO NOT PAY ME ENOUGH.', 'HAZARD PAY. DEFINITELY HAZARD PAY.', 'WORSE THAN THE TERMITES.']));
 }
 
 // ---------------------------------------------------------------- simulation step
@@ -48,10 +55,13 @@ function tick(dt, inp) {
   G.time += dt; if (!G.player.dead) G.stats.time += dt; G.nadeCool -= dt; G.aiBudget = 1;
   if (G.navQ.length) { const q = G.navQ.shift(); G.nav.refresh(...q); }
   Rush.update(dt); const p = G.player, was = p.sec; p.update(dt, inp); Grime.update(dt);
-  for (const z of G.zones) if (!z.done && p.x > z.x0 && p.x < z.x1 && p.z > z.z0 && p.z < z.z1) { z.done = true; z.fn(); }
+  for (const z of G.zones) if (!z.done && !p.dead && (!z.when || z.when()) && p.x > z.x0 && p.x < z.x1 && p.z > z.z0 && p.z < z.z1) { z.done = true; z.fn(); }
+  G.direct(dt);
   if (p.sec !== was || !p.sec.seen) { p.sec.seen = true; for (const w of p.sec.walls) if (w.nb) w.nb.seen = true; G.onEnter(p.sec); }
   if (p.dead && p.deadT > 1 && inp.firePressed) { respawn(); return; }
-  for (const d of G.doors) d.update(dt); for (const l of G.lifts) l.update(dt);
+  for (const d of G.doors) d.update(dt); for (const l of G.lifts) l.update(dt); for (const s of G.seals) s.update(dt);
+  hazards(dt); if (G.onTick) G.onTick(dt);
+  if (G.talkQ.length && (G.talkT -= dt) <= 0) { const [who, line] = G.talkQ.shift(); G.say(who + ': "' + line + '"'); G.talkT = 1.5 + line.length * 0.05; }
   for (const q of G.world.props) if (q.tick && (q.alive || q.type === 'disco')) q.tick(dt);
   if (G.time % 1 < dt) G.world.props = G.world.props.filter((q) => q.alive || q.type === 'disco');
   let hot = 0; for (let i = 0; i < G.enemies.length; i++) { const e = G.enemies[i]; e.update(dt); if (!e.dead && e.awake && e.lostT < 5) hot++; }
@@ -65,7 +75,7 @@ function tick(dt, inp) {
 function drawWorld() {
   const p = G.player, W = G.world, menu = G.mode === 'menu';
   for (const s of R.dirty) R.buildSector(s); R.dirty.clear();
-  R.shared.time.value = G.time; R.updateSectorLights();
+  R.shared.time.value = G.time; R.dawn.value = p.sec.id === 'dawn' ? 1 : 0; R.updateSectorLights();
   let ex = p.camX, ey = p.camY, ez = p.camZ, yaw = p.yaw + p.recY, pitch = p.pitch + p.recP, roll = p.roll;
   if (menu) { const t = performance.now() / 1000; ex = 1.5 + Math.sin(t * 0.1) * 2; ez = 9.4; ey = 2.1; yaw = -1.05 + Math.sin(t * 0.13) * 0.28; pitch = 0.06; roll = 0; }
   if (p.shake > 0 && !menu) { const s = p.shake * p.shake * 0.03; yaw += rnd(-s, s); pitch += rnd(-s, s); roll += rnd(-s, s) * 1.5; ey += rnd(-s, s); }
@@ -73,7 +83,7 @@ function drawWorld() {
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
   R.setView(R.cam, ex, ey, ez, yaw, pitch, roll, (vf * 180) / Math.PI, G.opts.shear);
   R.shared.eye.value.set(ex, ey, ez);
-  const lights = [...FX.lamps, ...FX.lights]; for (const q of G.projectiles) { const l = q.light(); if (l) lights.push({ x: q.x, y: q.y, z: q.z, r: l[0], c: l[1], k: 1, pri: 4 }); } for (const q of G.pickups) if (q.type === 'keyblue') lights.push({ x: q.x, y: q.y + 0.4, z: q.z, r: 2, c: [0.3, 0.5, 1], k: 0.8 });
+  const lights = [...FX.lamps, ...FX.lights]; for (const q of G.projectiles) { const l = q.light(); if (l) lights.push({ x: q.x, y: q.y, z: q.z, r: l[0], c: l[1], k: 1, pri: 4 }); } for (const q of G.pickups) if (q.type.startsWith('key')) lights.push({ x: q.x, y: q.y + 0.4, z: q.z, r: 2, c: { keyblue: [0.3, 0.5, 1], keyred: [1, 0.3, 0.2], keygold: [1, 0.8, 0.2] }[q.type], k: 0.8 });
   R.uploadLights(lights, ex, ez);
 
   // sprites
@@ -81,16 +91,16 @@ function drawWorld() {
   for (const q of W.props) if (q.sprites && q.alive) q.sprites(R.spr);
   for (const q of G.projectiles) q.draw(R.spr);
   for (const q of G.pickups) { const y = q.y + 0.06 + Math.sin(G.time * 2.6 + q.t) * 0.04, L = q.sec.lightCur, l = [Math.max(L[0], 0.55), Math.max(L[1], 0.55), Math.max(L[2], 0.55)]; if (ITEM[q.type] === undefined) R.spr.tex('fx_can', q.x, y, q.z, 0.18, 0.42, l); else R.items.add(q.x, y, q.z, ITEM[q.type], 0, l, 1); R.shadows.push([q.x, q.y, q.z, 0.45]); }
-  for (const e of G.enemies) e.draw(); FX.draw(R.spr); FX.drawTracers();
+  for (const e of G.enemies) e.draw(); if (G.onDraw) G.onDraw(R.spr); drawPools(); FX.draw(R.spr); FX.drawTracers();
   R.drawShadows(); R.spr.end(); for (const k in R.sheets) if (k !== 'player') R.sheets[k].batch.end(); R.items.batch.end();
   const pl = R.sheets.player.batch; pl.mesh.visible = false;
   const playerSprite = (cx, cz) => { pl.begin(); const mv = Math.hypot(p.vx, p.vz) > 0.6; R.sheets.player.add(p.x, p.y, p.z, p.crouch ? FR.hide : p.arms.boot > 0.1 ? FR.kick : p.arms.flashT > 0 ? FR.fire : mv ? FR.walk + ((p.bob * 1.1) | 0) % 4 : FR.aim, spriteDir(p.yaw, cx, cz, p.x, p.z), p.sec.lightCur); pl.end(); };
 
   const r = R.r; r.setClearColor(0, 1);
   // mirrors
-  for (const m of G.mirrors) { if (!m.alive) continue; const d = (ex - m.plane.x) * m.plane.nx + (ez - m.plane.z) * m.plane.nz; if (d <= 0 || Math.hypot(ex - m.x, ez - m.z) > 13 || !['wc', 'wcdoor'].includes(p.sec.id)) { m.glass.visible = false; continue; } m.glass.visible = false; const mx = ex - 2 * d * m.plane.nx, mz = ez - 2 * d * m.plane.nz; playerSprite(mx, mz); R.renderMirror(m.plane); pl.mesh.visible = false; m.glass.visible = true; m.glass.material.uniforms.res.value.set(R.w, R.h); }
+  for (const m of G.mirrors) { if (!m.alive) continue; const d = (ex - m.plane.x) * m.plane.nx + (ez - m.plane.z) * m.plane.nz; if (d <= 0 || Math.hypot(ex - m.x, ez - m.z) > 13 || (p.sec !== m.sec && !p.sec.mir)) { m.glass.visible = false; continue; } m.glass.visible = false; const mx = ex - 2 * d * m.plane.nx, mz = ez - 2 * d * m.plane.nz; playerSprite(mx, mz); R.renderMirror(m.plane); pl.mesh.visible = false; m.glass.visible = true; m.glass.material.uniforms.res.value.set(R.w, R.h); }
   // security monitor, a few frames a second like the real thing
-  const cd = G.camdesk; if (cd && (p.sec.id === 'office' || p.sec.id === 'vent') && G.time - (R.camT || -9) > 0.12) { R.camT = G.time; const c = G.secCams[cd.cam], k = R.secCam || (R.secCam = new THREE.PerspectiveCamera(70, 4 / 3, 0.1, 200)); k.rotation.order = 'YXZ'; R.setView(k, c.x, c.y, c.z, c.yaw + Math.sin(G.time * 0.4) * 0.35, c.pitch, 0, 70, false); R.shared.eye.value.set(c.x, c.y, c.z); cd.screen.visible = false; playerSprite(c.x, c.z); r.setRenderTarget(R.camRT); r.clear(); r.render(R.scene, k); pl.mesh.visible = false; cd.screen.visible = true; R.shared.eye.value.set(ex, ey, ez); }
+  const cd = G.camdesk; if (cd && Math.hypot(ex - cd.x, ez - cd.z) < 14 && G.time - (R.camT || -9) > 0.12) { R.camT = G.time; const c = G.secCams[cd.cam], k = R.secCam || (R.secCam = new THREE.PerspectiveCamera(70, 4 / 3, 0.1, 200)); k.rotation.order = 'YXZ'; R.setView(k, c.x, c.y, c.z, c.yaw + Math.sin(G.time * 0.4) * 0.35, c.pitch, 0, 70, false); R.shared.eye.value.set(c.x, c.y, c.z); cd.screen.visible = false; playerSprite(c.x, c.z); r.setRenderTarget(R.camRT); r.clear(); r.render(R.scene, k); pl.mesh.visible = false; cd.screen.visible = true; R.shared.eye.value.set(ex, ey, ez); }
 
   r.setRenderTarget(R.main); r.clear(); r.render(R.scene, R.cam);
   if (!menu && !p.dead && G.mode !== 'win') { drawViewmodel(p); r.clearDepth(); r.render(R.vmScene, R.vmCam); }
@@ -103,7 +113,7 @@ R.initShadows = () => { const b = new GeoB(); for (let i = 0; i < 90; i++) b.qua
 R.drawShadows = () => { const P = R.shMesh.geometry.attributes.position, n = Math.min(90, R.shadows.length); for (let i = 0; i < n; i++) { const [x, y, z, s] = R.shadows[i], h = s / 2; P.setXYZ(i * 4, x - h, y + 0.015, z - h); P.setXYZ(i * 4 + 1, x + h, y + 0.015, z - h); P.setXYZ(i * 4 + 2, x + h, y + 0.015, z + h); P.setXYZ(i * 4 + 3, x - h, y + 0.015, z + h); } P.needsUpdate = true; R.shMesh.geometry.setDrawRange(0, n * 6); };
 
 // hip x, y, z, then aim z and how far the sights sit below centre
-const VM = { pistol: [0.13, -0.125, -0.44, -0.46, 0.014], shotgun: [0.13, -0.135, -0.4, -0.5, 0.028], smg: [0.13, -0.14, -0.42, -0.52, 0.03], launcher: [0.16, -0.17, -0.42, -0.42, 0.03] };
+const VM = { pistol: [0.13, -0.125, -0.44, -0.46, 0.014], shotgun: [0.13, -0.135, -0.4, -0.5, 0.028], smg: [0.13, -0.14, -0.42, -0.52, 0.03], launcher: [0.16, -0.17, -0.42, -0.42, 0.03], burner: [0.15, -0.16, -0.42, -0.46, 0.04] };
 function drawViewmodel(p) {
   const A = p.arms, d = A.d, L = p.sec.lightCur, fl = A.flashT > 0 ? 0.6 : 0; R.vmLit.set(clamp(L[0] * 1.15 + fl, 0.3, 1.5), clamp(L[1] * 1.15 + fl, 0.3, 1.4), clamp(L[2] * 1.15 + fl * 0.7, 0.3, 1.3));
   for (const k in R.vm) R.vm[k].root.visible = k === A.cur;
@@ -149,7 +159,7 @@ function bindInput() {
   addEventListener('keydown', (e) => {
     if (e.code === 'Escape' || e.code === 'KeyP') { if (G.mode === 'play') { pause(); e.preventDefault(); } else if (G.mode === 'pause' && e.code === 'KeyP') play(); return; }
     if (!act()) return; if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Quote', 'Slash'].includes(e.code)) e.preventDefault();
-    if (e.repeat) return; IN.k[e.code] = true; IN.q[e.code] = true; const A = G.player.arms; if (/^Digit[1-4]$/.test(e.code)) A.select(WLIST[+e.code[5] - 1]); if (e.code === 'Tab' || e.code === 'KeyM') HUD.map = !HUD.map;
+    if (e.repeat) return; IN.k[e.code] = true; IN.q[e.code] = true; const A = G.player.arms; if (/^Digit[1-5]$/.test(e.code)) A.select(WLIST[+e.code[5] - 1]); if (e.code === 'Tab' || e.code === 'KeyM') HUD.map = !HUD.map;
   });
   addEventListener('keyup', (e) => { IN.k[e.code] = false; });
   addEventListener('blur', () => { IN.k = {}; IN.fire = IN.aim = false; });
@@ -172,8 +182,10 @@ function saveOpts() { try { localStorage.setItem(KEY, JSON.stringify(G.opts)); }
 function syncOpts() { for (const e of document.querySelectorAll('[data-opt]')) { const v = G.opts[e.dataset.opt]; if (e.type === 'checkbox') e.checked = !!v; else e.value = v; } }
 function bindOpts() {
   for (const e of document.querySelectorAll('[data-opt]')) e.addEventListener('input', () => { G.opts[e.dataset.opt] = e.type === 'checkbox' ? e.checked : +e.value; if (e.dataset.opt === 'res') resize(); Snd.setVol(); saveOpts(); syncOpts(); });
-  for (const b of document.querySelectorAll('[data-diff]')) b.addEventListener('click', () => { G.opts.difficulty = +b.dataset.diff; saveOpts(); newGame(); play(); });
-  $('resume').addEventListener('click', play); $('restart').addEventListener('click', () => { newGame(); play(); }); $('again').addEventListener('click', () => { newGame(); G.mode = 'menu'; show('menu'); }); $('quit').addEventListener('click', () => { newGame(); G.mode = 'menu'; show('menu'); });
+  for (const b of document.querySelectorAll('[data-diff]')) b.addEventListener('click', () => { G.opts.difficulty = +b.dataset.diff; saveOpts(); newGame(G.pickLevel || 0); play(); });
+  for (const b of document.querySelectorAll('[data-level]')) b.addEventListener('click', () => { G.pickLevel = +b.dataset.level; for (const q of document.querySelectorAll('[data-level]')) q.setAttribute('aria-pressed', q === b); });
+  $('resume').addEventListener('click', play); $('restart').addEventListener('click', () => { newGame(G.levelI, G.kit); play(); }); $('next').addEventListener('click', () => { newGame(G.levelI + 1, packUp()); play(); });
+  for (const id of ['again', 'quit']) $(id).addEventListener('click', () => { newGame(0); G.mode = 'menu'; show('menu'); });
 }
 
 // ---------------------------------------------------------------- loop
@@ -198,7 +210,7 @@ function boot() {
   const fail = (m) => { $('loading').textContent = m; show('load'); };
   if (typeof THREE === 'undefined') return fail('Could not load Three.js. Check your connection and reload.');
   try {
-    loadOpts(); generateTextures(); initRenderer($('game')); HUD.init($('hud')); R.resize(); HUD.resize(R.w, R.h); bakeActors(); buildViewmodels(); R.initShadows(); newGame(); bindInput(); bindOpts(); syncOpts(); G.mode = 'menu'; show('menu'); requestAnimationFrame(frame_);
+    loadOpts(); generateTextures(); initRenderer($('game')); HUD.init($('hud')); R.resize(); HUD.resize(R.w, R.h); bakeActors(); buildViewmodels(); R.initShadows(); initPools(); newGame(0); bindInput(); bindOpts(); syncOpts(); G.mode = 'menu'; show('menu'); requestAnimationFrame(frame_);
   } catch (e) { console.error(e); fail(/WebGL/i.test(e.message) ? 'This game needs WebGL, which this browser has turned off.' : 'Startup failed: ' + e.message); }
 }
 setTimeout(boot, 30);

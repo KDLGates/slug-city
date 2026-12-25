@@ -4,7 +4,7 @@
 // finish staggered enemies with the boot, or use the scenery. A fuller
 // meter already makes you quicker; a full one is a button.
 // ================================================================
-const RUSH_GAIN = { leech: 5, drone: 10, kegger: 12, goon: 14, marksman: 17, enforcer: 20, shellback: 24, bruiser: 26, boss: 100 };
+const RUSH_GAIN = { leech: 5, drone: 10, kegger: 12, goon: 14, marksman: 17, enforcer: 20, shellback: 24, bruiser: 26, sudser: 16, masseur: 18, peeper: 18, bellhop: 24, griller: 24, boss: 100, richard: 100 };
 const CHAIN = { 2: 'DOUBLE POUR', 3: 'THREE-WAY', 4: 'HAPPY HOUR', 5: 'DEEP CLEANSE', 7: 'HAPPY ENDING', 9: 'FULL SERVICE', 12: 'MULTIPLE ORGANISMS', 16: 'SALT OF THE EARTH' };
 const FINISH = ['SWEPT HIM OFF HIS FOOT.', 'THANKS, I NEEDED THAT.', 'WAS IT GOOD FOR YOU?', "THAT'S HOW I FINISH.", 'HE CAME. HE SAW. HE LEAKED.', 'I DO HOUSE CALLS.', 'LEAVE THEM WANTING LESS.'];
 const Rush = {
@@ -36,8 +36,8 @@ const Rush = {
     const p = G.player; if (this.on > 0 || p.dead) return; if (this.v < 100) { G.hint('SALT RUSH NOT READY. KILL SOMETHING.'); return; }
     HUD.hintT = 0; this.on = 7; this.v = 100; this.say('SALT RUSH', 2); Snd.play('rush'); G.slowmo(0.35); p.shake = Math.min(1.2, p.shake + 0.5); heal(25); p.arms.reloadT = -1; p.arms.mag[p.arms.cur] = p.arms.d.mag; p.iframe = 0.5;
     FX.light(p.x, p.y + 1.2, p.z, 11, [1.4, 1.2, 0.8], 0.5, 1.4); FX.burst(['fx_star', 'fx_leaf'], 40, p.x, p.y + 0.9, p.z, 9, { size: 0.14, life: 0.7, sec: p.sec, up: 1 });
-    G.say(pick(['HOLD ONTO YOUR SHELLS.', 'I CAN GO ALL NIGHT.', 'THIS IS GOING TO STING.', 'BRACE YOURSELVES. NO, LOWER.']));
-    for (const e of G.enemies) if (!e.dead && e.type !== 'boss' && Math.hypot(e.x - p.x, e.z - p.z) < 11 && G.world.los(p.x, p.y + 1.4, p.z, e.x, e.eyeY, e.z)) { const d = Math.hypot(e.x - p.x, e.z - p.z) || 1; e.hurt(e.type === 'leech' ? 50 : 8, { dx: (e.x - p.x) / d, dz: (e.z - p.z) / d, knock: 7, stagger: true, src: 'player', blast: e.type === 'leech' }); }
+    G.say(G.deal('rush', ['WHO ORDERED EXTRA SALT?', 'I AM ABOUT TO BE VERY UNPROFESSIONAL.', 'STAND BACK. I SPRAY.', 'THIS PART IS NOT COVERED BY INSURANCE.', 'EVERYBODY GETS A TASTE.', 'HOLD ONTO YOUR SHELLS.', 'I CAN GO ALL NIGHT.', 'THIS IS GOING TO STING.', 'BRACE YOURSELVES. NO, LOWER.']));
+    for (const e of G.enemies) if (!e.dead && !e.T.boss && Math.hypot(e.x - p.x, e.z - p.z) < 11 && G.world.los(p.x, p.y + 1.4, p.z, e.x, e.eyeY, e.z)) { const d = Math.hypot(e.x - p.x, e.z - p.z) || 1; e.hurt(e.type === 'leech' ? 50 : 8, { dx: (e.x - p.x) / d, dz: (e.z - p.z) / d, knock: 7, stagger: true, src: 'player', blast: e.type === 'leech' }); }
   },
   update(dt) {
     if (this.chainT > 0 && (this.chainT -= dt) <= 0) this.chain = 0;
@@ -48,15 +48,3 @@ const Rush = {
 };
 G.slowT = 0;
 G.slowmo = (t) => { G.slowT = Math.max(G.slowT, t); };
-
-// ---------------------------------------------------------------- encounters
-// A chain is a fight in stages: when enough of its groups are dead, the next lot arrives.
-// stages: [kills needed, wave name, delay, line to say]
-G.chain = (id, groups, stages, done) => G.chains.push({ id, set: new Set([...groups, ...stages.map((s) => 'w' + s[1])]), stages, i: 0, k: 0, wait: 0, done });
-G.chainKill = (e) => {
-  for (const c of G.chains) {
-    if (c.over || !c.set.has(e.group)) continue; c.k++;
-    while (c.i < c.stages.length && c.k >= c.stages[c.i][0]) { const [, w, delay, line] = c.stages[c.i++]; c.wait++; FX.after(delay, () => { c.wait--; if (line) G.say(line); G.spawnWave(w); }); }
-    if (c.i === c.stages.length && !c.wait && !G.enemies.some((q) => !q.dead && c.set.has(q.group))) { c.over = true; G.slowmo(0.7); Rush.say('ROOM SERVICED', 2); Snd.play('secret'); G.player.score += 1500; if (c.done) FX.after(0.8, c.done); }
-  }
-};

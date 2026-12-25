@@ -128,7 +128,7 @@ class World {
         if (t >= t0 - 1e-3 && t < tw) { hit = { t: Math.max(t, 0), kind: 'floor', nx: 0, ny: 1, nz: 0, mat: matOf(s.ft), sector: s }; break; }
       }
       if (dy > 1e-9) {
-        const t = (s.c - oy) / dy;
+        const t = ((s.sky ? Math.max(12, s.c) : s.c) - oy) / dy;
         if (t >= t0 - 1e-3 && t < tw) { hit = { t: Math.max(t, 0), kind: s.sky ? 'sky' : 'ceil', nx: 0, ny: -1, nz: 0, mat: matOf(s.ct), sector: s }; break; }
       }
       if (!wall) { hit.sector = s; break; }
@@ -137,8 +137,8 @@ class World {
       if (nb) {
         const hx = ox + dx * tw, hz = oz + dz * tw;
         if (y >= this.fl(nb, hx, hz) && y <= nb.c) { s = nb; t0 = tw; continue; }
-        if (nb.sky && s.sky && y > nb.c) { hit = { t: tw, kind: 'sky', nx: wall.nx, ny: 0, nz: wall.nz, mat: 'none', sector: s }; break; }
-      }
+        if (nb.sky && s.sky && y > nb.c) { s = nb; t0 = tw; continue; }
+      } else if (s.sky && y > s.c) { hit = { t: tw, kind: 'sky', nx: wall.nx, ny: 0, nz: wall.nz, mat: 'none', sector: s }; break; }
       hit = { t: tw, kind: 'wall', nx: wall.nx, ny: 0, nz: wall.nz, mat: matOf((nb && nb.upT) || s.wt), sector: s, wall };
       break;
     }
@@ -163,7 +163,7 @@ class World {
   wallBlocks(w, x, z, feet, h) {
     if (!w.nb) return true;
     const f = this.fl(w.nb, x, z);
-    return f > feet + STEP_H || w.nb.c < feet + h - 0.02 || w.nb.c - f < h - 0.02;
+    return f > feet + STEP_H || (!w.nb.sky && (w.nb.c < feet + h - 0.02 || w.nb.c - f < h - 0.02));
   }
   // Is a cylinder free to stand here?
   fits(x, z, feet, r, h, ignore) {
@@ -285,7 +285,7 @@ class Nav {
     this.nx = Math.ceil((b[2] - b[0]) / cell); this.nz = Math.ceil((b[3] - b[1]) / cell);
     const n = this.nx * this.nz;
     this.y = new Float32Array(n).fill(-99);
-    this.ok = new Uint8Array(n); this.cost = new Float32Array(n); this.sec = new Array(n).fill(null);
+    this.ok = new Uint8Array(n); this.top = new Float32Array(n).fill(99); this.cost = new Float32Array(n); this.tight = new Uint8Array(n); this.sec = new Array(n).fill(null);
     this.g = new Float32Array(n); this.from = new Int32Array(n); this.stamp = new Uint32Array(n); this.closed = new Uint32Array(n);
     this.gen = 0;
     this.refresh(b[0], b[1], b[2], b[3]);
@@ -298,7 +298,7 @@ class Nav {
   cz(i) { return this.z0 + (((i / this.nx) | 0) + 0.5) * this.c; }
   refresh(x0, z0, x1, z1) {
     // Unlocked doors count as open floor: the AI knows how to open them.
-    const saved = [];
+    const saved = [], nasty = this.w.sectors.some((s) => s.hurt || s.hot || s.grind || s.drown);
     for (const d of G.doors) if (!d.locked) { saved.push([d.sec, d.sec.c]); d.sec.c = d.openC; }
     for (let j = Math.max(0, Math.floor((z0 - this.z0) / this.c)); j < Math.min(this.nz, Math.ceil((z1 - this.z0) / this.c)); j++)
       for (let i = Math.max(0, Math.floor((x0 - this.x0) / this.c)); i < Math.min(this.nx, Math.ceil((x1 - this.x0) / this.c)); i++) {
@@ -307,24 +307,42 @@ class Nav {
         if (!s) continue;
         const f = this.w.fl(s, x, z);
         this.y[k] = f;
-        this.ok[k] = s.c - f > 1.6 && this.w.fits(x, z, f, 0.33, 1.7) ? 1 : 0;
-        this.cost[k] = s.hurt ? 12 : 1;
+        this.ok[k] = !s.grind && !s.drown && (s.sky || s.c - f > 1.6) && this.w.fits(x, z, f, 0.33, 1.7) ? 1 : 0;
+        this.tight[k] = this.ok[k] && (!this.w.fits(x, z, f, 0.5, 1.7) || (nasty && !s.hurt && !s.hot && [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6], [0.45, 0.45], [-0.45, 0.45], [0.45, -0.45], [-0.45, -0.45]].some(([a, b]) => { const n = this.w.find(x + a, z + b, s); return n && (n.hurt || n.hot || n.grind || n.drown); }))) ? 1 : 0; // a slime pool's edge is as good as a wall
+        this.top[k] = this.ok[k] ? f : this.obstacle(s, x, z, f);
+        this.cost[k] = s.hurt || s.hot ? 14 : 1;
       }
     for (const [s, c] of saved) s.c = c;
+  }
+  // How high you would have to climb to get over whatever fills this cell. 99: no chance.
+  obstacle(s, x, z, f) {
+    if (s.grind || s.drown || (!s.sky && s.c - f < 1.5)) return 99;
+    let top = f;
+    for (const w of this.w.near(x, z, 0.33)) {
+      const px = x - w.ax, pz = z - w.az, side = px * w.nx + pz * w.nz; if (side < -1e-3 || side > 0.33) continue;
+      const a = clamp(px * w.nz - pz * w.nx, 0, w.len), cx = w.ax + w.nz * a, cz = w.az - w.nx * a; if (Math.hypot(x - cx, z - cz) > 0.33) continue;
+      if (!w.nb) return 99; const g = this.w.fl(w.nb, cx, cz); if (!w.nb.sky && w.nb.c - Math.max(g, f) < 1.5) return 99; top = Math.max(top, g);
+    }
+    for (const p of this.w.props) if (p.solid && p.alive && x > p.x0 - 0.33 && x < p.x1 + 0.33 && z > p.z0 - 0.33 && z < p.z1 + 0.33 && p.y0 < f + 1.7) top = Math.max(top, p.y1);
+    return top;
   }
   nearest(x, z, y = null) {
     let k = this.idx(x, z);
     if (k >= 0 && this.ok[k]) return k;
-    let best = -1, bd = 1e9;
+    let best = -1, bd = 1e9; const s0 = this.w.find(x, z), h0 = s0 ? this.w.fl(s0, x, z) + 1.3 : 1.3;
     for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {
       const q = this.idx(x + i * this.c, z + j * this.c);
       if (q < 0 || !this.ok[q] || (y !== null && Math.abs(this.y[q] - y) > 1.2)) continue;
-      const d = i * i + j * j;
+      let d = i * i + j * j; if (d >= bd) continue;
+      const X = this.cx(q), Z = this.cz(q); if (s0 && !this.w.los(X, Math.max(h0, this.y[q] + 1.2), Z, x, Math.max(h0, this.y[q] + 1.2), z, this.sec[q])) d += 30; // not through a wall, if it can be helped
+      if (s0 && Math.abs(this.y[q] - h0 + 1.3) > 1) d += 20; // nor on the ledge above your head
       if (d < bd) { bd = d; best = q; }
     }
     return best;
   }
-  path(x0, z0, x1, z1, limit = 9000) {
+  // agile: may also vault low cover, climb ledges and drop off them. Those points come back marked hop.
+  // squeeze: what a gap too narrow for broad shoulders costs. Nobody scrapes along a crate if there is room beside it.
+  path(x0, z0, x1, z1, limit = 9000, agile = false, squeeze = 0.8) {
     const a = this.nearest(x0, z0), b = this.nearest(x1, z1);
     if (a < 0 || b < 0) return null;
     const gen = ++this.gen, nx = this.nx, heap = [], bx = b % nx, bz = (b / nx) | 0;
@@ -347,18 +365,18 @@ class Nav {
       }
       return top[1];
     };
-    this.g[a] = 0; this.stamp[a] = gen; this.from[a] = -1; push(a, H(a));
+    this.best = a; let bestH = H(a); this.g[a] = 0; this.stamp[a] = gen; this.from[a] = -1; push(a, H(a));
     let n = 0;
     while (heap.length && n++ < limit) {
       const k = pop();
       if (this.closed[k] === gen) continue;
-      this.closed[k] = gen;
+      this.closed[k] = gen; { const h = H(k); if (h < bestH) { bestH = h; this.best = k; } }
       if (k === b) {
         const pts = [];
-        for (let q = k; q >= 0; q = this.from[q]) pts.push({ x: this.cx(q), z: this.cz(q) });
+        for (let q = k; q >= 0; q = this.from[q]) { const f = this.from[q], n = f < 0 ? 0 : Math.max(Math.abs((q % nx) - (f % nx)), Math.abs(((q / nx) | 0) - ((f / nx) | 0))), u = f < 0 ? 0 : this.y[q] - this.y[f]; pts.push({ x: this.cx(q), z: this.cz(q), y: this.y[q], hop: n > 1 || u > STEP_H || u < -1.4 }); }
         pts.reverse();
         // drop collinear points
-        return pts.filter((p, i) => !i || i === pts.length - 1 ||
+        return pts.filter((p, i) => !i || i === pts.length - 1 || p.hop || pts[i + 1].hop ||
           Math.abs((p.x - pts[i - 1].x) - (pts[i + 1].x - p.x)) + Math.abs((p.z - pts[i - 1].z) - (pts[i + 1].z - p.z)) > 1e-3);
       }
       const x = k % nx;
@@ -369,9 +387,19 @@ class Nav {
         const up = this.y[q] - this.y[k];
         if (up > STEP_H || up < -1.4) continue;
         if (dx && dz && (!this.ok[k + dx] || !this.ok[k + dz * nx])) continue;
-        const g = this.g[k] + (dx && dz ? 1.414 : 1) * this.cost[q];
+        const g = this.g[k] + (dx && dz ? 1.414 : 1) * (this.cost[q] + this.tight[q] * squeeze);
         if (this.stamp[q] === gen && this.g[q] <= g) continue;
         this.stamp[q] = gen; this.g[q] = g; this.from[q] = k; push(q, g + H(q));
+      }
+      if (agile) for (const d of [1, -1, nx, -nx]) {
+        const y = this.y[k]; let q = k;
+        for (let n = 1; n <= 4; n++) {
+          q += d; if (q < 0 || q >= this.ok.length || (Math.abs(d) === 1 && ((q / nx) | 0) !== ((k / nx) | 0)) || !this.sec[q]) break;
+          if (!this.ok[q]) { if (this.top[q] > y + 1.32) break; continue; }
+          const up = this.y[q] - y; if (up > 1.32 || up < -3.4 || (n === 1 && up <= STEP_H && up >= -1.4) || this.closed[q] === gen) break;
+          const g = this.g[k] + n * this.cost[q] + (up > STEP_H ? 5 : up < -0.6 ? 2.5 : 4); if (this.stamp[q] === gen && this.g[q] <= g) break;
+          this.stamp[q] = gen; this.g[q] = g; this.from[q] = k; push(q, g + H(q)); break;
+        }
       }
     }
     return null;

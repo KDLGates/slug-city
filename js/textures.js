@@ -3,7 +3,7 @@
 // All art is generated. 32 texels per metre, packed into one atlas.
 // Alpha is a material flag: 0 = hole, 128 = fullbright, 255 = shaded.
 // ================================================================
-const ATLAS = 1024, PPM = 32;
+const ATLAS = 2048, PPM = 32;
 const Tex = {};
 const atlasData = new Uint8Array(ATLAS * ATLAS * 4);
 const matOf = (t) => (t && Tex[t] ? Tex[t].mat : 'stone');
@@ -278,6 +278,7 @@ function generateTextures() {
   tex('gr_tyre', 96, 24, 'none', (p) => p.each((x, y) => ((y > 2 && y < 7) || (y > 17 && y < 22)) && hash2(x >> 1, y, 12) > 0.35 + Math.abs(x - 48) / 90 ? [26, 25, 30] : [0, 0, 0, 0]));
   tex('gr_outline', 56, 32, 'none', (p) => { p.each(() => [0, 0, 0, 0]); const c = [226, 224, 214]; for (let i = 0; i < 150; i++) { const a = (i / 150) * TAU, x = 26 + Math.cos(a) * 21, y = 18 + Math.sin(a) * 9; if (hash2(i, 1, 2) > 0.12) p.set(x | 0, y | 0, c).set((x + 1) | 0, y | 0, c); } p.line(43, 12, 50, 3, c).line(39, 10, 42, 1, c); });
 
+  episodeTextures({ graf, ad, rag });
   for (const t of TEXDEF) if (WEAR[t.name]) wear(t.p, WEAR[t.name]);
   // --- pack (shelf)
   TEXDEF.sort((a, b) => b.h - a.h || b.w - a.w);

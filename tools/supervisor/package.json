@@ -1,0 +1,7 @@
+{
+  "name": "slug-city-supervisor",
+  "private": true,
+  "type": "module",
+  "scripts": { "serve": "node judge.mjs serve", "report": "node judge.mjs report" },
+  "dependencies": { "@anthropic-ai/sdk": "latest" }
+}

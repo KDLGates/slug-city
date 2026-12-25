@@ -60,8 +60,8 @@ const FX = {
     if (pd < rad && clear(p.x, p.y + p.h * 0.75, p.z)) { const k = 1 - pd / rad; p.hurt(dmg * k * (o.src === 'player' ? 0.45 : 0.55), { x, z }, 'blast'); p.vx += ((p.x - x) / pd) * k * 9; p.vz += ((p.z - z) / pd) * k * 9; if (p.ground) p.vy = k * 4; }
     for (const e of G.enemies) { if (e.dead) continue; const d = Math.max(0, Math.hypot(e.x - x, e.y + e.h * 0.5 - y, e.z - z) - e.r); if (d < rad && clear(e.x, e.y + e.h * 0.55, e.z)) e.hurt(dmg * (1 - (d / rad) * 0.75), { blast: true, dx: (e.x - x) / (d || 1), dz: (e.z - z) / (d || 1), src: o.src }); }
     for (const q of W.props.slice()) { if (!q.alive || q.hp === Infinity && !q.onBlast) continue; const cx = clamp(x, q.x0, q.x1), cy = clamp(y, q.y0, q.y1), cz = clamp(z, q.z0, q.z1), d = Math.hypot(cx - x, cy - y, cz - z); if (d < rad) q.hit(dmg * (1 - d / rad) * 1.2, { x: cx, y: cy, z: cz, nx: 0, ny: 1, nz: 0, blast: true }, 'blast'); }
-    for (const b of G.breakwalls) if (!b.broken && Math.hypot(clamp(x, b.x0, b.x1) - x, clamp(z, b.z0, b.z1) - z) < rad * 0.75) b.blow();
-    G.noise(x, z, 40);
+    for (const b of G.breakwalls) if (!b.broken && !b.scripted && Math.hypot(clamp(x, b.x0, b.x1) - x, clamp(z, b.z0, b.z1) - z) < rad * 0.75) b.blow();
+    Gore.corpses(x, y, z, rad * 0.6); G.noise(x, z, 40);
   },
 
   update(dt) {

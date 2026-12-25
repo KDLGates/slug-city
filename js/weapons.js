@@ -8,8 +8,9 @@ const WEAPONS = {
   smg: { slot: 3, name: 'RIPSAW', dmg: 15, rpm: 720, auto: true, mag: 40, ammo: 'drum', spread: 0.014, bloom: 0.0055, kick: [0.0105, 0.0085], reload: 1.9, head: 1.9, zoom: 0.74, snd: 'smg', pen: 0.55, casing: 'fx_casing' },
   launcher: { slot: 4, name: 'EVICTION NOTICE', dmg: 190, rpm: 60, mag: 1, ammo: 'rockets', spread: 0.004, bloom: 0, kick: [0.05, 0.01], reload: 1.7, head: 1, zoom: 0.8, snd: 'launch', rocket: true },
 };
-const WLIST = ['pistol', 'shotgun', 'smg', 'launcher'];
-const AMMO_MAX = { cal: 120, shells: 48, drum: 200, rockets: 12 };
+WEAPONS.burner = { slot: 5, name: 'THE DEGREASER', dmg: 9, rpm: 760, auto: true, mag: 50, ammo: 'fuel', spread: 0.03, bloom: 0, kick: [0.003, 0.003], reload: 1.7, head: 1, zoom: 0.92, snd: 'flame', flame: true };
+const WLIST = ['pistol', 'shotgun', 'smg', 'launcher', 'burner'];
+const AMMO_MAX = { cal: 120, shells: 48, drum: 200, rockets: 12, fuel: 200 };
 // active-reload sweet spot, as a fraction of the reload
 const SWEET = [0.5, 0.66];
 
@@ -42,13 +43,14 @@ function fireBullet(ox, oy, oz, dx, dy, dz, o) {
         break;
       }
     } else {
-      const p = G.player, r = p.hitTest(ox, oy, oz, dx, dy, dz, bt);
+      const p = G.player, r = p.hitTest(ox, oy, oz, dx, dy, dz, bt); let pal = null, pt = r ? r.t : bt; if (o.by) for (const e of G.enemies) if (e !== o.by && !e.dead && !e.T.boss) { const q = e.hitTest(ox, oy, oz, dx, dy, dz, pt); if (q) { pal = e; pt = q.t; } }
+      if (pal) { const x = ox + dx * pt, y = oy + dy * pt, z = oz + dz * pt; end = [x, y, z]; if (pal.shield > 0) { FX.burst('fx_spark', 4, x, y, z, 4, { life: 0.3 }); break; } pal.hurt(dmg * 1.1, { x, y, z, dx, dz, zone: 'body', src: 'friend', dist: pt, knock: 1 }); FX.goo(x, y, z, 4, dx, dz, pal.sec); break; }
       if (r) { p.hurt(dmg, { x: ox, z: oz }, 'bullet'); end = [ox + dx * r.t, oy + dy * r.t, oz + dz * r.t]; break; }
       const tx = p.x - ox, tz = p.z - oz, along = tx * dx + tz * dz;
       if (along > 0 && along < h.t && Math.abs(tx * dz - tz * dx) < 0.9) { p.suppress = Math.min(1, p.suppress + 0.12); Snd.play('whiz', { x: p.x + dz, z: p.z - dx }); }
     }
     end = [h.x, h.y, h.z];
-    FX.impact(h, o.big || 1);
+    FX.impact(h, o.big || 1); if (o.src === 'player' && h.kind === 'floor' && h.t < 7) Gore.corpses(h.x, h.y, h.z, 0.65);
     if (h.kind === 'prop') {
       const q = h.prop; h.dx = dx; h.dz = dz;
       q.hit(dmg, h, 'bullet');
@@ -68,8 +70,8 @@ function splatBehind(x, y, z, dx, dy, dz, sec) {
 // ---------------------------------------------------------------- the player's arsenal
 class Arsenal {
   constructor() {
-    this.own = { pistol: true }; this.mag = { pistol: 12, shotgun: 6, smg: 40, launcher: 1 };
-    this.res = { cal: 48, shells: 0, drum: 0, rockets: 0 }; this.nades = 2;
+    this.own = { pistol: true }; this.mag = { pistol: 12, shotgun: 6, smg: 40, launcher: 1, burner: 50 };
+    this.res = { cal: 48, shells: 0, drum: 0, rockets: 0, fuel: 0 }; this.nades = 2;
     this.cur = 'pistol'; this.next = null; this.swap = 0; this.cool = 0; this.bloom = 0; this.reloadT = -1; this.tried = false; this.boost = 0;
     this.kickZ = 0; this.kickR = 0; this.pumpT = 1; this.flashT = 0; this.boot = 0; this.cook = -1; this.tossT = 0; this.sway = [0, 0];
   }
@@ -78,7 +80,7 @@ class Arsenal {
   give(w) {
     const isNew = !this.own[w], d = WEAPONS[w];
     this.own[w] = true;
-    if (isNew) { this.mag[w] = d.mag; this.addAmmo(d.ammo, { shells: 6, drum: 40, rockets: 2, cal: 12 }[d.ammo]); this.select(w); } else return this.addAmmo(d.ammo, d.mag);
+    if (isNew) { this.mag[w] = d.mag; this.addAmmo(d.ammo, { shells: 6, drum: 40, rockets: 2, cal: 12, fuel: 50 }[d.ammo]); this.select(w); } else return this.addAmmo(d.ammo, d.mag);
     return true;
   }
   addAmmo(a, n) { if (this.res[a] >= AMMO_MAX[a]) return false; this.res[a] = Math.min(AMMO_MAX[a], this.res[a] + n); return true; }
@@ -141,6 +143,8 @@ class Arsenal {
     const mz = [eye.x + f[0] * 0.75 + rx * side, eye.y + f[1] * 0.75 - dn, eye.z + f[2] * 0.75 + rz * side];
     if (d.rocket) {
       const v = p.dir(rnd(-spread, spread), rnd(-spread, spread)); G.projectiles.push(new Projectile('rocket', mz[0], mz[1], mz[2], v[0] * 27, v[1] * 27, v[2] * 27, 'player', d.dmg));
+    } else if (d.flame) {
+      const v = p.dir(rnd(-spread, spread), rnd(-spread, spread)); G.projectiles.push(new Projectile('flame', mz[0], mz[1], mz[2], v[0] * 15 + p.vx * 0.6, v[1] * 15, v[2] * 15 + p.vz * 0.6, 'player', d.dmg * Rush.dmg(), 0.62));
     } else {
       const n = d.pellets || 1; let hitAny = false; G.hitThisShot = false;
       for (let i = 0; i < n; i++) { const a = rnd(TAU), r = Math.sqrt(Math.random()) * spread, v = p.dir(Math.cos(a) * r, Math.sin(a) * r); fireBullet(eye.x, eye.y, eye.z, v[0], v[1], v[2], { dmg: d.dmg * (boosted ? 1.25 : 1) * Rush.dmg(), src: 'player', head: d.head, pen: d.pen, muzzle: mz, weapon: this.cur, sector: p.viewSec, skip: eye.skip, color: Rush.on > 0 ? [1, 0.95, 0.7] : boosted ? [0.6, 1, 0.6] : undefined }); }
@@ -151,7 +155,7 @@ class Arsenal {
     this.bloom = Math.min(0.09, this.bloom + d.bloom); this.kickZ = Math.min(0.12, this.kickZ + d.kick[0] * 1.6); this.kickR = Math.min(0.5, this.kickR + d.kick[0] * 3.2); this.flashT = 0.045;
     if (d.pump) { this.pumpT = -0.25; FX.after(0.24, () => Snd.play('pump')); }
     FX.light(mz[0], mz[1], mz[2], 7, [1.1, 0.8, 0.4], 0.07, 1); Snd.play(d.snd);
-    FX.after(d.pump ? 0.35 : 0, () => { FX.part({ tex: d.casing || 'fx_casing', x: p.camX + f[0] * 0.4 + rx * 0.2, y: p.camY - 0.15, z: p.camZ + f[2] * 0.4 + rz * 0.2, vx: rx * rnd(1.5, 2.6), vy: rnd(1.5, 2.6), vz: rz * rnd(1.5, 2.6), g: 11, life: 1.6, size: 0.05, bounce: 0.45, snd: 'casing', sec: p.sec }); });
+    if (!d.flame) FX.after(d.pump ? 0.35 : 0, () => { FX.part({ tex: d.casing || 'fx_casing', x: p.camX + f[0] * 0.4 + rx * 0.2, y: p.camY - 0.15, z: p.camZ + f[2] * 0.4 + rz * 0.2, vx: rx * rnd(1.5, 2.6), vy: rnd(1.5, 2.6), vz: rz * rnd(1.5, 2.6), g: 11, life: 1.6, size: 0.05, bounce: 0.45, snd: 'casing', sec: p.sec }); });
     G.noise(p.x, p.z, 26);
   }
   throwNade(p) {
@@ -162,13 +166,25 @@ class Arsenal {
 }
 
 // ---------------------------------------------------------------- projectiles
+const ARCS = { glob: 1, suds: 1, mustard: 1 };
+let flameN = 0;
 class Projectile {
-  constructor(type, x, y, z, vx, vy, vz, src, dmg, fuse = 6) { Object.assign(this, { type, x, y, z, vx, vy, vz, src, dmg, fuse, sec: G.world.find(x, z), t: 0, r: 0.1 }); }
+  constructor(type, x, y, z, vx, vy, vz, src, dmg, fuse = 6) { Object.assign(this, { type, x, y, z, vx, vy, vz, src, dmg, fuse, sec: G.world.find(x, z), t: 0, r: 0.1 }); if (type === 'flame') { this.lit = ++flameN % 5 === 0; this.hits = new Set(); } }
+  // a lick of fire: passes through bodies, dies on walls
+  flame(dt) {
+    if (this.fuse <= 0) return false; const f = Math.exp(-1.6 * dt); this.vx *= f; this.vy = this.vy * f + 1.2 * dt; this.vz *= f; const rad = 0.3 + this.t * 0.8;
+    if (this.src === 'player') { for (const e of G.enemies) if (!e.dead && !this.hits.has(e) && Math.hypot(e.x - this.x, e.z - this.z) < e.r + rad && this.y > e.y - 0.3 && this.y < e.y + e.h + 0.4) { this.hits.add(e); const v = Math.hypot(this.vx, this.vz) || 1; e.ignite(); e.hurt(this.dmg, { src: 'player', dx: this.vx / v, dz: this.vz / v, knock: 0.4, zone: 'body', weapon: 'burner', dist: 4, fire: true }); G.hitThisShot = true; HUD.mark = 0.06; HUD.markHead = false; } }
+    else { const p = G.player; for (const e of G.enemies) if (!e.dead && e !== this.by && e.type !== 'griller' && !e.T.boss && !this.hits.has(e) && this.t > 0.12 && Math.hypot(e.x - this.x, e.z - this.z) < e.r + rad * 0.7 && this.y > e.y && this.y < e.y + e.h) { this.hits.add(e); e.ignite(); e.hurt(this.dmg * 0.6, { src: 'friend', fire: true, zone: 'body' }); } if (!this.hits.has(p) && Math.hypot(p.camX - this.x, p.camZ - this.z) < 0.25 + rad && this.y > p.y - 0.2 && this.y < p.camY + 0.5) { this.hits.add(p); p.hurt(this.dmg, { x: this.x - this.vx, z: this.z - this.vz }, 'fire'); } }
+    const sp = Math.hypot(this.vx, this.vy, this.vz) || 0.01, st = sp * dt, h = G.world.ray(this.x, this.y, this.z, this.vx / sp, this.vy / sp, this.vz / sp, st + 0.1, { sector: this.sec });
+    if (h.kind !== 'none' && h.t < st + 0.1) { if (h.prop) h.prop.hit(this.src === 'player' ? 5 : 2, h, 'bullet'); return false; }
+    return this.fly(dt);
+  }
   update(dt) {
     this.t += dt; this.fuse -= dt;
+    if (this.type === 'flame') return this.flame(dt);
     if (this.type === 'nade' && this.fuse <= 0) { FX.explode(this.x, this.y + 0.1, this.z, 5.5, this.dmg, { src: this.src }); return false; }
     if (this.fuse <= 0) return this.type !== 'rocket' ? false : this.boom();
-    const grav = this.type === 'nade' ? 15 : this.type === 'glob' ? 11 : 0; this.vy -= grav * dt;
+    const grav = this.type === 'nade' ? 15 : ARCS[this.type] ? 11 : 0; this.vy -= grav * dt;
     const sp = Math.hypot(this.vx, this.vy, this.vz); if (sp < 1e-4) return true;
     const dx = this.vx / sp, dy = this.vy / sp, dz = this.vz / sp, step = sp * dt;
     if (this.type !== 'nade') {
@@ -177,7 +193,7 @@ class Projectile {
     }
     const h = G.world.ray(this.x, this.y, this.z, dx, dy, dz, step + 0.08, { sector: this.sec, noProps: false });
     if (h.kind !== 'none' && h.t < step + 0.08) {
-      if (h.kind === 'sky') return this.type === 'nade' || this.type === 'glob' ? this.fly(dt) : false;
+      if (h.kind === 'sky') return this.type === 'nade' || ARCS[this.type] ? this.fly(dt) : false;
       if (h.prop && h.prop.type === 'glass') { h.prop.hit(99, h, 'bullet'); return this.fly(dt); }
       if (this.type === 'nade') {
         const dn = this.vx * h.nx + this.vy * h.ny + this.vz * h.nz, e = 1.42; this.vx = (this.vx - e * dn * h.nx) * 0.72; this.vy = (this.vy - e * dn * h.ny) * 0.72; this.vz = (this.vz - e * dn * h.nz) * 0.72;
@@ -197,6 +213,7 @@ class Projectile {
     return true;
   }
   boom() {
+    if (this.type === 'suds' || this.type === 'mustard') { spill(this); return false; }
     if (this.type === 'glob') { FX.goo(this.x, this.y, this.z, 16, 0, 0, this.sec); FX.explode(this.x, this.y, this.z, 3.2, this.dmg, { src: 'boss' }); } else FX.explode(this.x, this.y, this.z, 5, this.dmg, { src: this.src });
     return false;
   }
@@ -206,9 +223,11 @@ class Projectile {
     if (this.type === 'nade') b.tex('fx_grenade', this.x, this.y - 0.09, this.z, 0.17, 0.2, L, this.fuse < 0.8 && (this.t * 14) & 1 ? 0.8 : 0);
     else if (this.type === 'rocket') b.tex('fx_rocket', this.x, this.y - 0.1, this.z, 0.2, 0.2, L);
     else if (this.type === 'plasma') { const s = 0.34 + Math.sin(this.t * 30) * 0.05; b.tex('fx_plasma', this.x, this.y - s / 2, this.z, s, s, L); }
+    else if (this.type === 'flame') { const s = 0.16 + this.t * 1.5; b.tex((this.t * 24) & 1 ? 'fx_fire0' : 'fx_fire1', this.x, this.y - s / 2, this.z, s, s, L); }
+    else if (this.type === 'suds' || this.type === 'mustard') b.tex('fx_' + this.type, this.x, this.y - 0.25, this.z, 0.5, 0.5, L);
     else b.tex('fx_glob', this.x, this.y - 0.3, this.z, 0.6, 0.6, L);
   }
-  light() { return this.type === 'plasma' ? [2.8, [0.7, 0.3, 1]] : this.type === 'rocket' ? [5, [1, 0.6, 0.2]] : this.type === 'glob' ? [3.5, [0.5, 0.9, 0.2]] : null; }
+  light() { return this.type === 'plasma' ? [2.8, [0.7, 0.3, 1]] : this.type === 'rocket' ? [5, [1, 0.6, 0.2]] : this.type === 'glob' ? [3.5, [0.5, 0.9, 0.2]] : this.type === 'flame' ? (this.lit ? [3.6, [1, 0.5, 0.15]] : null) : null; }
 }
 
 // ---------------------------------------------------------------- pickups
@@ -217,9 +236,12 @@ const PICK = {
   vest: { say: 'BODY ARMOR +50', get: (p) => { if (p.armor >= 100) return false; p.armor = Math.min(100, p.armor + 50); return true; } },
   bullets: { say: '.45 ROUNDS', get: (p) => p.arms.addAmmo('cal', 18) }, shells: { say: 'ROCK SALT SHELLS', get: (p) => p.arms.addAmmo('shells', 8) }, drum: { say: 'RIPSAW DRUM', get: (p) => p.arms.addAmmo('drum', 40) }, rockets: { say: 'EVICTION PAPERWORK', get: (p) => p.arms.addAmmo('rockets', 2) },
   grenades: { say: 'GRENADES', get: (p) => { if (p.arms.nades >= 6) return false; p.arms.nades = Math.min(6, p.arms.nades + 2); return true; } },
-  keyblue: { say: 'BLUE KEYCARD', snd: 'key', get: () => { G.keys.blue = true; G.setObjective('dock'); return true; } },
+  keyblue: { say: 'BLUE KEYCARD', snd: 'key', get: () => takeKey('blue') }, keyred: { say: 'RED KEYCARD', snd: 'key', get: () => takeKey('red') }, keygold: { say: 'GOLD KEYCARD', snd: 'key', get: () => takeKey('gold') },
+  fuel: { say: 'DEGREASER FLUID', get: (p) => p.arms.addAmmo('fuel', 40) }, footlong: { say: 'FOOT LONG +40', quip: 'THAT WAS A LOT TO TAKE IN ONE SITTING.', get: () => heal(40, 130) },
+  burner: { say: 'THE DEGREASER', snd: 'weapon', quip: 'TIME TO HEAT THINGS UP.', get: (p) => p.arms.give('burner') },
   shotgun: { say: 'SALT SHAKER', snd: 'weapon', quip: "SEASON'S GREETINGS.", get: (p) => p.arms.give('shotgun') }, smg: { say: 'RIPSAW', snd: 'weapon', quip: 'NOW WE ARE COOKING WITH LEAD.', get: (p) => p.arms.give('smg') }, launcher: { say: 'EVICTION NOTICE', snd: 'weapon', quip: 'TIME TO SERVE SOME PAPERS.', get: (p) => p.arms.give('launcher') },
 };
+const takeKey = (c) => { G.keys[c] = true; if (G.level.keyObj && G.level.keyObj[c]) G.setObjective(G.level.keyObj[c]); return true; };
 function spawnPickup(type, x, z, y) {
   const s = G.world.find(x, z); if (!s) return null;
   const q = { type, x, z, y: y === undefined ? G.world.fl(s, x, z) : y, sec: s, t: rnd(6), vy: 0 };
@@ -229,7 +251,7 @@ function updatePickups(dt) {
   const p = G.player;
   for (let i = G.pickups.length - 1; i >= 0; i--) {
     const q = G.pickups[i]; q.t += dt;
-    if (Math.hypot(q.x - p.x, q.z - p.z) > 0.85 || q.y > p.y + 1.6 || q.y < p.y - 1.0 || p.dead) continue;
+    if (Math.hypot(q.x - p.x, q.z - p.z) > (q.type.startsWith('key') ? 1.4 : 0.85) || q.y > p.y + 1.6 || q.y < p.y - 1.0 || p.dead) continue;
     const d = PICK[q.type]; if (!d.get(p)) continue;
     Snd.play(d.snd || 'pickup'); G.flash(d.say, 'item'); p.gotFlash = 0.25; if (d.quip && !G.flags['q' + q.type]) { G.flags['q' + q.type] = true; G.say(d.quip); }
     G.pickups.splice(i, 1);

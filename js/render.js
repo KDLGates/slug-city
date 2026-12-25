@@ -4,7 +4,7 @@
 // View pitch is done by shearing the projection (as Build did), so walls
 // stay vertical when you look up and down.
 // ================================================================
-const R = {};
+const R = { stip: { value: 0 } };
 const MAX_LIGHTS = 16;
 
 const LIGHT_GLSL = `
@@ -42,6 +42,7 @@ void main(){
   vec4 T = floor(tile + 0.5); vec2 p = vuv;
   if (fx > 0.5 && fx < 1.5) p += vec2(sin(time * 0.9 + vuv.y * 0.12) * 5.0, time * 7.0 + cos(vuv.x * 0.1 + time) * 4.0);
   if (fx > 1.5 && fx < 2.5) p += floor(vec2(h2(vec2(floor(time * 15.0), 1.0)), h2(vec2(2.0, floor(time * 15.0)))) * 32.0);
+  if (fx > 3.5) { float m = floor(time * 48.0); p += fx < 4.5 ? vec2(-m, 0.0) : fx < 5.5 ? vec2(m, 0.0) : fx < 6.5 ? vec2(0.0, -m) : vec2(0.0, m); } // conveyor belts
   vec4 t = texture2D(atlas, (floor(mod(p, T.zw)) + T.xy + 0.5) / ${ATLAS}.0);
   if (t.a < 0.25) discard;
   if (fx > 2.5 && fx < 3.5 && t.a < 0.75) { vec2 c = floor(vuv / 32.0); float b = floor(time * 2.13); float r = h2(c + b * 0.37); t.rgb = mix(hue(floor(r * 7.0) / 7.0), vec3(1.0), 0.12) * (h2(c * 1.7 + b) > 0.42 ? 0.95 : 0.22); }
@@ -71,9 +72,10 @@ void main(){
 }`;
 const BAKE_VS = `varying vec3 vN, vP; void main(){ vN = normalize(mat3(modelMatrix) * normal); vP = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`;
 const BAKE_FS = `
-uniform vec3 col, lit; uniform float bright, stripe, spots; varying vec3 vN, vP;
+uniform vec3 col, lit; uniform float bright, stripe, spots, stip; varying vec3 vN, vP;
 float h3(vec3 p){ return fract(sin(dot(p, vec3(12.98, 78.23, 37.71))) * 43758.5453); }
 void main(){
+  if (stip > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y) * 2.0, 3.0) > 0.5) discard; // cloaked
   vec3 n = normalize(vN);
   float l = 0.40 + 0.62 * max(dot(n, normalize(vec3(0.45, 0.8, 0.6))), 0.0) + 0.16 * max(dot(n, normalize(vec3(-0.9, 0.0, 0.2))), 0.0);
   l = floor(l * 9.0 + 0.5) / 9.0;
@@ -194,9 +196,9 @@ function initRenderer(canvas) {
 
   // sky backdrop
   const skyMat = new THREE.ShaderMaterial({
-    depthTest: false, depthWrite: false, uniforms: { sky: { value: R.skyTex }, inv: { value: new THREE.Matrix4() } },
+    depthTest: false, depthWrite: false, uniforms: { sky: { value: R.skyTex }, dawn: (R.dawn = { value: 0 }), inv: { value: new THREE.Matrix4() } },
     vertexShader: 'uniform mat4 inv; varying vec4 a, b; void main(){ a = inv * vec4(position.xy, -1.0, 1.0); b = inv * vec4(position.xy, 1.0, 1.0); gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: 'uniform sampler2D sky; varying vec4 a, b; void main(){ vec3 d = normalize(b.xyz / b.w - a.xyz / a.w); float u = atan(d.x, -d.z) / 6.2831853 * 2.0; float v = clamp(0.94 - d.y / max(length(d.xz), 0.05) * 0.78, 0.004, 0.996); gl_FragColor = vec4(texture2D(sky, vec2(u, v)).rgb, 1.0); }',
+    fragmentShader: 'uniform sampler2D sky; uniform float dawn; varying vec4 a, b; void main(){ vec3 d = normalize(b.xyz / b.w - a.xyz / a.w); float u = atan(d.x, -d.z) / 6.2831853 * 2.0; float v = clamp(0.94 - d.y / max(length(d.xz), 0.05) * 0.78, 0.004, 0.996); float h = clamp(d.y / max(length(d.xz), 0.05), 0.0, 1.0), e = 0.5 + 0.5 * d.x; vec3 c = texture2D(sky, vec2(u, v)).rgb; gl_FragColor = vec4(mix(c, c * 0.45 + mix(vec3(1.0, 0.56, 0.24), vec3(0.34, 0.3, 0.5), sqrt(h)) * (0.45 + 0.5 * e), dawn), 1.0); }',
   });
   const skyMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), skyMat);
   skyMesh.frustumCulled = false; skyMesh.renderOrder = -10;
@@ -225,7 +227,7 @@ function initRenderer(canvas) {
   R.tracers = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ vertexColors: true })); R.tracers.frustumCulled = false; R.scene.add(R.tracers);
 
   // decal ring buffer
-  const DN = 260; R.decalN = DN; R.decalI = 0; R.decalOwner = new Array(DN).fill(null);
+  const DN = 420; R.decalN = DN; R.decalI = 0; R.decalOwner = new Array(DN).fill(null);
   const db = new GeoB(); for (let i = 0; i < DN; i++) db.quad([0, -99, 0], [0, -99, 0], [0, -99, 0], [0, -99, 0], [0, 1, 0], [0, 0, 0, 0, 0, 0, 0, 0], 'fx_hole');
   R.decals = db.mesh(R.decalMat); R.decals.frustumCulled = false; R.scene.add(R.decals);
 
@@ -311,7 +313,7 @@ R.clearDecals = (owner) => {
 };
 
 // ---------------------------------------------------------------- 3D figures baked to 8-way sprite sheets
-const bakeMat = (hex, o = {}) => new THREE.ShaderMaterial({ vertexShader: BAKE_VS, fragmentShader: BAKE_FS, side: THREE.DoubleSide, uniforms: { col: { value: new THREE.Color(hex) }, lit: { value: o.lit || new THREE.Vector3(1, 1, 1) }, bright: { value: o.bright ? 1 : 0 }, stripe: { value: o.stripe || 0 }, spots: { value: o.spots || 0 } } });
+const bakeMat = (hex, o = {}) => new THREE.ShaderMaterial({ vertexShader: BAKE_VS, fragmentShader: BAKE_FS, side: THREE.DoubleSide, uniforms: { col: { value: new THREE.Color(hex) }, lit: { value: o.lit || new THREE.Vector3(1, 1, 1) }, bright: { value: o.bright ? 1 : 0 }, stripe: { value: o.stripe || 0 }, spots: { value: o.spots || 0 }, stip: R.stip } });
 const PART = {
   box: (w, h, d) => new THREE.BoxGeometry(w, h, d),
   cyl: (r0, r1, h, n = 10) => new THREE.CylinderGeometry(r0, r1, h, n),
