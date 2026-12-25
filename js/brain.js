@@ -40,14 +40,17 @@ const TALKERS = new Set(['goon', 'enforcer', 'bruiser', 'marksman', 'shellback',
 const NAMES = { car: 'CAR', crate: 'CRATE', cratemetal: 'CRATE', barrier: 'BARRIER', sandbags: 'SANDBAGS', dumpster: 'DUMPSTER', table: 'TABLE', sofa: 'SOFA', counter: 'COUNTER', shelf: 'SHELVES', pooltable: 'POOL TABLE', jukebox: 'JUKEBOX', arcade: 'ARCADE', vending: 'VENDING MACHINE', column: 'PILLAR', lowwall: 'WALL', piano: 'PIANO', washers: 'WASHERS', dryers: 'DRYERS', slab: 'MASSAGE TABLE', bed: 'BED', meatbin: 'MEAT', boiler: 'BOILER', speaker: 'SPEAKER', stall: 'TOILET', toilet: 'TOILET', sink: 'SINK', fridge: 'FRIDGE', stove: 'STOVE', lockers: 'LOCKERS', footlong: 'BIG SAUSAGE', fountain: 'FOUNTAIN', tanker: 'TANKER', trash: 'TRASH', icebox: 'ICE', links: 'SAUSAGES', towels: 'TOWELS', plant: 'POTTED PLANT', hydrant: 'HYDRANT', phone: 'PHONE' };
 // deal lines like cards: every one of them once before any comes round again
 G.deal = (k, list) => { const bag = (G.bag = G.bag || {}); if (!bag[k] || !bag[k].length) { bag[k] = list.slice(); for (let i = bag[k].length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [bag[k][i], bag[k][j]] = [bag[k][j], bag[k][i]]; } } return bag[k].pop(); };
+// how far a line carries, and the quiet it leaves behind it. Small talk is for eavesdroppers; warnings carry
+const EARSHOT = { chat: [9, 14], rats: [9, 5], quit: [10, 5], search: [11, 5], guard: [11, 6], huh: [12, 4], lost: [12, 4], nade: [18, 1], beg: [14, 1], help: [18, 2], flank: [18, 3], where: [18, 4] };
+G.audible = (e, far) => { const p = G.player, d = Math.hypot(e.x - p.x, e.z - p.z); return d < far && (d < 4 || G.world.los(p.x, p.y + 1.5, p.z, e.x, e.eyeY, e.z)); };
 const bark = (e, k, chance = 1) => {
   if (!TALKERS.has(e.type) || e.dead || Math.random() > chance || G.time < (G.barkT || 0) || G.time < (e.barkT || 0)) return;
-  const p = G.player, d = Math.hypot(e.x - p.x, e.z - p.z); if (d > 26) return; let s = k === 'where' ? '' : G.deal(k, BARK[k]);
+  const p = G.player, [far, rest] = EARSHOT[k] || [15, 3.5]; if (!G.audible(e, far)) return; let s = k === 'where' ? '' : G.deal(k, BARK[k]);
   if (k === 'where') { // name the nearest thing worth hiding behind
     let q = null, bd = 2.2; const l = e.last || p; for (const w of G.world.props) if (NAMES[w.type] && w.alive) { const D = Math.hypot(clamp(l.x, w.x0, w.x1) - l.x, clamp(l.z, w.z0, w.z1) - l.z); if (D < bd) { bd = D; q = w; } }
     if (!q) return; s = (l.y !== undefined && l.y > q.y1 - 0.2 && bd < 0.3 ? BARK.where[2] : pick([BARK.where[0], BARK.where[1], BARK.where[3]])).replace('$', NAMES[q.type]);
   }
-  G.barkT = G.time + (k === 'nade' || k === 'beg' ? 0.5 : 1.5); e.barkT = G.time + 3.5; HUD.barks = HUD.barks.filter((b) => b.e !== e); HUD.barks.push({ e, s, t: 1.1 + s.length * 0.045 }); Snd.play('mutter', e, 0.9);
+  G.barkT = G.time + rest; e.barkT = G.time + 7; HUD.barks = HUD.barks.filter((b) => b.e !== e).slice(-1); HUD.barks.push({ e, s, far: far + 3, t: 1.1 + s.length * 0.045 }); Snd.play('mutter', e, 0.9);
 };
 
 // ---------------------------------------------------------------- senses

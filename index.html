@@ -41,6 +41,10 @@
   :is(input, select):focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
   #tally { display: grid; grid-template-columns: 1fr auto; gap: 6px 20px; font-size: 28px; margin: 0 0 8px; } #tally dt { color: var(--dim); } #tally dd { margin: 0; text-align: right; color: var(--salt); font-variant-numeric: tabular-nums; }
   .touch { display: none; color: var(--pink); } @media (hover: none) and (pointer: coarse) { .touch { display: block; } }
+  /* the menu shrinks with the window, so it never needs a scrollbar */
+  #menu { font-size: clamp(13px, 2.3vh, 22px); padding-block: clamp(8px, 3vh, 48px); scrollbar-width: none; } #menu::-webkit-scrollbar { display: none; }
+  #menu h1 { font-size: clamp(30px, 8vh, 84px); } #menu p { margin: 0.8em 0; max-width: none; } #menu .levels { margin-top: 0.8em; } #menu .levels button { font-size: 0.7em; padding: 0.6em 0.8em; }
+  #menu .diffs { grid-template-columns: repeat(3, 1fr); margin: 0.6em 0 0.8em; } #menu .diffs button { font-size: 0.75em; padding: 0.8em; flex-direction: column; gap: 0.4em; } #menu .diffs small { font-size: 1.2em; } #menu .keys div { padding: 0.08em 0; }
 </style>
 </head>
 <body data-screen="load">

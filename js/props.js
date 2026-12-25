@@ -90,7 +90,7 @@ const TYPES = {
   rubble(p) { p.hw = p.hd = 0.6; p.h = 0.5; p.mat = 'stone'; p.build = (b) => { b.box(-0.6, 0, -0.6, 0.6, 0.35, 0.6, 'concrete'); b.box(-0.3, 0.35, -0.4, 0.4, 0.5, 0.2, 'concrete'); }; },
   dumpster(p) {
     p.hw = 1.1; p.hd = 0.6; p.h = 1.3; p.mat = 'metal'; p.label = 'RUMMAGE';
-    p.build = (b) => { b.box(-1.1, 0.08, -0.6, 1.1, 1.15, 0.6, { all: 'dumpster', top: 'black' }); b.box(-1.12, 1.15, -0.62, 1.12, 1.3, 0.62, 'greenpaint'); };
+    p.build = (b) => { b.box(-1.1, 0.08, -0.6, 1.1, 1.15, 0.6, { front: 'dumpster', back: 'dumpster', left: 'dumpsterend', right: 'dumpsterend', top: 'black', bottom: 'black' }, { fit: true }); b.box(-1.12, 1.15, -0.62, 1.12, 1.3, 0.62, 'greenpaint'); };
     p.use = () => { if (p.done) return G.say(pick(['ONE DUMPSTER DIVE PER SHIFT.', 'I HAVE STANDARDS. LOW ONES.', 'NOT MY DIRTIEST TUESDAY.'])); p.done = true; Snd.play('crash', p, 0.5); G.say('SOMEBODY THREW OUT PERFECTLY GOOD AMMO.'); spawnPickup('bullets', p.x + p.fx * 1.1, p.z + p.fz * 1.1, p.y); spawnPickup('snack', p.x + p.fx * 1.1 + p.fz * 0.7, p.z + p.fz * 1.1 + p.fx * 0.7, p.y); };
   },
   car(p, o) {
