@@ -121,6 +121,16 @@ class Player {
     return true;
   }
 
+  // Out of the water by whatever edge is nearest, over a railing if need be. It hurts too much in there to look for the gap.
+  haul() {
+    const W = G.world, N = G.nav; let to = null, bs = 1e9;
+    for (let dz = -7; dz <= 7; dz++) for (let dx = -7; dx <= 7; dx++) {
+      const k = N.idx(this.x + dx * N.c, this.z + dz * N.c); if (k < 0 || !N.ok[k] || N.cost[k] > 1 || N.y[k] - this.y > 1.9) continue;
+      const x = N.cx(k), z = N.cz(k), d = Math.hypot(x - this.x, z - this.z), s = d * (1.6 - ((x - this.x) * fwdX(this.yaw) + (z - this.z) * fwdZ(this.yaw)) / (d || 1)); if (d > 3.5 || s >= bs || !W.los(this.x, N.y[k] + 1.35, this.z, x, N.y[k] + 1.35, z, this.sec)) continue; bs = s; to = { x, z, y: N.y[k] };
+    }
+    if (!to) return false; this.vault = { t: 0, dur: 0.55, fx: this.x, fy: this.y, fz: this.z, to, top: to.y + 1.15 }; this.leaveCover(); this.crouch = false; Snd.play('splash', null, 0.6); return true;
+  }
+
   // ---- damage ---------------------------------------------------------------
   hitTest(ox, oy, oz, dx, dy, dz, max) {
     if (this.dead) return null;
@@ -238,9 +248,9 @@ class Player {
       if (this.cover && this.cover.low) this.leaveCover();
       else if (inp.sprint && Math.hypot(this.vx, this.vz) > 5.5 && this.ground && !this.crouch) { this.slideT = 0.62; const v = Math.hypot(this.vx, this.vz); this.vx *= 11 / v; this.vz *= 11 / v; this.crouch = true; Snd.play('slide'); } else this.crouch = !this.crouch;
     }
-    if (this.sec.drown && inp.fwd && this.near && this.near.t < 0.95 && this.ground) { this.climbT = (this.climbT || 0) + dt; if (this.climbT > 0.35) { this.climbT = 0; if (this.tryVault()) { this.arms.update(dt, inp, this); this.camera(dt); return; } } }
+    if (this.sec.drown && inp.fwd && this.near && this.near.t < 0.95 && this.ground) { this.climbT = (this.climbT || 0) + dt; if (this.climbT > 0.35) { this.climbT = 0; if (this.tryVault() || this.haul()) { this.arms.update(dt, inp, this); this.camera(dt); return; } } }
     if (inp.jump) {
-      if (this.tryVault()) { this.arms.update(dt, inp, this); this.camera(dt); return; }
+      if (this.tryVault() || (this.sec.drown && this.haul())) { this.arms.update(dt, inp, this); this.camera(dt); return; }
       if (this.cover) this.leaveCover();
       else if (this.crouch && this.slideT <= 0) this.crouch = !roomToStand;
       else if (this.ground) { this.vy = 6.1; this.ground = false; this.slideT = 0; this.crouch = false; Snd.play('step'); }

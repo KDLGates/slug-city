@@ -13,7 +13,7 @@ Object.assign(G, {
   quake(k) { G.player.shake = Math.max(G.player.shake, k); G.quakeT = k; },
   // a conversation on the radio, or with someone in the room: [[who, line], ...]
   talk(lines) { G.talkQ = lines.slice(); G.talkT = 0; },
-  checkpoint(id) { const p = G.player; if (!p.dead) G.cp = { x: p.x, z: p.z, yaw: p.yaw, id }; },
+  checkpoint(id) { const p = G.player; if (!p.dead) G.cp = { x: p.x, z: p.z, yaw: p.yaw, id, falls: G.cp && G.cp.id === id ? G.cp.falls || 0 : 0 }; },
   onPlayerHit(zone) { if (zone === 'tank') zone = 'head'; if (zone === 'shield') { HUD.mark = 0.05; HUD.markHead = false; return; } G.hitThisShot = true; HUD.mark = 0.12; HUD.markHead = zone === 'head'; Snd.play('hitmark'); if (zone === 'head') G.hitStop = 0.035; },
   win() {
     if (G.mode === 'win') return; G.mode = 'win'; document.exitPointerLock && document.exitPointerLock(); const s = G.stats, acc = s.shots ? Math.round((s.hits / s.shots) * 100) : 0, m = Math.floor(s.time / 60), ss = String(Math.floor(s.time % 60)).padStart(2, '0');
@@ -44,8 +44,9 @@ function newGame(i = G.levelI || 0, kit = LEVELS[i].kit) {
   G.nav = new Nav(G.world); G.setObjective(G.level.first); G.cp = { x: st[0], z: st[1], yaw: st[2] }; G.player.sec.seen = true; HUD.card = { id: G.level.id, s: G.level.name, t: 3.6 };
 }
 function respawn() {
-  const o = G.player, p = (G.player = new Player(G.cp.x, G.cp.z, G.cp.yaw)); p.arms = o.arms; p.arms.reloadT = -1; p.arms.cook = -1; p.score = Math.max(0, o.score - 500); Rush.reset(false); p.iframe = 1.5; p.arms.res.cal = Math.max(p.arms.res.cal, 24); if (p.arms.own.shotgun) p.arms.res.shells = Math.max(p.arms.res.shells, 6);
-  G.projectiles = []; for (const e of G.enemies) if (!e.dead && e.awake && !e.T.boss) { e.releaseToken(); e.burst = e.aimT = 0; e.cover = e.leads = e.path = null; e.state = 'search'; e.lostT = 4; e.canSee = false; e.fear = 0; } if (G.bossE && G.bossE.awake && !G.bossE.dead) { G.bossE.phase = G.bossE.T.calm || 'crawl'; G.bossE.pt = 2; } G.pools = []; G.rings = []; G.say(pick(['THEY DO NOT PAY ME ENOUGH.', 'HAZARD PAY. DEFINITELY HAZARD PAY.', 'WORSE THAN THE TERMITES.']));
+  const o = G.player, p = (G.player = new Player(G.cp.x, G.cp.z, G.cp.yaw)); p.arms = o.arms; p.arms.reloadT = -1; p.arms.cook = -1; p.score = Math.max(0, o.score - 500); Rush.reset(false); p.iframe = 1.5; const again = (G.cp.falls = (G.cp.falls || 0) + 1) - 1; if (again > 0) { p.armor = Math.max(p.armor, Math.min(75, again * 25)); p.iframe = 2.5; G.flash('ON THE HOUSE: ARMOR +' + p.armor); } // dying twice in one spot is the room's fault: no death spirals
+  p.arms.res.cal = Math.max(p.arms.res.cal, 24); if (p.arms.own.shotgun) p.arms.res.shells = Math.max(p.arms.res.shells, 6);
+  G.projectiles = []; for (const e of G.enemies) if (!e.dead && e.awake && !e.T.boss) { e.releaseToken(); e.burst = e.aimT = 0; e.cover = e.leads = e.path = null; e.state = 'search'; e.lostT = 4; e.canSee = false; e.fear = 0; } if (G.bossE && G.bossE.awake && !G.bossE.dead) { G.bossE.phase = G.bossE.T.calm || 'crawl'; G.bossE.pt = 2; } G.pools = []; G.rings = []; G.say(G.deal('back', ['ROUND TWO. I USUALLY NEED A MINUTE.', 'I MEANT TO DO THAT.', 'UP AGAIN. STILL GOT IT.', 'NOBODY SAW THAT.', 'THEY DO NOT PAY ME ENOUGH.', 'HAZARD PAY. DEFINITELY HAZARD PAY.', 'WORSE THAN THE TERMITES.']));
 }
 
 // ---------------------------------------------------------------- simulation step

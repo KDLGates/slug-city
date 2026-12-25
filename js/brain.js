@@ -16,31 +16,33 @@ const BARK = {
   spot: ['THERE HE IS!', 'CONTACT! ORANGE SUIT!', 'EXTERMINATOR!', 'HEY! WE ARE CLOSED!', 'IT IS THE SALT GUY!', 'NOT THE FACE! SHOOT!'],
   where: ['HE IS BEHIND THE $!', 'BY THE $!', 'ON THE $!', 'CHECK THE $!'],
   flank: ['GOING AROUND!', 'TAKING HIM FROM BEHIND. PHRASING.', 'YOU FLANK HIM. NO, YOU.', 'SLIPPING ROUND THE BACK!'],
-  push: ['MOVING UP!', 'CLOSING IN! SLOWLY!', 'I AM GOING IN DEEP!'],
-  pin: ['KEEP HIS HEAD DOWN!', 'COVERING! MOSTLY MYSELF!', 'STAY DOWN, HANDSOME!'],
+  push: ['ALL THE WAY IN, BOYS!', 'I WILL GET ON TOP OF HIM!', 'STAY CLOSE! NOT THAT CLOSE!', 'MOVING UP!', 'CLOSING IN! SLOWLY!', 'I AM GOING IN DEEP!'],
+  pin: ['I CAN DO THIS ALL DAY! ALMOST!', 'KEEP IT UP! KEEP IT UP!', 'KEEP HIS HEAD DOWN!', 'COVERING! MOSTLY MYSELF!', 'STAY DOWN, HANDSOME!'],
   lost: ['WHERE DID HE GO?', 'I LOST HIM.', 'HE PULLED OUT EARLY.', 'HE WAS RIGHT HERE.'],
   search: ['COME OUT. WE JUST WANT TO TALK.', 'CHECK THE CORNERS.', 'I CAN SMELL THE SALT.', 'HERE, BUG MAN...', 'LOOK UNDER THINGS. BIG THINGS.'],
   quit: ['MUST HAVE LEFT. THEY ALL LEAVE.', 'FORGET HIM. BREAK TIME.', 'I SCARED HIM OFF. TELL EVERYONE.', 'NOT PAID FOR THIS MUCH WALKING.'],
   huh: ['HUH? WHAT WAS THAT?', 'DID YOU HEAR THAT?', 'WHO IS THERE?', 'THAT YOU, VINNY?'],
   rats: ['RATS. AGAIN.', 'NOTHING. NERVES.', 'MY WIFE SAYS I IMAGINE THINGS.', 'JUST THE PIPES. SAME AS MINE.'],
-  nade: ['GRENADE! SLIDE!', 'THAT IS NOT MINE!', 'HOT POTATO!', 'EVACUATE! I ALREADY DID!'],
-  man: ['THEY GOT TONY!', 'HE OWED ME MONEY!', 'HE WAS TWO DAYS FROM DESSERT!', 'HE POPPED. HE JUST POPPED.', 'WHO IS GOING TO TELL HIS MOTHER?'],
-  oi: ['WATCH IT!', 'I AM ON YOUR SIDE!', 'THAT WAS MY GOOD EYE!', 'AIM, YOU MOLLUSK!', 'STOP HELPING!'],
+  nade: ['IT IS GOING OFF EARLY!', 'WHO THREW THEIR BALLS IN HERE?', 'GRENADE! SLIDE!', 'THAT IS NOT MINE!', 'HOT POTATO!', 'EVACUATE! I ALREADY DID!'],
+  man: ['HE WAS SO MOIST!', 'NOT GARY! WELL. SOMETIMES GARY!', 'THAT WAS MY RIDE HOME!', 'DIBS ON HIS LOCKER!', 'THEY GOT TONY!', 'HE OWED ME MONEY!', 'HE WAS TWO DAYS FROM DESSERT!', 'HE POPPED. HE JUST POPPED.', 'WHO IS GOING TO TELL HIS MOTHER?'],
+  oi: ['WRONG HOLE! I MEAN GOAL!', 'I FELT THAT!', 'WHOSE SIDE IS THAT ON?', 'WATCH IT!', 'I AM ON YOUR SIDE!', 'THAT WAS MY GOOD EYE!', 'AIM, YOU MOLLUSK!', 'STOP HELPING!'],
   move: ['MOVE YOUR SHELL!', 'YOU ARE IN MY SHOT!', 'DUCK, GENIUS!'],
   help: ['I AM GETTING HELP!', 'BOYS! BOYS!', 'I NEED AN ADULT!', 'NOT RUNNING! RELOCATING!'],
   beg: ['PLEASE! I HAVE KIDS! HUNDREDS!', 'I AM ONLY A TEMP!', 'I CAN CHANGE! I HAVE A COUPON!', 'NOT IN THE SOFT PARTS!'],
   sucker: ['PSYCH!', 'SUCKER!', 'MY FINGERS WERE CROSSED. IF I HAD FINGERS.'],
   mad: ['FINE! COME HERE!', 'FOR TONY! AND THE DENTAL PLAN!', 'I DID NOT WANT TO RETIRE ANYWAY!'],
   body: ['MAN DOWN! WELL. SLUG DOWN!', 'WHO LEFT TONY ON THE FLOOR?', 'THAT IS NOT A NAP.'],
-  come: ['WHERE IS HE?', 'SHIFT CHANGE!', 'SOMEBODY CALL FOR BACKUP?', 'I WAS ON THE TOILET. WHAT DID I MISS?'],
-  guard: ['HE HAS TO COME OUT SOME TIME.', 'WATCH THAT DOOR.', 'I HAVE GOT ALL NIGHT. SHE LEFT ME.'],
-  chat: ['SO I SAID, THAT IS NOT A ROLEX, THAT IS A RASH.', 'SHE SAYS I NEVER LISTEN. OR SOMETHING.', 'MY DOCTOR SAYS LESS SALT.', 'IS IT ME OR IS IT MOIST IN HERE?', 'I DO PILATES NOW. FOR THE CORE.', 'BOSS HUGGED ME. I STILL SMELL OF IT.', 'I AM NOT LOST. I DO NOT NEED DIRECTIONS.', 'FOUR MARRIAGES. SAME SOFA.', 'I COULD COMMIT. I JUST HAVE NOT MET THE RIGHT CRIME.', 'IT IS NOT A BALD SPOT. IT IS A SOLAR PANEL.', 'REAL MEN DO NOT CRY, I TOLD HER. THEN I CRIED.'],
+  come: ['OVERTIME! FINALLY!', 'I LEFT A HOT TUB FOR THIS!', 'THIS HAD BETTER BE BIG!', 'WHICH ONE OF YOU YELLED? NICE LUNGS.', 'WHERE IS HE?', 'SHIFT CHANGE!', 'SOMEBODY CALL FOR BACKUP?', 'I WAS ON THE TOILET. WHAT DID I MISS?'],
+  guard: ['I CAN HOLD IT. I HAVE A STRONG CORE.', 'TAKE YOUR TIME. EVERYONE DOES.', 'HE HAS TO COME OUT SOME TIME.', 'WATCH THAT DOOR.', 'I HAVE GOT ALL NIGHT. SHE LEFT ME.'],
+  chat: ['SO I SAID, THAT IS NOT A ROLEX, THAT IS A RASH.', 'SHE SAYS I NEVER LISTEN. OR SOMETHING.', 'MY DOCTOR SAYS LESS SALT.', 'IS IT ME OR IS IT MOIST IN HERE?', 'I DO PILATES NOW. FOR THE CORE.', 'BOSS HUGGED ME. I STILL SMELL OF IT.', 'I AM NOT LOST. I DO NOT NEED DIRECTIONS.', 'FOUR MARRIAGES. SAME SOFA.', 'I COULD COMMIT. I JUST HAVE NOT MET THE RIGHT CRIME.', 'IT IS NOT A BALD SPOT. IT IS A SOLAR PANEL.', 'REAL MEN DO NOT CRY, I TOLD HER. THEN I CRIED.', 'SHE SAID SIZE DOES NOT MATTER. SHE SAID IT TWICE.', 'I LIFT. MOSTLY MY SPIRITS.', 'HE CALLED IT A BUSINESS TRIP. HE PACKED OIL.', 'I TOLD HER I WAS THE BIG SPOON. WE WERE BOTH THE BIG SPOON.', 'MY MOTHER THINKS I WORK IN SALAD.', 'I READ THE MANUAL ONCE. DO NOT TELL THE BOYS.', 'THERAPIST SAYS I HIDE IN MY SHELL. I SAID, WHAT SHELL?', 'I ASKED FOR A RAISE. HE ASKED FOR A MASSAGE.', 'IT IS NOT SWEAT. IT IS AMBITION.'],
 };
 const TALKERS = new Set(['goon', 'enforcer', 'bruiser', 'marksman', 'shellback', 'sudser', 'masseur', 'bellhop', 'griller', 'peeper']);
 const NAMES = { car: 'CAR', crate: 'CRATE', cratemetal: 'CRATE', barrier: 'BARRIER', sandbags: 'SANDBAGS', dumpster: 'DUMPSTER', table: 'TABLE', sofa: 'SOFA', counter: 'COUNTER', shelf: 'SHELVES', pooltable: 'POOL TABLE', jukebox: 'JUKEBOX', arcade: 'ARCADE', vending: 'VENDING MACHINE', column: 'PILLAR', lowwall: 'WALL', piano: 'PIANO', washers: 'WASHERS', dryers: 'DRYERS', slab: 'MASSAGE TABLE', bed: 'BED', meatbin: 'MEAT', boiler: 'BOILER', speaker: 'SPEAKER', stall: 'TOILET', toilet: 'TOILET', sink: 'SINK', fridge: 'FRIDGE', stove: 'STOVE', lockers: 'LOCKERS', footlong: 'BIG SAUSAGE', fountain: 'FOUNTAIN', tanker: 'TANKER', trash: 'TRASH', icebox: 'ICE', links: 'SAUSAGES', towels: 'TOWELS', plant: 'POTTED PLANT', hydrant: 'HYDRANT', phone: 'PHONE' };
+// deal lines like cards: every one of them once before any comes round again
+G.deal = (k, list) => { const bag = (G.bag = G.bag || {}); if (!bag[k] || !bag[k].length) { bag[k] = list.slice(); for (let i = bag[k].length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [bag[k][i], bag[k][j]] = [bag[k][j], bag[k][i]]; } } return bag[k].pop(); };
 const bark = (e, k, chance = 1) => {
   if (!TALKERS.has(e.type) || e.dead || Math.random() > chance || G.time < (G.barkT || 0) || G.time < (e.barkT || 0)) return;
-  const p = G.player, d = Math.hypot(e.x - p.x, e.z - p.z); if (d > 26) return; const bag = (G.bag = G.bag || {}); if (!bag[k] || !bag[k].length) bag[k] = BARK[k].slice().sort(() => rnd(-1, 1)); let s = k === 'where' ? '' : bag[k].pop(); // never the same line twice running
+  const p = G.player, d = Math.hypot(e.x - p.x, e.z - p.z); if (d > 26) return; let s = k === 'where' ? '' : G.deal(k, BARK[k]);
   if (k === 'where') { // name the nearest thing worth hiding behind
     let q = null, bd = 2.2; const l = e.last || p; for (const w of G.world.props) if (NAMES[w.type] && w.alive) { const D = Math.hypot(clamp(l.x, w.x0, w.x1) - l.x, clamp(l.z, w.z0, w.z1) - l.z); if (D < bd) { bd = D; q = w; } }
     if (!q) return; s = (l.y !== undefined && l.y > q.y1 - 0.2 && bd < 0.3 ? BARK.where[2] : pick([BARK.where[0], BARK.where[1], BARK.where[3]])).replace('$', NAMES[q.type]);
@@ -175,7 +177,7 @@ Object.assign(Enemy.prototype, {
   },
   goto(x, z) {
     if (this.noway > G.time && Math.hypot(x - this.nx, z - this.nz) < 2.5) return false;
-    const p = G.nav.path(this.x, this.z, x, z, 9000, !this.T.boss && this.type !== 'bellhop' && this.type !== 'drone'); if (!p) { this.noway = G.time + 1.5; this.nx = x; this.nz = z; return false; }
+    const p = G.nav.path(this.x, this.z, x, z, 9000, !this.T.boss && this.type !== 'bellhop' && this.type !== 'drone', this.r > 0.35 ? 5 : 0.8); if (!p) { this.noway = G.time + 1.5; this.nx = x; this.nz = z; return false; }
     this.path = p; this.pi = p.length > 1 ? 1 : 0; this.stuck = 0; return true;
   },
   // Which places would you hide in, if he were you?

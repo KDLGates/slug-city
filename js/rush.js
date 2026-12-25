@@ -36,7 +36,7 @@ const Rush = {
     const p = G.player; if (this.on > 0 || p.dead) return; if (this.v < 100) { G.hint('SALT RUSH NOT READY. KILL SOMETHING.'); return; }
     HUD.hintT = 0; this.on = 7; this.v = 100; this.say('SALT RUSH', 2); Snd.play('rush'); G.slowmo(0.35); p.shake = Math.min(1.2, p.shake + 0.5); heal(25); p.arms.reloadT = -1; p.arms.mag[p.arms.cur] = p.arms.d.mag; p.iframe = 0.5;
     FX.light(p.x, p.y + 1.2, p.z, 11, [1.4, 1.2, 0.8], 0.5, 1.4); FX.burst(['fx_star', 'fx_leaf'], 40, p.x, p.y + 0.9, p.z, 9, { size: 0.14, life: 0.7, sec: p.sec, up: 1 });
-    G.say(pick(['HOLD ONTO YOUR SHELLS.', 'I CAN GO ALL NIGHT.', 'THIS IS GOING TO STING.', 'BRACE YOURSELVES. NO, LOWER.']));
+    G.say(G.deal('rush', ['WHO ORDERED EXTRA SALT?', 'I AM ABOUT TO BE VERY UNPROFESSIONAL.', 'STAND BACK. I SPRAY.', 'THIS PART IS NOT COVERED BY INSURANCE.', 'EVERYBODY GETS A TASTE.', 'HOLD ONTO YOUR SHELLS.', 'I CAN GO ALL NIGHT.', 'THIS IS GOING TO STING.', 'BRACE YOURSELVES. NO, LOWER.']));
     for (const e of G.enemies) if (!e.dead && !e.T.boss && Math.hypot(e.x - p.x, e.z - p.z) < 11 && G.world.los(p.x, p.y + 1.4, p.z, e.x, e.eyeY, e.z)) { const d = Math.hypot(e.x - p.x, e.z - p.z) || 1; e.hurt(e.type === 'leech' ? 50 : 8, { dx: (e.x - p.x) / d, dz: (e.z - p.z) / d, knock: 7, stagger: true, src: 'player', blast: e.type === 'leech' }); }
   },
   update(dt) {

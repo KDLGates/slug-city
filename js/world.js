@@ -285,7 +285,7 @@ class Nav {
     this.nx = Math.ceil((b[2] - b[0]) / cell); this.nz = Math.ceil((b[3] - b[1]) / cell);
     const n = this.nx * this.nz;
     this.y = new Float32Array(n).fill(-99);
-    this.ok = new Uint8Array(n); this.top = new Float32Array(n).fill(99); this.cost = new Float32Array(n); this.sec = new Array(n).fill(null);
+    this.ok = new Uint8Array(n); this.top = new Float32Array(n).fill(99); this.cost = new Float32Array(n); this.tight = new Uint8Array(n); this.sec = new Array(n).fill(null);
     this.g = new Float32Array(n); this.from = new Int32Array(n); this.stamp = new Uint32Array(n); this.closed = new Uint32Array(n);
     this.gen = 0;
     this.refresh(b[0], b[1], b[2], b[3]);
@@ -298,7 +298,7 @@ class Nav {
   cz(i) { return this.z0 + (((i / this.nx) | 0) + 0.5) * this.c; }
   refresh(x0, z0, x1, z1) {
     // Unlocked doors count as open floor: the AI knows how to open them.
-    const saved = [];
+    const saved = [], nasty = this.w.sectors.some((s) => s.hurt || s.hot || s.grind || s.drown);
     for (const d of G.doors) if (!d.locked) { saved.push([d.sec, d.sec.c]); d.sec.c = d.openC; }
     for (let j = Math.max(0, Math.floor((z0 - this.z0) / this.c)); j < Math.min(this.nz, Math.ceil((z1 - this.z0) / this.c)); j++)
       for (let i = Math.max(0, Math.floor((x0 - this.x0) / this.c)); i < Math.min(this.nx, Math.ceil((x1 - this.x0) / this.c)); i++) {
@@ -308,6 +308,7 @@ class Nav {
         const f = this.w.fl(s, x, z);
         this.y[k] = f;
         this.ok[k] = !s.grind && !s.drown && (s.sky || s.c - f > 1.6) && this.w.fits(x, z, f, 0.33, 1.7) ? 1 : 0;
+        this.tight[k] = this.ok[k] && (!this.w.fits(x, z, f, 0.5, 1.7) || (nasty && !s.hurt && !s.hot && [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6], [0.45, 0.45], [-0.45, 0.45], [0.45, -0.45], [-0.45, -0.45]].some(([a, b]) => { const n = this.w.find(x + a, z + b, s); return n && (n.hurt || n.hot || n.grind || n.drown); }))) ? 1 : 0; // a slime pool's edge is as good as a wall
         this.top[k] = this.ok[k] ? f : this.obstacle(s, x, z, f);
         this.cost[k] = s.hurt || s.hot ? 14 : 1;
       }
@@ -334,12 +335,14 @@ class Nav {
       if (q < 0 || !this.ok[q] || (y !== null && Math.abs(this.y[q] - y) > 1.2)) continue;
       let d = i * i + j * j; if (d >= bd) continue;
       const X = this.cx(q), Z = this.cz(q); if (s0 && !this.w.los(X, Math.max(h0, this.y[q] + 1.2), Z, x, Math.max(h0, this.y[q] + 1.2), z, this.sec[q])) d += 30; // not through a wall, if it can be helped
+      if (s0 && Math.abs(this.y[q] - h0 + 1.3) > 1) d += 20; // nor on the ledge above your head
       if (d < bd) { bd = d; best = q; }
     }
     return best;
   }
   // agile: may also vault low cover, climb ledges and drop off them. Those points come back marked hop.
-  path(x0, z0, x1, z1, limit = 9000, agile = false) {
+  // squeeze: what a gap too narrow for broad shoulders costs. Nobody scrapes along a crate if there is room beside it.
+  path(x0, z0, x1, z1, limit = 9000, agile = false, squeeze = 0.8) {
     const a = this.nearest(x0, z0), b = this.nearest(x1, z1);
     if (a < 0 || b < 0) return null;
     const gen = ++this.gen, nx = this.nx, heap = [], bx = b % nx, bz = (b / nx) | 0;
@@ -384,7 +387,7 @@ class Nav {
         const up = this.y[q] - this.y[k];
         if (up > STEP_H || up < -1.4) continue;
         if (dx && dz && (!this.ok[k + dx] || !this.ok[k + dz * nx])) continue;
-        const g = this.g[k] + (dx && dz ? 1.414 : 1) * this.cost[q];
+        const g = this.g[k] + (dx && dz ? 1.414 : 1) * (this.cost[q] + this.tight[q] * squeeze);
         if (this.stamp[q] === gen && this.g[q] <= g) continue;
         this.stamp[q] = gen; this.g[q] = g; this.from[q] = k; push(q, g + H(q));
       }

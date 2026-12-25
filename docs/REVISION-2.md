@@ -17,6 +17,22 @@ All six stages are in, on all four levels. The findings and the plan they led to
 
 "Now" is from 19 bot runs (9 normal, 10 hard) on the final settings. All but one reached the exit; that bot got walled into a corner of the yard, which is now open. The bot measures pace, fairness and bugs. It cannot tell whether a joke lands or a fight is fun, so this still needs people.
 
+### Follow-up: level 2 and stuck spots
+
+The tables above are from before this follow-up. Level 2 was the easiest level; it is now clearly harder than level 1, and more complex: a pressing room loop, two taps that open the great bath, a third large fight in the middle of the building, stepped mounds in the boiler room, and a 30-second holdout at the end.
+
+| Hard, final settings | Level 1 | Level 2 | Level 3 | Level 4 |
+|---|---|---|---|---|
+| Runs | 5 | 3 | 3 | 3 |
+| Bot deaths each run | 0, 2, 0, 0, 2 | 2, 3, 3 | 2, 2, 2 | 3, 3, 3 |
+| Average damage taken | 790 | 1,447 | 963 | 1,158 |
+
+- All 14 runs reached the exit. On normal the bot still finishes level 2 without dying.
+- Level 2 is longer than level 3 and deals more damage in total, so by that measure level 3 is now the dip.
+- Stuck spots: 920 enemy trips across the four levels, none wedged; 4,420 places tried for the player, none a trap. `PT.snags(i, trips)` and `PT.traps(i)` in `tools/playtest.js` repeat this. The slowest way out was 11.6 s, around the level 3 pier; the sea there now has a way out everywhere.
+- Dying twice in the same spot now gives some armour and a longer grace period, so a bad doorway cannot turn into a death spiral.
+- `docs/SUPERVISOR.md` describes the model that judges whether runs are fun.
+
 ### Checkpoints
 
 1. **Everything works.** Bugs 1 to 13 are fixed and their tests pass, except that one spot in 111 round the level 3 sea still has no way out (89, -2.8). This checkpoint also caught four new faults: a crash when a climb was the last step of a path, a crash when drawing a searching enemy, a blocked way to the bar stage, and the player being forced to crouch at the sunrise.

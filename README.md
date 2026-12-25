@@ -52,6 +52,8 @@ Weapons and ammo carry over. Any level can be started from the menu with a suita
 - `tools/dbg.js`: test helpers; load it in the page console, then try `T.start()`, `T.run()` (level 1 start to finish), `T.tour(1)` to `T.tour(3)` (levels 2 to 4), `T.audit(i)` (map checks), `T.epi('richard')` (balance) or `T.soak(5000, i)`
 - `tools/playtest.js`: a bot that plays whole levels and reports what every enemy did; `docs/REVISION-2.md` has the findings, the plan and the results
 
+- `tools/supervisor/`: records bot runs and has Claude judge how much fun they were; `docs/SUPERVISOR.md` explains how
+
 ## Enemies
 
 They only know what they see, hear or are told. Break line of sight and they search, then give up. Kill the one shouting before he finishes and the news stops there. Reinforcements come through the STAFF ONLY doors.

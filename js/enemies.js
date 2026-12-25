@@ -99,7 +99,7 @@ class Enemy {
     if (q.hop && this.pi) { this.hop = { t: 0, dur: 0.34 + Math.abs(q.y - this.y) * 0.09, x: this.x, y: this.y, z: this.z, to: q, top: Math.max(this.y, q.y, Math.min(this.y + 1.3, this.hopTop(q))) + 0.15 }; this.pi++; return false; }
     if (d < 0.28) { this.pi++; if (this.pi >= this.path.length) { this.path = null; return true; } return false; }
     const ox = this.x, oz = this.z; this.vx = (dx / d) * sp; this.vz = (dz / d) * sp; this.move(dt); this.face(this.x + dx, this.z + dz, dt, 10);
-    if (Math.hypot(this.x - ox, this.z - oz) < sp * dt * 0.3) { this.stuck += dt; if (this.stuck > 0.35) { for (const D of G.doors) if (!D.open && !D.locked && Math.hypot(clamp(this.x, D.x0, D.x1) - this.x, clamp(this.z, D.z0, D.z1) - this.z) < 1.2) D.use(true); } if (this.stuck > 1.1) { // wedged: clamber to the next spot, or think again
+    if (Math.hypot(this.x - ox, this.z - oz) < sp * dt * 0.3) { this.stuck += dt; if (this.stuck > 0.35) { for (const D of G.doors) if (!D.open && !D.locked && Math.hypot(clamp(this.x, D.x0, D.x1) - this.x, clamp(this.z, D.z0, D.z1) - this.z) < 1.2) D.use(true); } if (this.stuck > 0.6) { // wedged: clamber to the next spot, or think again
       this.stuck = 0; if (!this.T.boss && this.type !== 'drone' && d < 2 && !q.hop && G.world.fits(q.x, q.z, q.y, this.r, 1.6) && !G.enemies.some((e) => e !== this && !e.dead && Math.hypot(e.x - q.x, e.z - q.z) < this.r + e.r)) { this.hop = { t: 0, dur: 0.4, x: this.x, y: this.y, z: this.z, to: q, top: Math.max(this.y, q.y) + 0.25 }; this.pi++; return false; }
       this.path = null; return true; } } else this.stuck = Math.max(0, this.stuck - dt);
     return false;
@@ -116,7 +116,8 @@ class Enemy {
   tug(p) { if (p.y - this.y < 0.6) return; const d = Math.hypot(this.x - p.x, this.z - p.z) || 1; p.vx = ((this.x - p.x) / d) * 7; p.vz = ((this.z - p.z) / d) * 7; p.vy = 2.5; p.ground = false; p.leaveCover(); if (!G.flags.tug) { G.flags.tug = true; G.say('HANDS OFF THE UNIFORM.'); } }
   move(dt) {
     for (const e of G.enemies) if (e !== this && !e.dead) { const dx = this.x - e.x, dz = this.z - e.z, m = this.r + e.r + 0.1, d = Math.hypot(dx, dz); if (d < m && d > 0.01) { this.vx += (dx / d) * (m - d) * 6; this.vz += (dz / d) * (m - d) * 6; } }
-    const v0 = Math.hypot(this.vx, this.vz); if (v0 > 0.1) { const W = G.world, s = W.find(this.x + (this.vx / v0) * 0.55, this.z + (this.vz / v0) * 0.55, this.sec); if (this.deadly(s)) { this.vx = this.vz = 0; this.balk = G.time; } }
+    const v0 = Math.hypot(this.vx, this.vz); if (v0 > 0.1) { const W = G.world, s = W.find(this.x + (this.vx / v0) * 0.55, this.z + (this.vz / v0) * 0.55, this.sec); if (this.deadly(s)) { // skirt it, if there is a way round; otherwise stop
+      const x = this.vx, z = this.vz; this.balk = G.time; this.vx = this.vz = 0; for (const a of [0.7, -0.7, 1.4, -1.4]) { const c = Math.cos(a), k = Math.sin(a), X = x * c - z * k, Z = x * k + z * c; if (!this.deadly(W.find(this.x + (X / v0) * 0.55, this.z + (Z / v0) * 0.55, this.sec))) { this.vx = X; this.vz = Z; break; } } } }
     const bump = G.world.slide(this, (this.vx + this.kx) * dt, (this.vz + this.kz) * dt);
     if (this.thrown > 0) { // a kicked body is a projectile
       this.thrown -= dt; const v = Math.hypot(this.kx, this.kz);
@@ -212,7 +213,7 @@ class Enemy {
       case 'swarm': {
         const dx = p.x - this.x, dz = p.z - this.z, d = (this.dist = Math.hypot(dx, dz)), wob = Math.sin(G.time * 5 + this.home.x * 9) * 0.55;
         this.rep -= dt;
-        if (this.canSee && Math.abs(p.y - this.y) < 0.7) { this.path = null; const c = Math.cos(wob), s = Math.sin(wob), sp = this.T.speed * (d < 2 ? 0.8 : 1); this.vx = ((dx * c - dz * s) / (d || 1)) * sp; this.vz = ((dx * s + dz * c) / (d || 1)) * sp; this.face(p.x, p.z, dt, 14); if (d < 0.85) this.vx = this.vz = 0; this.move(dt); }
+        if (this.canSee && Math.abs(p.y - this.y) < 0.7 && !(this.round > G.time)) { this.path = null; const x0 = this.x, z0 = this.z, c = Math.cos(wob), s = Math.sin(wob), sp = this.T.speed * (d < 2 ? 0.8 : 1); this.vx = ((dx * c - dz * s) / (d || 1)) * sp; this.vz = ((dx * s + dz * c) / (d || 1)) * sp; this.face(p.x, p.z, dt, 14); if (d < 0.85) this.vx = this.vz = 0; this.move(dt); if (d > 1.2) this.bumped(dt, x0, z0, sp); }
         else { if (this.rep <= 0) { this.rep = 0.7 + rnd(0.5); if (!this.goto(p.x, p.z)) this.path = null; } if (this.path) this.follow(dt, 1); }
         if (this.reach(p, 1.05) && this.cool <= 0 && !p.vault) { this.cool = rnd(0.8, 1.2); p.hurt(this.T.dmg, this, 'bite'); Snd.play('squish', this); }
         break;
@@ -222,7 +223,7 @@ class Enemy {
         if (Math.random() < dt * 30) FX.part({ tex: 'fx_spark', x: this.x + fwdX(this.yaw) * 0.3, y: this.y + 1.5, z: this.z + fwdZ(this.yaw) * 0.3, vx: rnd(-1, 1), vy: rnd(1, 2.5), vz: rnd(-1, 1), g: 6, life: 0.4, size: 0.06, sec: this.sec });
         if (d < 1.9 && this.canSee) { this.state = 'fuse'; this.t = 0.6; Snd.play('alert', this); break; }
         this.rep -= dt; if (this.rep <= 0) { this.rep = 0.45 + rnd(0.25); if (!this.goto(p.x, p.z)) this.path = null; }
-        if (this.path) this.follow(dt, this.slow > 0 ? 0.7 : 1); else if (this.canSee) { this.face(p.x, p.z, dt); this.vx = fwdX(this.yaw) * this.T.speed; this.vz = fwdZ(this.yaw) * this.T.speed; this.move(dt); } break;
+        if (this.path) this.follow(dt, this.slow > 0 ? 0.7 : 1); else if (this.canSee) this.close(p, dt); break;
       }
       case 'fuse': this.face(p.x, p.z, dt, 9); this.move(dt); if (!this.dead && this.t <= 0) { this.hp = 0; this.die({ src: 'self', blast: true }, 99); } break;
       case 'punt': this.move(dt); if (!this.dead && this.t <= 0) { this.hp = 0; this.die({ src: 'player', blast: true }, 99); } break;

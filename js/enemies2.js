@@ -28,9 +28,11 @@ Object.assign(Enemy.prototype, {
   ghost() { return !this.dead && this.state !== 'slash' && this.state !== 'pain' && this.state !== 'dazed' && this.state !== 'punt' && !(this.burn > 0) && G.time - (this.seenAt || -9) > 1.1; },
   // walk straight at something in view, otherwise follow the map
   close(p, dt, k = 1, weave = 0) {
-    if (this.canSee && Math.abs(p.y - this.y) < 0.8) { this.path = null; const dx = p.x - this.x, dz = p.z - this.z, d = Math.hypot(dx, dz) || 1, a = Math.sin(G.time * 3 + this.home.x * 5) * weave, c = Math.cos(a), s = Math.sin(a), sp = this.T.speed * k * (this.slow > 0 ? 0.6 : 1); this.face(p.x, p.z, dt, 9); this.vx = ((dx * c - dz * s) / d) * sp; this.vz = ((dx * s + dz * c) / d) * sp; this.move(dt); return; }
+    if (this.canSee && Math.abs(p.y - this.y) < 0.8 && !(this.round > G.time)) { this.path = null; const x0 = this.x, z0 = this.z, dx = p.x - this.x, dz = p.z - this.z, d = Math.hypot(dx, dz) || 1, a = Math.sin(G.time * 3 + this.home.x * 5) * weave, c = Math.cos(a), s = Math.sin(a), sp = this.T.speed * k * (this.slow > 0 ? 0.6 : 1); this.face(p.x, p.z, dt, 9); this.vx = ((dx * c - dz * s) / d) * sp; this.vz = ((dx * s + dz * c) / d) * sp; this.move(dt); this.bumped(dt, x0, z0, sp); return; }
     this.rep = (this.rep || 0) - dt; if (this.rep <= 0) { this.rep = 0.55 + rnd(0.3); const l = this.lostT < 5 ? p : this.last || p; if (!this.goto(l.x, l.z)) this.path = null; if (this.lostT > 6) this.last = { x: p.x, z: p.z }; } if (this.path) this.follow(dt, k);
   },
+  // he can see you over a crate he cannot walk through: go round it
+  bumped(dt, x0, z0, sp) { if (Math.hypot(this.x - x0, this.z - z0) < sp * dt * 0.35) { if ((this.bumpT = (this.bumpT || 0) + dt) > 0.25) { this.bumpT = 0; this.round = G.time + 1.4; this.rep = 0; } } else this.bumpT = Math.max(0, (this.bumpT || 0) - dt); },
   backOff(p, dt, k = 1) { const d = flat(p, this) || 1; this.face(p.x, p.z, dt, 9); this.vx = ((this.x - p.x) / d) * this.T.speed * k; this.vz = ((this.z - p.z) / d) * this.T.speed * k; this.move(dt); },
   // throw something in an arc that lands on (x,y,z), kept under the ceiling
   lobAt(type, x, y, z, dmg, h0 = 1.7) {
