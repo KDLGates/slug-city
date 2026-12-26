@@ -27,6 +27,8 @@ To sign the game, you need a code-signing certificate issued to you and installe
 
 A self-signed certificate does not stop the Windows warning, and a new real one may still show it until the download has a reputation. Cloud signing services need their own signing command, which the script does not call yet.
 
+The itch.io cover image is `press/cover-630x500.png`; `npm run cover` draws it again from the game.
+
 ## Episode
 
 1. **Last Call**: the bar on 9th, and the Don
