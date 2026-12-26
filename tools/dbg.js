@@ -1,7 +1,7 @@
 window.T = {
   start(){ G.manual=true; G.mode='play'; show(null); },
   step(n,inp={},dt=1/60){ const off={firePressed:false,jump:false,crouch:false,cover:false,use:false,reload:false,kick:false,nadeDown:false}; for(let i=0;i<n;i++) tick(dt,{...inp,...(i?off:{})}); },
-  put(x,z,yaw,pitch=0,y){ const p=G.player; p.x=x;p.z=z;p.sec=G.world.find(x,z);p.y=y??G.world.fl(p.sec,x,z);p.yaw=yaw;p.pitch=pitch;p.vx=p.vy=p.vz=0;p.vault=null;p.slideT=0;p.ground=true;p.cover=null;p.crouch=false;p.near=null;p.recP=p.recY=0;p.shake=0;p.stepOff=0;p.eye=1.6;p.rise=p.lean=p.roll=0;p.camera(0.016);p.sec.seen=true; },
+  put(x,z,yaw,pitch=0,y){ const p=G.player; p.x=x;p.z=z;p.sec=G.world.find(x,z);p.y=y??G.world.fl(p.sec,x,z);p.yaw=yaw;p.pitch=pitch;p.vx=p.vy=p.vz=0;p.vault=null;p.slideT=0;p.ground=true;p.cover=null;p.crouch=false;p.pushed=p.breakOut=false;p.shotT=0;p.near=null;p.recP=p.recY=0;p.shake=0;p.stepOff=0;p.eye=1.6;p.rise=p.lean=p.roll=0;p.camera(0.016);p.sec.seen=true; },
   sheet(views,cols=2){ let c=document.getElementById('dbg'); if(!c){c=document.createElement('canvas');c.id='dbg';c.style.cssText='position:fixed;inset:0;z-index:99;width:100%;height:100%;background:#222';document.body.append(c);} const rows=Math.ceil(views.length/cols); c.width=R.w*cols;c.height=R.h*rows; const x=c.getContext('2d');x.imageSmoothingEnabled=false; views.forEach((v,i)=>{ if(typeof v==='function')v(); else T.put(...v); drawWorld(); HUD.draw(0.016); const X=(i%cols)*R.w,Y=((i/cols)|0)*R.h; x.drawImage(document.getElementById('game'),X,Y); x.drawImage(document.getElementById('hud'),X,Y);}); },
   off(){const c=document.getElementById('dbg'); if(c)c.remove();},
   fresh(){ newGame(); T.start(); }

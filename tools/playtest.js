@@ -193,3 +193,77 @@ PT.snags = async (i, trips = 120) => {
   }
   return { level: G.level.id, arrived: done - slow, noRoute: none, wedged: bad };
 };
+
+// ---------------------------------------------------------------- docs/SPEC-MOVEMENT.md, rule by rule
+PT.lab.sprint = () => {
+  const o = {}, P = () => G.player, speed = () => Math.hypot(P().vx, P().vz);
+  const open = () => { PT.lab.set(0, 18, 12, EAST, []); P().arms.res.cal = 90; };
+  const run = { fwd: true, sprint: true }, shot = { ...run, fire: true };
+  const inCover = (low) => { open(); const q = G.world.props.find((q) => q.alive && q.type === (low ? 'barrier' : 'column')); const hw = (q.x1 - q.x0) / 2, hd = (q.z1 - q.z0) / 2;
+    for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { T.put(q.x + nx * (hw + 0.6), q.z + nz * (hd + 0.6), yawTo(-nx, -nz)); T.step(1); T.step(1, { cover: true }); T.step(30); if (P().cover && P().cover.low === low) return true; } return false; };
+  for (const low of [true, false]) { const ok = inCover(low); T.step(2, { left: true, sprint: true }); const out = !P().cover && !P().crouch; P().yaw += Math.PI; T.step(30, run); o['1 sprint leaves ' + (low ? 'low' : 'tall') + ' cover'] = ok && out && !P().cover; }
+  open(); T.step(1, { crouch: true }); T.step(30); const down = P().crouch; T.step(40, run); o['2 sprint stands you up'] = down && !P().crouch && P().sprinting;
+  open(); T.step(30, run); T.step(1, { ...run, cover: true }); const q = G.world.props.find((q) => q.alive && q.type === 'barrier'); T.put(q.x + (q.x1 - q.x0) / 2 + 2.2, q.z, WEST); T.step(1, run); T.step(1, { ...run, cover: true }); for (let i = 0; i < 60 && !P().cover; i++) T.step(1, run); T.step(30, run); o['3 held sprint does not undo cover'] = !!P().cover;
+  open(); T.step(10, run); T.step(1, { ...run, crouch: true }); T.step(60, run); o['4 later crouch wins (after the slide)'] = P().slideT <= 0;
+  open(); T.step(1, { crouch: true }); T.step(30); T.step(1, { crouch: false, left: true, sprint: true }); const up = !P().crouch; T.step(1, { crouch: true, left: true, sprint: true }); T.step(30, { left: true, sprint: true }); o['4 later crouch wins (standing)'] = up && P().crouch;
+  open(); T.step(40, run); const fast = speed(); T.step(1, { ...shot, firePressed: true }); const flag = P().sprinting, shots = G.stats.shots; T.step(30, shot); o['5 trigger ends the sprint'] = fast > 8.5 && !flag && shots > 0 && speed() < 6.5;
+  o['5 gun is up for the shot'] = (P().arms.runK || 0) < 0.2;
+  T.step(8, run); const early = P().sprinting; T.step(40, run); o['6 sprint comes back'] = !early && P().sprinting && speed() > 8.5;
+  const held = inCover(true), side = { left: true, sprint: true }; T.step(6, { ...side, fire: true }); const stayed = !!P().cover; T.step(30, side); o['7 push while firing waits for the trigger'] = held && stayed && !P().cover;
+  inCover(true); T.step(1, run); T.step(1, { cover: true, sprint: true, fwd: true }); T.step(30, run); if (!P().cover) T.step(1, { cover: true, ...run }); T.step(20, shot); T.step(30, run); o['7 firing with sprint held stays put'] = !!P().cover;
+  inCover(true); T.step(30, { ...run, aim: true }); o['8 aiming blocks it'] = !!P().cover;
+  open(); T.step(20, run); T.step(1, { ...run, crouch: true, crouchHeld: true }); T.step(10, { ...shot, crouchHeld: true }); o['9 slide survives shooting'] = P().slideT > 0 && speed() > 7;
+  return o;
+};
+
+// ---------------------------------------------------------------- docs/SPEC-COVER.md, rule by rule
+PT.lab.shield = () => {
+  const o = {}, W = () => G.world, P = () => G.player;
+  const open = () => { PT.lab.set(0, 18, 12, EAST, []); G.rings.length = G.pools.length = G.projectiles.length = 0; };
+  const type = () => { T.level(0); return G.enemies.find((e) => e.T.rate && e.type !== 'marksman' && !e.T.pellets).type; }, TYPE = type();
+  const foe = (x, z) => { const e = new Enemy(TYPE, x, z, { yaw: yawTo(P().x - x, P().z - z) }); G.enemies.push(e); return e; };
+  const hurtBy = (fn) => { const p = P(); p.hp = 100; p.armor = 0; p.iframe = 0; p.dead = false; G.god = false; G.mode = 'play'; Rush.saveT = 0; fn(); return +(100 - p.hp).toFixed(2); };
+  const stand = (x, z, yaw) => { T.put(x, z, yaw); T.step(1, { crouch: true }); T.step(30); G.rings.length = G.pools.length = G.projectiles.length = 0; };
+  const attacks = {
+    shot: (a) => hurtBy(() => foe(a.x, a.z).shoot(0)),
+    blast: (a) => hurtBy(() => FX.explode(a.x, 1, a.z, 5, 60, { src: 'enemy' })),
+    wave: (a) => hurtBy(() => { const d = Math.hypot(P().x - a.x, P().z - a.z); G.rings.push({ x: a.x, z: a.z, y: P().y, r: 0.05, v: 11, dmg: 26, hit: false }); P().crouch = false; T.step(Math.ceil((d / 11) * 60) + 8); }),
+    splash: (a) => hurtBy(() => spill({ x: a.x, y: P().y, z: a.z, type: 'mustard', dmg: 20 })),
+    flame: (a) => hurtBy(() => { const f = new Projectile('flame', a.x, 0.9, a.z, 0, 0, 0, 'enemy', 10, 0.62); f.t = 0.7; f.update(1 / 60); }),
+  };
+  // two sides of a wall, in different rooms
+  const thinWall = () => { for (const s of W().sectors) for (const w of s.walls) { if (w.nb || w.len < 1.6) continue; const mx = w.ax + w.nz * w.len / 2, mz = w.az - w.nx * w.len / 2;
+    for (let t = 0.1; t <= 1.2; t += 0.1) { const n = { x: mx + w.nx * 0.32, z: mz + w.nz * 0.32 }, f = { x: mx - w.nx * (t + 0.32), z: mz - w.nz * (t + 0.32) }, b = W().find(f.x, f.z);
+      if (b && b !== s && Math.abs(W().fl(b, f.x, f.z) - W().fl(s, n.x, n.z)) < 0.1 && W().fits(n.x, n.z, W().fl(s, n.x, n.z), 0.28, 1.7) && W().fits(f.x, f.z, W().fl(b, f.x, f.z), 0.28, 1.7)) return { n, f, yaw: yawTo(f.x - n.x, f.z - n.z), t: +t.toFixed(1) }; } } return null; };
+  open(); const wall = thinWall(); o['found a thin wall'] = !!wall;
+  for (const k of Object.keys(attacks)) { open(); stand(wall.n.x, wall.n.z, wall.yaw); o['1 wall stops ' + k] = attacks[k](wall.f); }
+  // a prop put across the open lane, between the player and the attacker
+  const put = (t) => { open(); let q = prop(t, 20, 12, { r: 1 }); if (q.x1 - q.x0 > q.z1 - q.z0) { W().props.splice(W().props.indexOf(q), 1); q = prop(t, 20, 12, { r: 0 }); } return q; };
+  const behind = (t, gap, k, from, half = 0.28) => { const q = t ? put(t) : (open(), null), hw = q ? (q.x1 - q.x0) / 2 : half; stand(20 - hw - gap, 12, EAST); const d = attacks[k]({ x: 20 + hw + from, z: 12 }); if (q) W().props.splice(W().props.indexOf(q), 1); return d; };
+  const reach = { shot: 4, blast: 1.6, wave: 3, splash: 0.4, flame: 0.02 };
+  for (const k of Object.keys(attacks)) { const gap = k === 'flame' ? 0.3 : 0.45; o['2 bookshelf stops ' + k] = behind('shelf', gap, k, reach[k]); o['2 open, ' + k + ' still hurts'] = behind(null, gap, k, reach[k]) > 0; }
+  for (const k of ['shot', 'blast', 'wave']) { const bare = behind(null, 0.45, k, reach[k], 0.55), soft = behind('crate', 0.45, k, reach[k]); o['4 crate passes, ' + k] = +(soft / bare).toFixed(2); }
+  // hugging the far side
+  { open(); stand(wall.n.x, wall.n.z, wall.yaw); const e = foe(wall.f.x, wall.f.z); o['3 shot hugging a wall'] = hurtBy(() => e.shoot(0));
+    G.projectiles.length = 0; e.lobAt('suds', P().x, P().y, P().z, 10); const q = G.projectiles[0]; o['3 throw starts on their side of the wall'] = W().find(q.x, q.z) === e.sec; }
+  { const q = put('shelf'), hw = (q.x1 - q.x0) / 2; stand(20 - hw - 0.3, 12, EAST); const e = foe(20 + hw + 0.3, 12); o['3 shot hugging a bookshelf'] = hurtBy(() => e.shoot(0)); o['1 no melee through a bookshelf'] = !e.reach(P(), 2.1); W().props.splice(W().props.indexOf(q), 1); }
+  { open(); stand(wall.n.x, wall.n.z, wall.yaw); o['1 no melee through a wall'] = !foe(wall.f.x, wall.f.z).reach(P(), 2.1); }
+  { const q = put('crate'), hw = (q.x1 - q.x0) / 2; stand(20 - hw - 0.3, 12, EAST); o['4 melee reaches over a crate'] = foe(20 + hw + 0.3, 12).reach(P(), 2.1); W().props.splice(W().props.indexOf(q), 1); }
+  { const label = (t) => { const q = put(t), l = G.coverKind ? G.coverKind({ prop: q }) : '?'; W().props.splice(W().props.indexOf(q), 1); return l; }; o['5 indicator'] = [label('crate'), label('shelf'), G.coverKind ? G.coverKind({ wall: true }) : '?'].join('/'); }
+  return o;
+};
+
+// A body must not blink: kill one of each kind out of each state, then watch what gets drawn for two seconds.
+PT.lab.corpses = () => {
+  const o = {};
+  for (const type of ['goon', 'enforcer', 'bruiser', 'shellback', 'griller', 'bellhop', 'sudser', 'masseur', 'peeper', 'marksman', 'hydrant']) {
+    for (const state of ['idle', 'dazed', 'pain', 'fuse']) {
+      PT.lab.set(0, 18, 12, EAST, []); let e; try { e = new Enemy(type, 20, 12, { yaw: 0 }); } catch (x) { continue; }
+      G.enemies.push(e); e.state = state; e.hp = 0; e.die({ src: 'player', zone: 'body' }, 10); if (e.gibbed) continue;
+      const S = R.sheets[e.look], add = S.add, seen = new Set();
+      for (let i = 0; i < 180; i++) { T.step(1); S.add = (x, y, z, f, d, l, s, flash) => { if (Math.abs(x - e.x) < 0.01 && Math.abs(z - e.z) < 0.01 && i > 60) seen.add(f + ':' + (flash || 0)); }; e.draw(); S.add = add; }
+      if (seen.size !== 1 || ![...seen][0].endsWith(':0')) o[type + ' from ' + state] = [...seen];
+    }
+  }
+  return o;
+};

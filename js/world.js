@@ -7,6 +7,8 @@
 // ================================================================
 const STEP_H = 0.55;
 
+// the share of a hit that soft cover lets through
+const SOFT = 0.4;
 class World {
   constructor(defs, solids = []) {
     this.sectors = defs.map((d, i) => {
@@ -153,6 +155,17 @@ class World {
     }
     hit.x = ox + dx * hit.t; hit.y = oy + dy * hit.t; hit.z = oz + dz * hit.t;
     return hit;
+  }
+  // How much of a blow from a gets to b: none past a wall or hard cover, SOFT for each soft thing in the way (docs/SPEC-COVER.md)
+  shield(ax, ay, az, bx, by, bz, sector) {
+    const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz) || 1e-6, skip = new Set();
+    for (let k = 1; skip.size < 4; k *= SOFT) {
+      const h = this.ray(ax, ay, az, dx / d, dy / d, dz / d, d, { see: true, sector, skip });
+      if (h.t > d - 0.1) return k;
+      if (!h.prop || !h.prop.pen) break;
+      skip.add(h.prop);
+    }
+    return 0;
   }
   // True when nothing solid sits between two points (glass and tiny clutter are transparent).
   los(ax, ay, az, bx, by, bz, sector) {

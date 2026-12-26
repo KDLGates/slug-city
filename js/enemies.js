@@ -112,7 +112,14 @@ class Enemy {
   // somewhere nobody sane would walk
   deadly(s) { return !!s && (s.drown || s.grind || ((s.hurt || s.warn) && s !== this.sec)); }
   // close enough to grab, even if you are standing on the furniture
-  reach(p, r) { const dy = p.y - this.y; return Math.hypot(p.x - this.x, p.z - this.z) < r + (dy > 0.6 ? 0.65 : 0) && dy > -1.2 && dy < 1.75; }
+  reach(p, r) { const dy = p.y - this.y; return Math.hypot(p.x - this.x, p.z - this.z) < r + (dy > 0.6 ? 0.65 : 0) && dy > -1.2 && dy < 1.75 && this.clear(p); }
+  // a blow gets over anything below the chest, not through a wall or a bookshelf (docs/SPEC-COVER.md)
+  clear(p) { return G.world.shield(this.x, this.y + 1.3, this.z, p.x, p.y + 1.2, p.z, this.sec) > 0; }
+  // where a muzzle or a throw at (x, z) really starts: pulled back to this side of anything in the way
+  inFront(x, y, z) {
+    const dx = x - this.x, dz = z - this.z, d = Math.hypot(dx, dz) || 1e-6, h = G.world.ray(this.x, y, this.z, dx / d, 0, dz / d, d, { see: true, sector: this.sec }), k = h.t < d ? Math.max(0, h.t - 0.05) / d : 1;
+    return [this.x + dx * k, this.z + dz * k];
+  }
   tug(p) { if (p.y - this.y < 0.6) return; const d = Math.hypot(this.x - p.x, this.z - p.z) || 1; p.vx = ((this.x - p.x) / d) * 7; p.vz = ((this.z - p.z) / d) * 7; p.vy = 2.5; p.ground = false; p.leaveCover(); if (!G.flags.tug) { G.flags.tug = true; G.say('HANDS OFF THE UNIFORM.'); } }
   move(dt) {
     for (const e of G.enemies) if (e !== this && !e.dead) { const dx = this.x - e.x, dz = this.z - e.z, m = this.r + e.r + 0.1, d = Math.hypot(dx, dz); if (d < m && d > 0.01) { this.vx += (dx / d) * (m - d) * 6; this.vz += (dz / d) * (m - d) * 6; } }
@@ -180,7 +187,7 @@ class Enemy {
     G.nadeCool = [13, 9, 6][G.opts.difficulty]; this.state = 'toss'; this.t = 0.75; this.did = false; Snd.play('alert', this); return true;
   }
   shoot(k = 1) {
-    const p = G.player, f = [fwdX(this.yaw), fwdZ(this.yaw)], mx = this.x + f[0] * 0.55, mz = this.z + f[1] * 0.55, my = this.y + 1.3; let tx = p.camX, ty = p.camY - 0.16, tz = p.camZ;
+    const p = G.player, my = this.y + 1.3, [mx, mz] = this.inFront(this.x + fwdX(this.yaw) * 0.55, my, this.z + fwdZ(this.yaw) * 0.55); let tx = p.camX, ty = p.camY - 0.16, tz = p.camZ;
     if (this.lostT > 0.4 && this.last) { tx = this.last.x; tz = this.last.z; ty = p.y + 0.95; } // hose down where you were
     const dx = tx - mx, dy = ty - my, dz = tz - mz, L = Math.hypot(dx, dy, dz) || 1, sp = this.T.spread * k * [1.45, 1, 0.75][G.opts.difficulty] * (p.sprinting ? 1.4 : 1) * (p.slideT > 0 ? 1.8 : 1) * (p.braced ? 1.4 : 1); // a peeking head is a small target
     const v = [dx / L + rnd(-sp, sp), dy / L + rnd(-sp, sp) * 0.8, dz / L + rnd(-sp, sp)], n = Math.hypot(...v);
@@ -241,9 +248,9 @@ class Enemy {
         if (this.canSee && this.cool <= 0) {
           if (this.aimT === 0) { A.x = p.camX + rnd(-1.5, 1.5); A.y = p.camY - 0.4; A.z = p.camZ + rnd(-1.5, 1.5); Snd.play('laser', this); } this.aimT += dt; const lock = this.aimT > 1.35;
           if (!lock) { const k = 1 - Math.exp(-5.5 * dt); A.x += (p.camX - A.x) * k; A.y += (p.camY - 0.12 - A.y) * k; A.z += (p.camZ - A.z) * k; } else if (!this.locked) { this.locked = true; Snd.play('lock'); }
-          this.face(A.x, A.z, 1, 20); const ox = this.x + fwdX(this.yaw) * 0.6, oy = this.y + 1.4, oz = this.z + fwdZ(this.yaw) * 0.6, dx = A.x - ox, dy = A.y - oy, dz = A.z - oz, L = Math.hypot(dx, dy, dz) || 1, h = G.world.ray(ox, oy, oz, dx / L, dy / L, dz / L, 60, { sector: this.sec, see: true });
+          this.face(A.x, A.z, 1, 20); const oy = this.y + 1.4, [ox, oz] = this.inFront(this.x + fwdX(this.yaw) * 0.6, oy, this.z + fwdZ(this.yaw) * 0.6), dx = A.x - ox, dy = A.y - oy, dz = A.z - oz, L = Math.hypot(dx, dy, dz) || 1, h = G.world.ray(ox, oy, oz, dx / L, dy / L, dz / L, 60, { sector: this.sec, see: true });
           if (!lock || (G.time * 24) & 1) FX.tracers.push({ a: [ox, oy, oz], b: [h.x, h.y, h.z], c: lock ? [1, 0.75, 0.6] : [1, 0.1, 0.08], t: dt + 0.002 });
-          if (this.aimT > 1.68) { fireBullet(ox, oy, oz, dx / L, dy / L, dz / L, { dmg: this.T.dmg, src: 'enemy', pen: 1, color: [1, 0.9, 0.7], sector: this.sec }); this.muzzle('shotgun'); this.aimT = 0; this.locked = false; this.cool = rnd(1.3, 2); if (!this.post && ++this.peeks > 1) { this.peeks = 0; if (this.findCover(true)) { this.cover = null; this.state = 'reloc'; } } }
+          if (this.aimT > 1.68) { fireBullet(ox, oy, oz, dx / L, dy / L, dz / L, { dmg: this.T.dmg, src: 'enemy', pen: 0.6, color: [1, 0.9, 0.7], sector: this.sec }); this.muzzle('shotgun'); this.aimT = 0; this.locked = false; this.cool = rnd(1.3, 2); if (!this.post && ++this.peeks > 1) { this.peeks = 0; if (this.findCover(true)) { this.cover = null; this.state = 'reloc'; } } }
         } else { this.locked = false; this.aimT = 0; const l = this.last || p; this.face(l.x, l.z, dt, 4); if (!this.post && this.lostT > 4) { this.rep -= dt; if (this.rep <= 0) { this.rep = 1.5; if (!this.goto(p.x, p.z)) this.path = null; } if (this.path) this.follow(dt, 0.7); } }
         break;
       }
@@ -283,7 +290,7 @@ class Enemy {
         if (this.canSee && this.dist < 15 && this.takeToken()) { this.state = 'peek'; this.cover = null; this.t = 0.3; this.shotsLeft = (rnd(...this.T.burst) | 0) + 1; this.first = 2; this.peeks = 0; break; }
         if (this.follow(dt, 0.85)) this.t = Math.min(this.t, 0.3); if (this.t <= 0) { this.fails = Math.max(0, this.fails - 2); if (this.lostT > 9 && this.dist > 3) { if (!this.goto(p.x, p.z)) { this.t = 1; this.face(p.x, p.z, dt); } else this.t = 2.5; } else this.decide(); } break;
       }
-      case 'toss': this.face(p.x, p.z, dt, 9); if (this.t < 0.35 && !this.did) { this.did = true; const l = this.last || p, dx = l.x - this.x, dz = l.z - this.z, d = Math.hypot(dx, dz), T = clamp(d / 11, 0.6, 1.3); G.projectiles.push(new Projectile('nade', this.x + fwdX(this.yaw) * 0.4, this.y + 1.7, this.z + fwdZ(this.yaw) * 0.4, (dx / T) * 0.92, 7.5 * T - 0.9 / T, (dz / T) * 0.92, 'enemy', 85, T + 1.7)); G.flash('GRENADE! [F] KICKS IT BACK', 'bad'); } if (this.t <= 0) { this.state = 'hide'; this.t = 1; } break;
+      case 'toss': this.face(p.x, p.z, dt, 9); if (this.t < 0.35 && !this.did) { this.did = true; const l = this.last || p, dx = l.x - this.x, dz = l.z - this.z, d = Math.hypot(dx, dz), T = clamp(d / 11, 0.6, 1.3); G.projectiles.push(new Projectile('nade', ...(([mx, mz]) => [mx, this.y + 1.7, mz])(this.inFront(this.x + fwdX(this.yaw) * 0.4, this.y + 1.7, this.z + fwdZ(this.yaw) * 0.4)), (dx / T) * 0.92, 7.5 * T - 0.9 / T, (dz / T) * 0.92, 'enemy', 85, T + 1.7)); G.flash('GRENADE! [F] KICKS IT BACK', 'bad'); } if (this.t <= 0) { this.state = 'hide'; this.t = 1; } break;
       case 'melee': this.face(p.x, p.z, dt, 12); if (this.t < 0.2 && !this.did) { this.did = true; Snd.play('kick', this); if (this.reach(p, 1.9)) { p.hurt(this.type === 'bruiser' ? 24 : 12, this, 'melee'); Snd.play('kickhit', this); p.vx += fwdX(this.yaw) * 7; p.vz += fwdZ(this.yaw) * 7; p.leaveCover(); this.tug(p); } } if (this.t <= 0) { this.fails = 0; this.decide(); if (this.state === 'melee') this.t = 0.8; } break;
       case 'chase': {
         if (this.dist < 1.8 && this.canSee) { this.state = 'melee'; this.t = 0.5; this.did = false; break; }
@@ -303,7 +310,7 @@ class Enemy {
     else { this.rep = (this.rep || 0) - dt; if (this.rep < 0) { this.rep = 0.8 + rnd(0.4); if (!this.goto(p.x, p.z)) this.path = null; } if (this.path) this.follow(dt, 0.9); }
     const f = W.fl(this.sec, this.x, this.z), over = Math.max(f, p.y) + 1.5; this.y = damp(this.y, Math.min(clamp(over + Math.sin(G.time * 2.4 + this.home.x) * 0.4, f + 0.3, (this.sec.sky ? 9 : this.sec.c) - 1.0), (this.sec.sky ? 9 : this.sec.c) - 0.9), 3, dt);
     if (this.canSee && this.cool <= 0 && !this.charge) this.charge = 0.42;
-    if (this.charge) { this.charge -= dt; if (this.charge <= 0) { this.charge = 0; this.cool = rnd(1.5, 2.5); const x = this.x, y = this.y + 0.4, z = this.z, T = d / 14, ax = p.camX + p.vx * T * 0.5 - x, ay = p.camY - 0.25 - y, az = p.camZ + p.vz * T * 0.5 - z, L = Math.hypot(ax, ay, az) || 1; G.projectiles.push(new Projectile('plasma', x + (ax / L) * 0.45, y, z + (az / L) * 0.45, (ax / L) * 14, (ay / L) * 14, (az / L) * 14, 'enemy', this.T.dmg)); Snd.play('plasma', this); } }
+    if (this.charge) { this.charge -= dt; if (this.charge <= 0) { this.charge = 0; this.cool = rnd(1.5, 2.5); const x = this.x, y = this.y + 0.4, z = this.z, T = d / 14, ax = p.camX + p.vx * T * 0.5 - x, ay = p.camY - 0.25 - y, az = p.camZ + p.vz * T * 0.5 - z, L = Math.hypot(ax, ay, az) || 1; G.projectiles.push(new Projectile('plasma', ...(([mx, mz]) => [mx, y, mz])(this.inFront(x + (ax / L) * 0.45, y, z + (az / L) * 0.45)), (ax / L) * 14, (ay / L) * 14, (az / L) * 14, 'enemy', this.T.dmg)); Snd.play('plasma', this); } }
   }
 
   // ---- Don Escargot -----------------------------------------------------------
@@ -312,13 +319,13 @@ class Enemy {
     if (this.phase !== 'shell' && this.phase !== 'intro' && this.taken > 330) { this.taken = 0; this.phase = 'shell'; this.pt = 2.8; Snd.play('squish', this, 2); G.flash('HE RETRACTED! EXPLOSIVES STILL HURT', 'bad'); }
     const waves = k < 0.36 ? 2 : k < 0.7 ? 1 : 0; if (waves > this.wave) { this.wave = waves; Snd.play('roar', this); G.say(waves === 1 ? '"BOYS! SHOW THE EXTERMINATOR THE DOOR."' : '"MY SHELL! DO YOU KNOW WHAT I PAID FOR THIS SHELL?"'); G.spawnWave('arena' + waves); }
     const dist = Math.hypot(p.x - this.x, p.z - this.z), creep = (s) => { if (dist > 5) { this.vx = fwdX(this.yaw) * s; this.vz = fwdZ(this.yaw) * s; this.move(dt); if (Math.random() < dt * 4) R.decal('fx_splat', this.x, this.y, this.z, 0, 1, 0, 1.6, this.sec); } };
-    if (dist < 2.3 && this.phase !== 'shell') { p.hurt(26 * dt, this, 'crush'); p.vx += ((p.x - this.x) / dist) * 26 * dt; p.vz += ((p.z - this.z) / dist) * 26 * dt; }
+    if (dist < 2.3 && this.phase !== 'shell' && this.clear(p)) { p.hurt(26 * dt, this, 'crush'); p.vx += ((p.x - this.x) / dist) * 26 * dt; p.vz += ((p.z - this.z) / dist) * 26 * dt; }
     switch (this.phase) {
       case 'intro': this.face(p.x, p.z, dt, 2); if (this.pt <= 0) { this.phase = 'crawl'; this.pt = 1; } break;
       case 'crawl': this.face(p.x, p.z, dt, 1.7); creep(this.T.speed * (k < 0.4 ? 1.7 : 1.1)); if (this.pt <= 0) { if (Math.random() < (p.coverT > 2 || p.crouch ? 0.6 : 0.35)) { this.phase = 'mortar'; this.pt = 0.7; this.n = k < 0.5 ? 5 : 3; } else { this.phase = 'spin'; this.pt = 0.85; Snd.play('spin', this, 1.6); } } break;
       case 'spin': this.face(p.x, p.z, dt, 2.2); if (this.pt <= 0) { this.phase = 'gun'; this.pt = k < 0.5 ? 3.4 : 2.6; this.gap = 0; } break;
       case 'gun': { // tracks slower than you can run between cover
-        const l = this.canSee ? p : this.last || p; this.face(l.x, l.z, dt, 0.85); this.gap -= dt; if (this.gap <= 0) { this.gap = 0.062; const s = (this.side = -(this.side || 1)), fx = fwdX(this.yaw), fz = fwdZ(this.yaw), x = this.x - fz * s + fx * 1.5, z = this.z + fx * s + fz * 1.5, y = this.y + 1.55, L = Math.hypot(l.x - x, l.z - z) || 1, ty = (this.canSee ? p.camY - 0.25 : p.y + 0.8) - y, dx = fx + rnd(-0.045, 0.045), dz = fz + rnd(-0.045, 0.045), dy = ty / L + rnd(-0.03, 0.03), n = Math.hypot(dx, dy, dz); fireBullet(x, y, z, dx / n, dy / n, dz / n, { dmg: this.T.dmg, src: 'enemy', pen: 0.5, color: [1, 0.8, 0.4], big: 1, sector: this.sec }); this.muzzleT = 0.05; FX.light(x, y, z, 5, [1, 0.7, 0.3], 0.05); Snd.play('tommy', this, 1.3); }
+        const l = this.canSee ? p : this.last || p; this.face(l.x, l.z, dt, 0.85); this.gap -= dt; if (this.gap <= 0) { this.gap = 0.062; const s = (this.side = -(this.side || 1)), fx = fwdX(this.yaw), fz = fwdZ(this.yaw), y = this.y + 1.55, [x, z] = this.inFront(this.x - fz * s + fx * 1.5, y, this.z + fx * s + fz * 1.5), L = Math.hypot(l.x - x, l.z - z) || 1, ty = (this.canSee ? p.camY - 0.25 : p.y + 0.8) - y, dx = fx + rnd(-0.045, 0.045), dz = fz + rnd(-0.045, 0.045), dy = ty / L + rnd(-0.03, 0.03), n = Math.hypot(dx, dy, dz); fireBullet(x, y, z, dx / n, dy / n, dz / n, { dmg: this.T.dmg, src: 'enemy', pen: 0.5, color: [1, 0.8, 0.4], big: 1, sector: this.sec }); this.muzzleT = 0.05; FX.light(x, y, z, 5, [1, 0.7, 0.3], 0.05); Snd.play('tommy', this, 1.3); }
         if (this.pt <= 0) { this.phase = 'crawl'; this.pt = rnd(1.4, 2.4); } break;
       }
       case 'mortar': this.face(p.x, p.z, dt, 2); if (this.pt <= 0) { if (this.n-- > 0) { this.pt = 0.38; const T = clamp(dist / 11, 0.9, 1.6), tx = p.x + p.vx * T * 0.5 + rnd(-1.4, 1.4) - this.x, tz = p.z + p.vz * T * 0.5 + rnd(-1.4, 1.4) - this.z; G.projectiles.push(new Projectile('glob', this.x, this.y + 3, this.z, tx / T, 5.5 * T - 3 / T, tz / T, 'enemy', 55)); Snd.play('glob', this, 1.5); } else { this.phase = 'crawl'; this.pt = rnd(1.2, 2); } } break;
@@ -330,7 +337,7 @@ class Enemy {
     if (this.t >= 3.4) { this.gone = true; Gore.burst(this, {}, 4); Gore.paint(this.x, this.y + 1.6, this.z, this.sec, 26, 9); Snd.play('bigboom', this); G.quake(1.2); G.onBossDead(); }
   }
   draw() {
-    if (this.gibbed) return; const S = R.sheets[this.type === 'shellback' && this.shield <= 0 ? 'shellbare' : this.type === 'peeper' && this.ghost() ? 'peeperghost' : this.look], p = G.player, L = this.sec.lightCur.map((v) => Math.max(v, 0.56)), fl = this.flash > 0 ? 0.7 : this.state === 'dazed' && (G.time * 6) & 1 ? 0.3 : this.state === 'fuse' && (G.time * 20) & 1 ? 0.8 : 0; let f = 0, y = this.y, sc = 1;
+    if (this.gibbed) return; const S = R.sheets[this.type === 'shellback' && this.shield <= 0 ? 'shellbare' : this.type === 'peeper' && this.ghost() ? 'peeperghost' : this.look], p = G.player, L = this.sec.lightCur.map((v) => Math.max(v, 0.56)), fl = this.flash > 0 ? 0.7 : this.dead ? 0 : this.state === 'dazed' && (G.time * 6) & 1 ? 0.3 : this.state === 'fuse' && (G.time * 20) & 1 ? 0.8 : 0; let f = 0, y = this.y, sc = 1;
     if (this.type === 'leech') f = Math.hypot(this.vx, this.vz) > 0.4 ? ((this.anim * 1.4) | 0) % 3 : 0; else if (this.type === 'drone') { f = this.charge ? 2 : (G.time * 4) & 1; } else if (this.type === 'boss') { f = this.dead ? (this.t < 1.2 ? 5 : this.t < 2.4 ? 6 : 7) : this.phase === 'shell' ? 4 : this.muzzleT > 0 ? 3 : this.phase === 'spin' || this.phase === 'gun' ? 2 : this.phase === 'mortar' ? 5 : (G.time * 2.5) & 1; }
     else if (this.type === 'richard') f = this.richFrame();
     else {

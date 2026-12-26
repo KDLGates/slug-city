@@ -37,7 +37,8 @@ Object.assign(Enemy.prototype, {
   // throw something in an arc that lands on (x,y,z), kept under the ceiling
   lobAt(type, x, y, z, dmg, h0 = 1.7) {
     const d = Math.hypot(x - this.x, z - this.z), room = Math.max(0.4, (this.sec.sky ? 9 : this.sec.c) - this.y - h0 - 0.3), vm = Math.sqrt(22 * room), T = Math.min(clamp(d / 10.5, 0.55, 1.5), (vm + Math.sqrt(vm * vm + 22 * h0)) / 11);
-    G.projectiles.push(new Projectile(type, this.x + fwdX(this.yaw) * 0.4, this.y + h0, this.z + fwdZ(this.yaw) * 0.4, (x - this.x) / T, (y - this.y - h0 + 5.5 * T * T) / T, (z - this.z) / T, 'enemy', dmg)); Snd.play('glob', this);
+    const [mx, mz] = this.inFront(this.x + fwdX(this.yaw) * 0.4, this.y + h0, this.z + fwdZ(this.yaw) * 0.4);
+    G.projectiles.push(new Projectile(type, mx, this.y + h0, mz, (x - this.x) / T, (y - this.y - h0 + 5.5 * T * T) / T, (z - this.z) / T, 'enemy', dmg)); Snd.play('glob', this);
   },
 });
 
@@ -83,7 +84,7 @@ const AI2 = {
     const fx = fwdX(this.yaw), fz = fwdZ(this.yaw), bump = G.world.slide(this, fx * 13 * dt, fz * 13 * dt); this.anim += dt * 14; if (Math.random() < dt * 25) FX.part({ tex: 'fx_dust', x: this.x, y: this.y + 0.05, z: this.z, vy: 0.5, life: 0.4, size: 0.3, sec: this.sec });
     if (this.touch && p.y > this.y + 0.6 && Math.abs(p.y - this.touch.y1) < 0.3 && p.x > this.touch.x0 - 0.3 && p.x < this.touch.x1 + 0.3 && p.z > this.touch.z0 - 0.3 && p.z < this.touch.z1 + 0.3) { p.hurt(12, this, 'melee'); p.vx = -fx * 6; p.vz = -fz * 6; p.vy = 4; p.ground = false; } // shaken off your perch
     if (this.touch && this.touch.alive && this.touch.hp < Infinity) this.touch.hit(200, { x: this.x, y: this.y + 0.6, z: this.z, nx: -fx, ny: 0, nz: -fz, dx: fx, dz: fz }, 'blast'); this.touch = null;
-    if (!this.did && flat(p, this) < this.r + 0.75 && Math.abs(p.y - this.y) < 1.1) { this.did = true; p.leaveCover(); p.hurt(this.T.dmg, this, 'melee'); Snd.play('slam', this); p.vx += fx * 15; p.vz += fz * 15; p.vy = 3.5; p.ground = false; this.t = Math.min(this.t, 0.25); }
+    if (!this.did && flat(p, this) < this.r + 0.75 && Math.abs(p.y - this.y) < 1.1 && this.clear(p)) { this.did = true; p.leaveCover(); p.hurt(this.T.dmg, this, 'melee'); Snd.play('slam', this); p.vx += fx * 15; p.vz += fz * 15; p.vy = 3.5; p.ground = false; this.t = Math.min(this.t, 0.25); }
     for (const e of G.enemies) if (e !== this && !e.dead && !e.T.boss && flat(e, this) < this.r + e.r + 0.25) { e.hurt(45, { dx: fx, dz: fz, src: 'player', stagger: true, knock: 13 }); }
     if (bump) { Snd.play('slam', this, 1.3); G.player.shake += 0.15; FX.burst('fx_dust', 8, this.x + fx * 0.6, this.y + 0.8, this.z + fz * 0.6, 3, { size: 0.3, g: 0, life: 0.6, sec: this.sec }); this.state = 'dazed'; this.t = 2.4; this.cool = 1; if (!G.flags.ram) { G.flags.ram = true; G.say('NO BRAKES, NO BRAINS. BIG TIPPER THOUGH.'); } }
     else if (this.t <= 0) { this.state = 'ride'; this.cool = rnd(1.4, 2.2); }
@@ -93,7 +94,7 @@ const AI2 = {
     const d = (this.dist = flat(p, this)); this.act = null;
     if (this.jet > 0) {
       this.act = 'fire'; this.jet -= dt; this.face(p.x, p.z, dt, 1.5); this.vx = fwdX(this.yaw) * 1.2; this.vz = fwdZ(this.yaw) * 1.2; this.move(dt); this.gap = (this.gap || 0) - dt;
-      if (this.gap <= 0) { this.gap = 0.065; const a = this.yaw + rnd(-0.13, 0.13), ty = clamp((p.camY - 0.4 - this.y - 1.2) / Math.max(2, d), -0.4, 0.4) + rnd(-0.06, 0.06); G.projectiles.push(new Projectile('flame', this.x + fwdX(a) * 0.7, this.y + 1.15, this.z + fwdZ(a) * 0.7, fwdX(a) * 11.5, ty * 11.5, fwdZ(a) * 11.5, 'enemy', this.T.dmg, 0.62)); G.projectiles[G.projectiles.length - 1].by = this; Snd.play('flame', this, 0.8); G.cue(this); }
+      if (this.gap <= 0) { this.gap = 0.065; const a = this.yaw + rnd(-0.13, 0.13), ty = clamp((p.camY - 0.4 - this.y - 1.2) / Math.max(2, d), -0.4, 0.4) + rnd(-0.06, 0.06); G.projectiles.push(new Projectile('flame', ...(([mx, mz]) => [mx, this.y + 1.15, mz])(this.inFront(this.x + fwdX(a) * 0.7, this.y + 1.15, this.z + fwdZ(a) * 0.7)), fwdX(a) * 11.5, ty * 11.5, fwdZ(a) * 11.5, 'enemy', this.T.dmg, 0.62)); G.projectiles[G.projectiles.length - 1].by = this; Snd.play('flame', this, 0.8); G.cue(this); }
       if (this.jet <= 0) { this.releaseToken(); this.cool = rnd(1.3, 2); } return;
     }
     if (this.canSee && d < 6.8 && this.cool <= 0 && Math.abs(angDiff(yawTo(p.x - this.x, p.z - this.z), this.yaw)) < 0.5 && this.takeToken()) { this.jet = 1.9; Snd.play('gas', this); if (!G.flags.tank) { G.flags.tank = true; G.hint('SHOOT THE GAS BOTTLE ON HIS BACK'); } return; }
@@ -110,7 +111,7 @@ const AI2FR = {
 Enemy.prototype.richard = function (dt) {
   const p = G.player, k = this.hp / this.hpMax, d = (this.dist = flat(p, this)); this.pt -= dt; this.vx = this.vz = 0;
   const w = k < 0.36 ? 2 : k < 0.7 ? 1 : 0; if (w > this.wave) { this.wave = w; Snd.play('roar', this); G.say(w === 1 ? '"KITCHEN! WE GOT A WALK-IN!"' : '"I BUILT THIS PLACE WITH MY BARE FOOT!"'); G.spawnWave('rich' + w); }
-  if (d < 2 && this.phase !== 'stun' && this.phase !== 'ram') { p.hurt(24 * dt, this, 'crush'); p.vx += ((p.x - this.x) / d) * 26 * dt; p.vz += ((p.z - this.z) / d) * 26 * dt; }
+  if (d < 2 && this.phase !== 'stun' && this.phase !== 'ram' && this.clear(p)) { p.hurt(24 * dt, this, 'crush'); p.vx += ((p.x - this.x) / d) * 26 * dt; p.vz += ((p.z - this.z) / d) * 26 * dt; }
   switch (this.phase) {
     case 'intro': this.face(p.x, p.z, dt, 2); if (this.pt <= 0) { this.phase = 'walk'; this.pt = 1; } break;
     case 'walk': {
@@ -120,7 +121,7 @@ Enemy.prototype.richard = function (dt) {
     case 'rev': if (this.pt > 0.22) this.face(p.x + p.vx * 0.2, p.z + p.vz * 0.2, dt, 3.2); if (Math.random() < dt * 25) FX.smoke(this.x + rnd(-0.8, 0.8), this.y + 0.1, this.z + rnd(-0.8, 0.8), this.sec, 0.5, 0.8, 'fx_dust'); if (this.pt <= 0) { this.phase = 'ram'; this.pt = 2; this.did = false; this.ran = 0; Snd.play('ram', this, 1.6); } break;
     case 'ram': {
       const fx = fwdX(this.yaw), fz = fwdZ(this.yaw), bump = G.world.slide(this, fx * 14.5 * dt, fz * 14.5 * dt), T = this.touch; this.touch = null; this.ran += 14.5 * dt; G.player.shake = Math.max(G.player.shake, clamp(0.5 - d * 0.02, 0, 0.4)); if (Math.random() < 0.6) R.decal('fx_splat', this.x, this.y, this.z, 0, 1, 0, 1.4, this.sec);
-      if (!this.did && d < this.r + 0.8 && Math.abs(p.y - this.y) < 1.6) { this.did = true; p.leaveCover(); p.hurt(this.T.dmg, this, 'melee'); Snd.play('slam', this, 1.5); p.vx += fx * 18; p.vz += fz * 18; p.vy = 5; p.ground = false; }
+      if (!this.did && d < this.r + 0.8 && Math.abs(p.y - this.y) < 1.6 && this.clear(p)) { this.did = true; p.leaveCover(); p.hurt(this.T.dmg, this, 'melee'); Snd.play('slam', this, 1.5); p.vx += fx * 18; p.vz += fz * 18; p.vy = 5; p.ground = false; }
       for (const e of G.enemies) if (e !== this && !e.dead && flat(e, this) < this.r + e.r + 0.3) e.hurt(200, { dx: fx, dz: fz, src: 'player', blast: true, knock: 14 });
       if (bump) {
         const light = T && T.alive && T.hp < Infinity && T.type !== 'column'; if (T && T.alive && T.hp < Infinity) T.hit(999, { x: T.x, y: this.y + 1, z: T.z, nx: -fx, ny: 0, nz: -fz, dx: fx, dz: fz }, 'blast'); if (light) break; if (this.ran < 2) { this.phase = 'walk'; this.pt = 0.6; break; } // no run-up, no headache
@@ -140,19 +141,19 @@ Enemy.prototype.richFrame = function () {
 // ---------------------------------------------------------------- puddles, shockwaves
 const spill = (q) => {
   const s = G.world.find(q.x, q.z, q.sec); if (!s) return; const y = G.world.fl(s, q.x, q.z), kind = q.type; FX.burst('fx_' + kind, 9, q.x, y + 0.3, q.z, 3, { size: 0.22, sec: s, up: 1.5 }); Snd.play('squish', q); G.pools.push({ x: q.x, z: q.z, y, r: 1.5, t: kind === 'suds' ? 4 : 5.5, kind, sec: s }); if (G.pools.length > 24) G.pools.shift();
-  const p = G.player, d = Math.hypot(p.x - q.x, p.z - q.z); if (d < 1.9 && Math.abs(p.y - q.y) < 2) p.hurt(q.dmg * (1 - d / 2.8), q, 'splash');
+  const p = G.player, d = Math.hypot(p.x - q.x, p.z - q.z); const k = d < 1.9 && Math.abs(p.y - q.y) < 2 ? G.world.shield(q.x, q.y + 0.3, q.z, p.x, p.y + 0.7, p.z, s) : 0; if (k > 0) p.hurt(q.dmg * (1 - d / 2.8) * k, q, 'splash');
 };
 function hazards(dt) {
   const p = G.player;
   for (let i = G.pools.length - 1; i >= 0; i--) {
     const q = G.pools[i]; q.t -= dt; if (q.t <= 0) { G.pools.splice(i, 1); continue; }
     if (Math.random() < dt * 5) FX.part({ tex: q.kind === 'suds' ? 'fx_suds' : 'fx_mustard', x: q.x + rnd(-1, 1), y: q.y + 0.05, z: q.z + rnd(-1, 1), vy: 0.5, life: 0.6, size: 0.12, sec: q.sec });
-    if (p.ground && Math.hypot(p.x - q.x, p.z - q.z) < q.r && Math.abs(p.y - q.y) < 0.3) { p.hurt(8 * dt, null, 'slime'); if (q.kind === 'suds') { p.soapT = 0.25; if (!G.flags.soap) { G.flags.soap = true; G.say('WHO KEEPS DROPPING THE SOAP?'); } } }
+    if (p.ground && Math.hypot(p.x - q.x, p.z - q.z) < q.r && Math.abs(p.y - q.y) < 0.3 && G.world.shield(q.x, q.y + 0.15, q.z, p.x, p.y + 0.15, p.z, q.sec) > 0) { p.hurt(8 * dt, null, 'slime'); if (q.kind === 'suds') { p.soapT = 0.25; if (!G.flags.soap) { G.flags.soap = true; G.say('WHO KEEPS DROPPING THE SOAP?'); } } }
   }
   for (let i = G.rings.length - 1; i >= 0; i--) {
     const q = G.rings[i]; q.r += q.v * dt; if (q.r > 17) { G.rings.splice(i, 1); continue; }
     const n = 34, at = (a, h) => [q.x + Math.cos(a) * q.r, q.y + h, q.z + Math.sin(a) * q.r]; for (let j = 0; j < n; j++) FX.tracers.push({ a: at((j / n) * TAU, 0.2), b: at(((j + 1) / n) * TAU, 0.2), c: [1, 0.75, 0.3], t: dt + 0.002 }); if (Math.random() < 0.7) { const a = rnd(TAU), v = at(a, 0.1); FX.smoke(v[0], v[1], v[2], null, 0.3, 0.5, 'fx_dust'); }
-    if (!q.hit && Math.abs(Math.hypot(p.x - q.x, p.z - q.z) - q.r) < 0.45 && p.y < q.y + 0.35 && !p.vault) { q.hit = true; p.hurt(q.dmg, q, 'blast'); p.vy = 4; p.ground = false; p.leaveCover(); }
+    if (!q.hit && Math.abs(Math.hypot(p.x - q.x, p.z - q.z) - q.r) < 0.45 && p.y < q.y + 0.35 && !p.vault) { q.hit = true; const k = G.world.shield(q.x, q.y + 0.5, q.z, p.x, p.y + 0.5, p.z); if (k > 0) { p.hurt(q.dmg * k, q, 'blast'); p.vy = 4; p.ground = false; p.leaveCover(); } }
   }
   // grills, steam and the like switch themselves on and off
   for (const s of G.world.sectors) if (s.hot) { const k = (G.time + s.hot) % 9, on = k > 6, warn = k > 4.6 && !on; s.hurt = on ? 20 : 0; s.warn = warn; s.lightBase = on ? [1.7, 0.75, 0.3] : warn && (G.time * 7) & 1 ? [1.2, 0.5, 0.25] : [0.6, 0.42, 0.36]; if (on) { const l = s.loops[0]; if (Math.random() < dt * 16) FX.part({ frames: ['fx_fire0', 'fx_fire1'], x: rnd(l[0][0], l[2][0]), y: s.f + 0.1, z: rnd(l[0][1], l[2][1]), vy: 1, life: 0.5, size: 0.4, sec: s }); for (const e of G.enemies) if (!e.dead && !e.T.boss && e.sec === s) e.ignite(); } }

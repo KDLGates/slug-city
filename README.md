@@ -10,6 +10,23 @@ Open `index.html`, or serve the folder:
 
 Three.js loads from cdnjs, falling back to `vendor/three.min.js`.
 
+## Publish
+
+The release is a full-screen Windows game built from these same files; the browser version above stays for development.
+
+    npm install        (once: fetches the desktop runtime)
+    npm start          (try the full-screen app without packaging)
+    npm run package    (writes dist/slug-city-windows.zip)
+
+Upload the zip to itch.io as a Windows download. A published copy does not update itself: run `npm run package` again and upload the new zip. F11 or Alt+Enter leaves full screen.
+
+To sign the game, you need a code-signing certificate issued to you and installed in Windows. Set its thumbprint before building:
+
+    $env:SIGN_THUMBPRINT = '<40 hex digits>'
+    npm run package
+
+A self-signed certificate does not stop the Windows warning, and a new real one may still show it until the download has a reputation. Cloud signing services need their own signing command, which the script does not call yet.
+
 ## Episode
 
 1. **Last Call**: the bar on 9th, and the Don
@@ -23,7 +40,7 @@ Weapons and ammo carry over. Any level can be started from the menu with a suita
 
 | | |
 |---|---|
-| Move, sprint | WASD, Shift |
+| Move, sprint (also gets you out of cover or a crouch; shooting stops it) | WASD, Shift |
 | Take or leave cover | Q |
 | Fire, blind fire from cover | Left mouse |
 | Aim, peek from cover | Right mouse |

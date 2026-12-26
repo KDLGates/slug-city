@@ -137,7 +137,7 @@ class Arsenal {
     this.fire(p);
   }
   fire(p) {
-    const d = this.d; this.cool = 60 / d.rpm / Rush.rate(); if (Rush.on <= 0) this.mag[this.cur]--; G.stats.shots++;
+    const d = this.d; this.runK = 0; this.cool = 60 / d.rpm / Rush.rate(); if (Rush.on <= 0) this.mag[this.cur]--; G.stats.shots++;
     const eye = p.muzzleOrigin(), spread = this.spreadNow(p), boosted = this.boost > 0; if (boosted) this.boost--;
     const m = R.vm[this.cur].muzzle, f = p.dir(0, 0), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw), side = lerp(0.17, 0, p.ads), dn = lerp(0.13, 0.05, p.ads);
     const mz = [eye.x + f[0] * 0.75 + rx * side, eye.y + f[1] * 0.75 - dn, eye.z + f[2] * 0.75 + rz * side];
@@ -174,7 +174,7 @@ class Projectile {
   flame(dt) {
     if (this.fuse <= 0) return false; const f = Math.exp(-1.6 * dt); this.vx *= f; this.vy = this.vy * f + 1.2 * dt; this.vz *= f; const rad = 0.3 + this.t * 0.8;
     if (this.src === 'player') { for (const e of G.enemies) if (!e.dead && !this.hits.has(e) && Math.hypot(e.x - this.x, e.z - this.z) < e.r + rad && this.y > e.y - 0.3 && this.y < e.y + e.h + 0.4) { this.hits.add(e); const v = Math.hypot(this.vx, this.vz) || 1; e.ignite(); e.hurt(this.dmg, { src: 'player', dx: this.vx / v, dz: this.vz / v, knock: 0.4, zone: 'body', weapon: 'burner', dist: 4, fire: true }); G.hitThisShot = true; HUD.mark = 0.06; HUD.markHead = false; } }
-    else { const p = G.player; for (const e of G.enemies) if (!e.dead && e !== this.by && e.type !== 'griller' && !e.T.boss && !this.hits.has(e) && this.t > 0.12 && Math.hypot(e.x - this.x, e.z - this.z) < e.r + rad * 0.7 && this.y > e.y && this.y < e.y + e.h) { this.hits.add(e); e.ignite(); e.hurt(this.dmg * 0.6, { src: 'friend', fire: true, zone: 'body' }); } if (!this.hits.has(p) && Math.hypot(p.camX - this.x, p.camZ - this.z) < 0.25 + rad && this.y > p.y - 0.2 && this.y < p.camY + 0.5) { this.hits.add(p); p.hurt(this.dmg, { x: this.x - this.vx, z: this.z - this.vz }, 'fire'); } }
+    else { const p = G.player; for (const e of G.enemies) if (!e.dead && e !== this.by && e.type !== 'griller' && !e.T.boss && !this.hits.has(e) && this.t > 0.12 && Math.hypot(e.x - this.x, e.z - this.z) < e.r + rad * 0.7 && this.y > e.y && this.y < e.y + e.h) { this.hits.add(e); e.ignite(); e.hurt(this.dmg * 0.6, { src: 'friend', fire: true, zone: 'body' }); } if (!this.hits.has(p) && Math.hypot(p.camX - this.x, p.camZ - this.z) < 0.25 + rad && this.y > p.y - 0.2 && this.y < p.camY + 0.5) { const k = G.world.shield(this.x, this.y, this.z, p.camX, clamp(this.y, p.y + 0.2, p.camY), p.camZ, this.sec); if (k > 0) { this.hits.add(p); p.hurt(this.dmg * k, { x: this.x - this.vx, z: this.z - this.vz }, 'fire'); } } }
     const sp = Math.hypot(this.vx, this.vy, this.vz) || 0.01, st = sp * dt, h = G.world.ray(this.x, this.y, this.z, this.vx / sp, this.vy / sp, this.vz / sp, st + 0.1, { sector: this.sec });
     if (h.kind !== 'none' && h.t < st + 0.1) { if (h.prop) h.prop.hit(this.src === 'player' ? 5 : 2, h, 'bullet'); return false; }
     return this.fly(dt);

@@ -185,6 +185,8 @@ function bindOpts() {
   for (const b of document.querySelectorAll('[data-diff]')) b.addEventListener('click', () => { G.opts.difficulty = +b.dataset.diff; saveOpts(); newGame(G.pickLevel || 0); play(); });
   for (const b of document.querySelectorAll('[data-level]')) b.addEventListener('click', () => { G.pickLevel = +b.dataset.level; for (const q of document.querySelectorAll('[data-level]')) q.setAttribute('aria-pressed', q === b); });
   $('resume').addEventListener('click', play); $('restart').addEventListener('click', () => { newGame(G.levelI, G.kit); play(); }); $('next').addEventListener('click', () => { newGame(G.levelI + 1, packUp()); play(); });
+  // only the desktop release can close itself
+  if (/Electron/.test(navigator.userAgent)) for (const b of document.querySelectorAll('.quitapp')) { b.hidden = false; b.addEventListener('click', () => window.close()); }
   for (const id of ['again', 'quit']) $(id).addEventListener('click', () => { newGame(0); G.mode = 'menu'; show('menu'); });
 }
 

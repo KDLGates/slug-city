@@ -11,13 +11,14 @@
 // protects you is the geometry between you and them, and it can break.
 // ================================================================
 const EYE = 1.6, EYE_C = 0.84, COVER_LOW = 0.62; // sit back a little from low cover so you can see past it
+const SPRINT_AFTER_FIRE = 0.25; // how long after the trigger before the legs take over again
 
 class Player {
   constructor(x, z, yaw) {
     Object.assign(this, { x, z, yaw, pitch: 0, r: 0.32, h: 1.72, vx: 0, vy: 0, vz: 0, hp: 100, armor: 0, ground: true, crouch: false, eye: EYE, sec: G.world.find(x, z) });
     this.y = G.world.fl(this.sec, x, z);
     this.arms = new Arsenal();
-    Object.assign(this, { ads: 0, lean: 0, rise: 0, recP: 0, recY: 0, shake: 0, bob: 0, bobA: 0, roll: 0, suppress: 0, cover: null, near: null, edge: 0, blind: false, braced: false, slideT: 0, vault: null, dead: false, score: 0, awayT: 0, hurtT: 0, sinceHurt: 9, gotFlash: 0, dirs: [], coverT: 0, coverBuf: 0, soapT: 0, stepD: 0, landK: 0, healT: 0, iframe: 0, lungeT: 0, lx: 0, lz: 0, beatT: 0, target: null });
+    Object.assign(this, { ads: 0, lean: 0, rise: 0, recP: 0, recY: 0, shake: 0, bob: 0, bobA: 0, roll: 0, suppress: 0, cover: null, near: null, edge: 0, blind: false, braced: false, slideT: 0, vault: null, dead: false, score: 0, awayT: 0, hurtT: 0, sinceHurt: 9, gotFlash: 0, dirs: [], coverT: 0, coverBuf: 0, pushed: false, breakOut: false, shotT: 0, soapT: 0, stepD: 0, landK: 0, healT: 0, iframe: 0, lungeT: 0, lx: 0, lz: 0, beatT: 0, target: null });
     this.camX = x; this.camY = this.y + EYE; this.camZ = z; this.viewSec = this.sec;
   }
   dir(ax, ay) { // view direction with small angular offsets
@@ -76,7 +77,7 @@ class Player {
   }
   takeCover() {
     if (!this.near || this.vault) return false;
-    const c = this.near; this.cover = { nx: c.nx, nz: c.nz, low: c.low, prop: c.prop, wall: c.wall, lostT: 0, lowT: 0, snap: this.coverSpot(c) }; this.coverT = 0; this.awayT = 0; this.coverBuf = 0;
+    const c = this.near; this.cover = { nx: c.nx, nz: c.nz, low: c.low, prop: c.prop, wall: c.wall, lostT: 0, lowT: 0, snap: this.coverSpot(c) }; this.coverT = 0; this.awayT = 0; this.coverBuf = 0; this.breakOut = false;
     if (this.slideT > 0) { this.slideT = 0; this.crouch = false; }
     Snd.play('cover'); if (!G.flags.cover) { G.flags.cover = true; G.hint('RMB: PEEK AND AIM   LMB: BLIND FIRE   SPACE: VAULT'); }
     return true;
@@ -243,7 +244,15 @@ class Player {
 
     // ---- crouch / slide / jump
     const roomToStand = W.fits(this.x, this.z, this.y, this.r * 0.9, 1.68) && (!this.sec || this.sec.sky || this.sec.c - this.y > 1.7);
-    const sprint = inp.sprint && mz > 0 && !inp.aim && !this.cover && !this.crouch;
+    // shooting stops a sprint; a fresh push for one gets you out of cover and up from a crouch (docs/SPEC-MOVEMENT.md)
+    this.shotT = inp.fire || inp.firePressed ? SPRINT_AFTER_FIRE : Math.max(0, this.shotT - dt);
+    const push = !!(inp.sprint && (inp.fwd || inp.back || inp.left || inp.right));
+    if (!push || inp.crouch) this.breakOut = false; else if (!this.pushed) this.breakOut = true;
+    this.pushed = push;
+    if (this.breakOut && !this.shotT && !inp.aim && this.slideT <= 0) {
+      this.leaveCover(); if (roomToStand) { this.crouch = false; this.breakOut = false; }
+    }
+    const sprint = inp.sprint && mz > 0 && !inp.aim && !this.shotT && !this.cover && !this.crouch;
     if (inp.crouch) {
       if (this.cover && this.cover.low) this.leaveCover();
       else if (inp.sprint && Math.hypot(this.vx, this.vz) > 5.5 && this.ground && !this.crouch) { this.slideT = 0.62; const v = Math.hypot(this.vx, this.vz); this.vx *= 11 / v; this.vz *= 11 / v; this.crouch = true; Snd.play('slide'); } else this.crouch = !this.crouch;
@@ -282,7 +291,7 @@ class Player {
           const gap = this.near.t - (cv.low ? COVER_LOW : this.r + 0.05); if (Math.abs(gap) > 0.01) { const m = clamp(gap * (1 - Math.exp(-10 * dt)), -3 * dt, 3 * dt); W.slide(this, -cv.nx * m, -cv.nz * m); }
         }
         // don't slide off the end of cover by accident
-        if (t && !inp.sprint && this.cover) { const ahead = W.ray(this.x + wx * 0.22, this.y + 0.62, this.z + wz * 0.22, -cv.nx, 0, -cv.nz, this.r + 0.6, { sector: this.sec, see: true }); if (ahead.t >= this.r + 0.55) { wx = wz = 0; } }
+        if (t && (!inp.sprint || this.shotT) && this.cover) { const ahead = W.ray(this.x + wx * 0.22, this.y + 0.62, this.z + wz * 0.22, -cv.nx, 0, -cv.nz, this.r + 0.6, { sector: this.sec, see: true }); if (ahead.t >= this.r + 0.55) { wx = wz = 0; } }
       }
       const acc = this.ground ? (this.sec.ice || this.soapT > 0 ? 2.4 : 13) : 2.6; const tx = wl ? wx * sp : 0, tz = wl ? wz * sp : 0;
       if (this.ground || wl) { this.vx = damp(this.vx, tx, acc, dt); this.vz = damp(this.vz, tz, acc, dt); }

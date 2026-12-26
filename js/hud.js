@@ -58,10 +58,11 @@ const HUD = {
     const y0 = H - barH - 22 * k;
     if (p.cover) {
       const safe = !p.exposed; c.fillStyle = safe ? '#58e08a' : '#ffb040'; const w = 74 * k, x = cx - w / 2; for (const s of [0, 1]) { c.fillRect(x + s * (w - 2 * k), y0 - 3 * k, 2 * k, 15 * k); c.fillRect(x + s * (w - 7 * k), y0 - 3 * k, 7 * k, k); c.fillRect(x + s * (w - 7 * k), y0 + 11 * k, 7 * k, k); }
-      this.ctext(safe ? (p.blind && p.arms.flashT > 0 ? 'BLIND FIRE' : 'IN COVER') : 'EXPOSED', cx, y0 + k, safe ? '#58e08a' : '#ffb040', k);
+      const soft = G.coverKind(p.cover) === 'SOFT';
+      this.ctext(safe ? (p.blind && p.arms.flashT > 0 ? 'BLIND FIRE' : soft ? 'SOFT COVER' : 'IN COVER') : 'EXPOSED', cx, y0 + k, safe ? (soft ? '#d8e060' : '#58e08a') : '#ffb040', k);
       if (p.cover.prop && p.cover.prop.hp < Infinity) { const f = clamp(p.cover.prop.hp / p.cover.prop.hp0, 0, 1); c.fillStyle = '#14121a'; c.fillRect(x + 8 * k, y0 + 14 * k, w - 16 * k, 2 * k); c.fillStyle = f > 0.5 ? '#c8b070' : '#ff5030'; c.fillRect(x + 8 * k, y0 + 14 * k, (w - 16 * k) * f, 2 * k); }
       if (p.peekKind && safe) { const g = p.peekKind; c.fillStyle = '#f4f0e0'; const tri = (x, y, dx, dy) => { for (let i = 0; i < 4; i++) { const w = i; if (dy) c.fillRect(x - w * k, y + i * k, (2 * w + 1) * k, k); else c.fillRect(x - i * dx * k, y - w * k, k, (2 * w + 1) * k); } }; if (g === 'over') tri(cx, y0 - 12 * k, 0, 1); else if (g === 'side') tri(cx + Math.sign(p.edge) * 48 * k, y0 + 4 * k, Math.sign(p.edge), 0); }
-    } else if (p.near && p.near.t < 1.25 && !p.vault && !p.dead) this.ctext('[Q] COVER', cx, y0 + k, '#a8a4b4', k);
+    } else if (p.near && p.near.t < 1.25 && !p.vault && !p.dead) this.ctext(G.coverKind(p.near) === 'SOFT' ? '[Q] SOFT COVER' : '[Q] COVER', cx, y0 + k, '#a8a4b4', k);
 
     // ---- prompts and messages
     const u = p.dead ? null : p.useTarget; if (u && u.label) this.ctext('[E] ' + u.label, cx, cy + 34 * k, '#ffe07a', k);
@@ -95,3 +96,6 @@ const HUD = {
     c.strokeStyle = '#80ffa0'; const a = p.yaw, fx = fwdX(a), fz = fwdZ(a); c.beginPath(); c.moveTo(W / 2 - fx * 4 * k - fz * 3 * k, H / 2 - fz * 4 * k + fx * 3 * k); c.lineTo(W / 2 + fx * 6 * k, H / 2 + fz * 6 * k); c.lineTo(W / 2 - fx * 4 * k + fz * 3 * k, H / 2 - fz * 4 * k - fx * 3 * k); c.stroke(); c.restore();
   },
 };
+
+// soft cover only weakens what hits you (docs/SPEC-COVER.md, rule 5)
+G.coverKind = (c) => (c && c.prop && c.prop.pen ? 'SOFT' : 'HARD');
