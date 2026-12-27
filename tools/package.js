@@ -1,11 +1,13 @@
-// npm run package  ->  dist/slug-city-windows.zip, the full-screen game to upload (itch.io or elsewhere).
-// It is built from the same files as the browser version: whatever index.html loads goes in. Run it again to update a release.
+// npm run package  ->  the two files to upload (itch.io or elsewhere):
+//   dist/slug-city-windows.zip  the full-screen Windows game
+//   dist/slug-city-web.zip      the play-in-browser version (index.html at the top of the zip, as itch.io wants)
+// Both are built from the same files as the development version: whatever index.html loads goes in. Run it again to update a release.
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), { execFileSync } = require('child_process');
 const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f));
 const runtime = path.join(root, 'node_modules', 'electron', 'dist');
 if (!fs.existsSync(path.join(runtime, 'electron.exe'))) throw new Error('the desktop runtime is missing: run "npm install" once');
 
-// the release must run offline, so it uses the bundled three.js, not the CDN copy
+// releases use the bundled three.js, not the CDN copy, so the desktop game runs offline
 let page = read('index.html').toString();
 const cdn = /<script src="https:\/\/cdnjs[^"]*three[^"]*"><\/script>\r?\n<script>window\.THREE \|\|[^\r\n]*<\/script>/;
 if (!cdn.test(page)) throw new Error('index.html no longer loads three.js the way this script expects');
@@ -17,9 +19,10 @@ for (const n of scripts) {
   let dir = root; for (const part of n.split('/')) { if (!fs.readdirSync(dir).includes(part)) throw new Error('missing, or wrong case: ' + n); dir = path.join(dir, part); }
 }
 const pkg = JSON.parse(read('package.json'));
+const game = [['index.html', Buffer.from(page)], ...scripts.map((n) => [n, read(n)])];
 const app = [
   ['package.json', Buffer.from(JSON.stringify({ name: pkg.name, productName: pkg.productName, version: pkg.version, main: 'main.js' }))],
-  ['main.js', read('desktop/main.js')], ['index.html', Buffer.from(page)], ...scripts.map((n) => [n, read(n)]),
+  ['main.js', read('desktop/main.js')], ...game,
 ].map(([n, data]) => ['resources/app/' + n, () => data]);
 
 // the runtime, renamed, without its demo app
@@ -45,8 +48,9 @@ function signed(get) {
 // a small zip writer: forward slashes, fixed date, so the same sources give the same bytes
 const DATE = ((2026 - 1980) << 9) | (1 << 5) | 1;
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
-const out = path.join(root, 'dist', 'slug-city-windows.zip'), fd = fs.openSync(out, 'w'), central = []; let at = 0;
-for (const [n, get] of [...shell, ...app]) {
+function zip(file, entries) {
+const out = path.join(root, 'dist', file), fd = fs.openSync(out, 'w'), central = []; let at = 0;
+for (const [n, get] of entries) {
   const data = get(), packed = zlib.deflateRawSync(data, { level: 9 }), name = Buffer.from(n);
   const common = Buffer.alloc(26); // version, flags, method, time, date, crc, sizes, name and extra lengths
   common.writeUInt16LE(20, 0); common.writeUInt16LE(8, 4); common.writeUInt16LE(DATE, 8); common.writeUInt32LE(zlib.crc32(data), 10); common.writeUInt32LE(packed.length, 14); common.writeUInt32LE(data.length, 18); common.writeUInt16LE(name.length, 22);
@@ -58,5 +62,8 @@ for (const [n, get] of [...shell, ...app]) {
 const dirBytes = Buffer.concat(central), end = Buffer.alloc(22);
 end.write('PK\x05\x06'); end.writeUInt16LE(central.length, 8); end.writeUInt16LE(central.length, 10); end.writeUInt32LE(dirBytes.length, 12); end.writeUInt32LE(at, 16);
 fs.writeSync(fd, dirBytes); fs.writeSync(fd, end); fs.closeSync(fd);
+console.log(`${out}: ${central.length} files, ${(fs.statSync(out).size / 1048576).toFixed(1)} MB`);
+}
+zip('slug-city-web.zip', game.map(([n, data]) => [n, () => data]));
+zip('slug-city-windows.zip', [...shell, ...app]);
 if (!process.env.SIGN_THUMBPRINT) console.log('unsigned: Windows will warn players (see README, Publish)');
-console.log(`${out}: ${central.length} files, ${(fs.statSync(out).size / 1048576).toFixed(0)} MB`);

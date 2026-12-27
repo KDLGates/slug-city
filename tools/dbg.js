@@ -113,3 +113,13 @@ T.dodge=(inp)=>{ const p=G.player; let ax=0,az=0; for(const q of G.pools||[]){ c
  for(const [ux,uz] of [[1,0],[-1,0],[0,1],[0,-1]]){ const s=G.world.find(p.x+ux*0.9,p.z+uz*0.9); if(s&&(s.drown||s.hurt||s.push)&&s!==p.sec){ax-=ux;az-=uz;} } if(p.sec.drown){ const d=G.world.byId.dock; ax=99-p.x;az=8-p.z; inp.jump=true; }
  for(const q of G.rings||[]) if(!q.hit){ const g=Math.hypot(p.x-q.x,p.z-q.z)-q.r; if(g>0&&g<2.2)inp.jump=true; }
  if(Math.hypot(ax,az)<0.2)return; const f=ax*fwdX(p.yaw)+az*fwdZ(p.yaw), r=-ax*fwdZ(p.yaw)+az*fwdX(p.yaw); inp.fwd=f>0.15;inp.back=f<-0.15;inp.right=r>0.15;inp.left=r<-0.15; };
+// docs/SPEC-FULLSCREEN.md, with the browser's part stood in for (a real grant needs a click)
+T.fullscreen=()=>{ const d=document, r=d.documentElement, btn=d.querySelector('.fsbtn'), box=d.getElementById('fullscreen'), asked=[], saved=localStorage.getItem('slugcity.opts'); let el=null; const bad=[], ok=(c,m)=>{ if(!c)bad.push(m); };
+ const flip=(v)=>{ el=v; d.dispatchEvent(new Event('fullscreenchange')); }; Object.defineProperty(d,'fullscreenElement',{configurable:true,get:()=>el}); r.requestFullscreen=()=>{ asked.push('on'); flip(r); return Promise.resolve(); }; d.exitFullscreen=()=>{ asked.push('off'); flip(null); return Promise.resolve(); };
+ try{ ok(!btn.hidden&&!d.querySelector('.fsopt').hidden,'controls hidden'); btn.click(); ok(box.checked&&btn.textContent==='Exit full screen','button did not turn on'); btn.click(); ok(!box.checked&&btn.textContent==='Full screen','button did not turn off');
+  box.click(); ok(el===r&&btn.textContent==='Exit full screen','setting did not turn on'); flip(null); ok(!box.checked&&btn.textContent==='Full screen','Esc not reflected'); ok(asked.join()==='on,off,on','asked: '+asked); ok(localStorage.getItem('slugcity.opts')===saved,'saved');
+ } finally { delete d.fullscreenElement; delete r.requestFullscreen; delete d.exitFullscreen; flip(null); } return bad.length?'FAIL '+bad.join('; '):'full screen ok'; };
+// docs/SPEC-SOUND.md: where the rain settles, out and in, on each level
+T.rain=()=>{ const keep=[Snd.rain,G.level,G.mode,G.player.sec], out=[]; Snd.rain={gain:{value:0}}; G.mode='play';
+ try{ for(const L of LEVELS){ G.level=L; const v=[true,false].map((sky)=>{ G.player.sec={sky}; for(let i=0;i<200;i++)Snd.setRain(); return +Snd.rain.gain.value.toFixed(4); }); out.push([L.id,...v]); } } finally { [Snd.rain,G.level,G.mode,G.player.sec]=keep; }
+ const [one,...rest]=out, part=one[1]/rest[0][1]; const ok=part>=0.15&&part<=0.25&&out.every((r)=>r[1]>r[2]); return (ok?'rain ok ':'FAIL rain ')+JSON.stringify(out); };

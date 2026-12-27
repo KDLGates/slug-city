@@ -12,13 +12,13 @@ Three.js loads from cdnjs, falling back to `vendor/three.min.js`.
 
 ## Publish
 
-The release is a full-screen Windows game built from these same files; the browser version above stays for development.
+There are two releases, both built from these same files: a full-screen Windows game and a play-in-browser zip.
 
     npm install        (once: fetches the desktop runtime)
     npm start          (try the full-screen app without packaging)
-    npm run package    (writes dist/slug-city-windows.zip)
+    npm run package    (writes dist/slug-city-windows.zip and dist/slug-city-web.zip)
 
-Upload the zip to itch.io as a Windows download. A published copy does not update itself: run `npm run package` again and upload the new zip. F11 or Alt+Enter leaves full screen.
+On itch.io, upload `slug-city-web.zip` with "This file will be played in the browser" ticked (the project kind is HTML), and `slug-city-windows.zip` as a Windows download. A published copy does not update itself: run `npm run package` again and upload the new zips. F11 or Alt+Enter leaves full screen in the Windows game; the browser version has a Full screen button on the main menu and a setting in the pause menu.
 
 To sign the game, you need a code-signing certificate issued to you and installed in Windows. Set its thumbprint before building:
 

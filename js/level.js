@@ -347,7 +347,7 @@ function buildM1() {
 }
 
 LEVELS.push({
-  id: 'E1M1', name: 'LAST CALL', par: '9:00', sectors: M1_SECTORS, obj: M1_OBJ, bite: 0.74, tough: 0.9, loud: [4, -17, 35, -1], start: [-13.2, 7, EAST], first: 'start', keyObj: { blue: 'dock' }, music: 0, looks: ['goon', 'goonb'], build: buildM1,
+  id: 'E1M1', name: 'LAST CALL', par: '9:00', rain: 0.2, sectors: M1_SECTORS, obj: M1_OBJ, bite: 0.74, tough: 0.9, loud: [4, -17, 35, -1], start: [-13.2, 7, EAST], first: 'start', keyObj: { blue: 'dock' }, music: 0, looks: ['goon', 'goonb'], build: buildM1,
   marks: [['walkN', 'gr_outline', 27.6, 2, 1.7], ['road', 'gr_tyre', 24, 9, 4], ['road', 'gr_tyre', 9, 10.4, 4], ['yard', 'gr_tyre', 48.6, -8.2, 4], ['stage', 'gr_outline', 33, -9.6, 1.5]],
   won: 'The Don is a stain, but his ledger survived. Every dirty dollar on 9th goes through one place: THE WET SPOT. Laundromat in front, bathhouse in back, happy endings by appointment.',
 });
