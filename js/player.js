@@ -168,6 +168,25 @@ class Player {
     this.arms.addAmmo(d.ammo, { cal: 10, shells: 3, drum: 16, rockets: 1 }[d.ammo]); G.flash('FINISHED +HP +AMMO', 'good'); G.stats.execs = (G.stats.execs || 0) + 1;
     if (Math.random() < 0.4) G.say(pick(FINISH));
   }
+  // the fence or grate the boot would land on right now (same rays as kickHit)
+  kickable() {
+    for (const hy of [0.35, 0.85, 1.35]) {
+      const h = G.world.ray(this.x, this.y + hy, this.z, fwdX(this.yaw), 0, fwdZ(this.yaw), 1.8, { sector: this.sec });
+      if (h.kind === 'prop') return h.prop.kickable ? h.prop : null;
+    }
+    return null;
+  }
+  // a slide goes straight through anything a kick would open
+  smash(dt) {
+    const v = Math.hypot(this.vx, this.vz); if (v < 3) return;
+    const dx = this.vx / v, dz = this.vz / v, x = this.x + dx * (v * dt + 0.2), z = this.z + dz * (v * dt + 0.2), r = this.r;
+    for (const q of G.world.props) {
+      if (!q.alive || !q.kickable || this.y + 1 < q.y0 || this.y > q.y1 || x < q.x0 - r || x > q.x1 + r || z < q.z0 - r || z > q.z1 + r) continue;
+      const side = Math.sign((this.x - q.x) * q.fx + (this.z - q.z) * q.fz); if (-(dx * q.fx + dz * q.fz) * side < 0.25) continue;
+      q.hit(99, { x: q.x, y: q.y + q.h / 2, z: q.z, nx: -dx, ny: 0, nz: -dz, dx, dz }, 'kick'); Snd.play('kickhit'); this.shake += 0.2; G.noise(this.x, this.z, 9);
+      if (this.near && this.near.prop === q) this.near = null;
+    }
+  }
   kickHit() {
     const W = G.world, f = [fwdX(this.yaw), fwdZ(this.yaw)]; let hit = false;
     const T = this.target; this.target = null; if (T && !T.dead && Math.hypot(T.x - this.x, T.z - this.z) < 2.6) { this.execute(T); return; }
@@ -274,7 +293,7 @@ class Player {
 
     // ---- velocity
     if (this.slideT > 0) {
-      this.slideT -= dt; const f = Math.exp(-1.7 * dt); this.vx *= f; this.vz *= f; if (Math.random() < dt * 22) FX.part({ tex: 'fx_dust', x: this.x, y: this.y, z: this.z, vy: 0.4, life: 0.5, size: 0.2, grow: 0.8, sec: this.sec });
+      this.smash(dt); this.slideT -= dt; const f = Math.exp(-1.7 * dt); this.vx *= f; this.vz *= f; if (Math.random() < dt * 22) FX.part({ tex: 'fx_dust', x: this.x, y: this.y, z: this.z, vy: 0.4, life: 0.5, size: 0.2, grow: 0.8, sec: this.sec });
       if (this.near && this.near.t < 0.85 && !this.cover && -(this.vx * this.near.nx + this.vz * this.near.nz) > 1) this.takeCover(); // slide straight into cover
       if (this.slideT <= 0 && !inp.crouchHeld && !this.cover) this.crouch = !roomToStand;
     } else {

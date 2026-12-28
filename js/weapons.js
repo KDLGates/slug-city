@@ -49,6 +49,8 @@ function fireBullet(ox, oy, oz, dx, dy, dz, o) {
       const tx = p.x - ox, tz = p.z - oz, along = tx * dx + tz * dz;
       if (along > 0 && along < h.t && Math.abs(tx * dz - tz * dx) < 0.9) { p.suppress = Math.min(1, p.suppress + 0.12); Snd.play('whiz', { x: p.x + dz, z: p.z - dx }); }
     }
+    // chain link: the round carries on at full strength
+    if (h.kind === 'prop' && h.prop.thru) { h.dx = dx; h.dz = dz; h.prop.hit(dmg, h, 'bullet'); FX.burst('fx_spark', 2, h.x, h.y, h.z, 3, { life: 0.2 }); skip.add(h.prop); i--; continue; }
     end = [h.x, h.y, h.z];
     FX.impact(h, o.big || 1); if (o.src === 'player' && h.kind === 'floor' && h.t < 7) Gore.corpses(h.x, h.y, h.z, 0.65);
     if (h.kind === 'prop') {
@@ -176,7 +178,7 @@ class Projectile {
     if (this.src === 'player') { for (const e of G.enemies) if (!e.dead && !this.hits.has(e) && Math.hypot(e.x - this.x, e.z - this.z) < e.r + rad && this.y > e.y - 0.3 && this.y < e.y + e.h + 0.4) { this.hits.add(e); const v = Math.hypot(this.vx, this.vz) || 1; e.ignite(); e.hurt(this.dmg, { src: 'player', dx: this.vx / v, dz: this.vz / v, knock: 0.4, zone: 'body', weapon: 'burner', dist: 4, fire: true }); G.hitThisShot = true; HUD.mark = 0.06; HUD.markHead = false; } }
     else { const p = G.player; for (const e of G.enemies) if (!e.dead && e !== this.by && e.type !== 'griller' && !e.T.boss && !this.hits.has(e) && this.t > 0.12 && Math.hypot(e.x - this.x, e.z - this.z) < e.r + rad * 0.7 && this.y > e.y && this.y < e.y + e.h) { this.hits.add(e); e.ignite(); e.hurt(this.dmg * 0.6, { src: 'friend', fire: true, zone: 'body' }); } if (!this.hits.has(p) && Math.hypot(p.camX - this.x, p.camZ - this.z) < 0.25 + rad && this.y > p.y - 0.2 && this.y < p.camY + 0.5) { const k = G.world.shield(this.x, this.y, this.z, p.camX, clamp(this.y, p.y + 0.2, p.camY), p.camZ, this.sec); if (k > 0) { this.hits.add(p); p.hurt(this.dmg * k, { x: this.x - this.vx, z: this.z - this.vz }, 'fire'); } } }
     const sp = Math.hypot(this.vx, this.vy, this.vz) || 0.01, st = sp * dt, h = G.world.ray(this.x, this.y, this.z, this.vx / sp, this.vy / sp, this.vz / sp, st + 0.1, { sector: this.sec });
-    if (h.kind !== 'none' && h.t < st + 0.1) { if (h.prop) h.prop.hit(this.src === 'player' ? 5 : 2, h, 'bullet'); return false; }
+    if (h.kind !== 'none' && h.t < st + 0.1 && !(h.prop && h.prop.thru)) { if (h.prop) h.prop.hit(this.src === 'player' ? 5 : 2, h, 'bullet'); return false; }
     return this.fly(dt);
   }
   update(dt) {
@@ -194,6 +196,7 @@ class Projectile {
     const h = G.world.ray(this.x, this.y, this.z, dx, dy, dz, step + 0.08, { sector: this.sec, noProps: false });
     if (h.kind !== 'none' && h.t < step + 0.08) {
       if (h.kind === 'sky') return this.type === 'nade' || ARCS[this.type] ? this.fly(dt) : false;
+      if (h.prop && h.prop.thru && this.type !== 'nade') return this.fly(dt);
       if (h.prop && h.prop.type === 'glass') { h.prop.hit(99, h, 'bullet'); return this.fly(dt); }
       if (this.type === 'nade') {
         const dn = this.vx * h.nx + this.vy * h.ny + this.vz * h.nz, e = 1.42; this.vx = (this.vx - e * dn * h.nx) * 0.72; this.vy = (this.vy - e * dn * h.ny) * 0.72; this.vz = (this.vz - e * dn * h.nz) * 0.72;

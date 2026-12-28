@@ -68,7 +68,7 @@ function tick(dt, inp) {
   Music.heat = damp(Music.heat, hot ? 1 : 0, hot ? 3 : 0.4, dt);
   for (let i = G.projectiles.length - 1; i >= 0; i--) if (!G.projectiles[i].update(dt)) G.projectiles.splice(i, 1);
   updatePickups(dt); FX.update(dt);
-  p.useTarget = p.dead ? null : p.usable();
+  p.useTarget = p.dead ? null : p.usable(); p.kickTarget = p.dead ? null : p.kickable();
 }
 
 // ---------------------------------------------------------------- drawing

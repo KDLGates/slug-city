@@ -8,7 +8,7 @@ const HUD = {
   resize(w, h) { this.cv.width = w; this.cv.height = h; this.k = h >= 520 ? 2 : 1; this.c.imageSmoothingEnabled = false; },
   sheet(col) {
     if (this.glyphs[col]) return this.glyphs[col];
-    const s = document.createElement('canvas'); s.width = 6 * 60; s.height = 8; const c = s.getContext('2d'); c.fillStyle = col;
+    const s = document.createElement('canvas'); s.width = 6 * FONT.length; s.height = 8; const c = s.getContext('2d'); c.fillStyle = col;
     FONT.forEach((g, i) => { for (let x = 0; x < 5; x++) for (let y = 0; y < 8; y++) if (g[x] & (1 << y)) c.fillRect(i * 6 + x, y, 1, 1); });
     return (this.glyphs[col] = s);
   },
@@ -66,6 +66,7 @@ const HUD = {
 
     // ---- prompts and messages
     const u = p.dead ? null : p.useTarget; if (u && u.label) this.ctext('[E] ' + u.label, cx, cy + 34 * k, '#ffe07a', k);
+    else if (p.kickTarget && !p.dead) this.ctext('[F] KICK IT OPEN', cx, cy + 34 * k, '#ffe07a', k);
     this.msgs = this.msgs.filter((m) => (m.t -= dt) > 0); this.msgs.forEach((m, i) => { c.globalAlpha = Math.min(1, m.t * 2); this.text(m.s, 6 * k, (6 + i * 10) * k, { item: '#ffe07a', good: '#80ffa0', bad: '#ff7050' }[m.kind] || '#fff', k); c.globalAlpha = 1; });
     if (this.quip) { this.quip.t -= dt; const q = this.quip; this.ctext(q.s, cx, 24 * k, '#ffffff', k); if (q.t <= 0) this.quip = null; }
     if (this.hintT > 0 && this.hintWhile && !this.hintWhile()) this.hintT = 0;
