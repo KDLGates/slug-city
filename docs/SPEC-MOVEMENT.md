@@ -13,3 +13,4 @@ Checked by `PT.lab.sprint()` in `tools/playtest.js`. Every line it returns must 
 7. Firing from cover or from a crouch with Shift held does not move the player out. A sprint push made while the trigger is down takes effect when it is let go.
 8. Aiming down sights blocks sprint in the same way.
 9. A slide is not a sprint: shooting does not stop it.
+10. A fresh start (from the menu or a level restart with the default kit) shows, after the title card, both ways into cover: [Q], or sprint and [C] to slide in. It goes once the player has taken cover.

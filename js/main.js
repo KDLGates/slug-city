@@ -42,6 +42,8 @@ function newGame(i = G.levelI || 0, kit = LEVELS[i].kit) {
   const st = G.level.start; G.player = new Player(...st); equip(G.player, kit); G.keys = {};
   G.level.build(); G.updateHeights = null;
   G.nav = new Nav(G.world); G.setObjective(G.level.first); G.cp = { x: st[0], z: st[1], yaw: st[2] }; G.player.sec.seen = true; HUD.card = { id: G.level.id, s: G.level.name, t: 3.6 };
+  // a fresh start says both ways into cover, once the title card has gone
+  if (kit === LEVELS[i].kit) FX.after(3.6, () => { if (!G.flags.cover) { G.hint('[Q] TAKE COVER, OR SPRINT AND [C] TO SLIDE IN', () => !G.flags.cover); HUD.hintT = 7; } });
 }
 function respawn() {
   const o = G.player, p = (G.player = new Player(G.cp.x, G.cp.z, G.cp.yaw)); p.arms = o.arms; p.arms.reloadT = -1; p.arms.cook = -1; p.score = Math.max(0, o.score - 500); Rush.reset(false); p.iframe = 1.5; const again = (G.cp.falls = (G.cp.falls || 0) + 1) - 1; if (again > 0) { p.armor = Math.max(p.armor, Math.min(75, again * 25)); p.iframe = 2.5; G.flash('ON THE HOUSE: ARMOR +' + p.armor); } // dying twice in one spot is the room's fault: no death spirals
