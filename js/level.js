@@ -348,7 +348,7 @@ function buildM1() {
   S('regular', 8.4, 25.4, 0, { who: 'marge', face: NORTH, drop: [8.4, 26.2] }); S('regular', 30.2, 25.6, 0, { who: 'val', face: WEST, drop: [29.6, 24.8] });
 
   // ---- residents
-  E('goon', 11, 9.5, WEST, { group: 'street', patrol: [[11, 9.5], [15.5, 7]] }); E('goon', 19.4, 6.4, WEST, { group: 'street' }); E('goon', 25, 2.4, WEST, { group: 'street', patrol: [[25, 2.4], [17, 2.2]] }); E('goon', 31, 12.4, WEST, { group: 'street2' }); E('enforcer', 35, 8, WEST, { group: 'street2', patrol: [[35, 8], [30.6, 5]] });
+  E('goon', 11, 9.5, WEST, { group: 'street', patrol: [[11, 9.5], [15.5, 7]] }); E('goon', 19.4, 6.4, WEST, { group: 'street' }); E('goon', 31, 12.4, WEST, { group: 'street2' }); E('goon', 35, 8, WEST, { group: 'street2', patrol: [[35, 8], [30.6, 5]] });
   E('marksman', 37, 18, NORTH, { group: 'loft', post: true, ambush: true }); E('goon', 36, 24, NORTH, { group: 'loftin' }); E('goon', 15, 20, WEST, { group: 'shop', ambush: true }); E('bruiser', 28, 26.6, NORTH, { group: 'garage' }); for (const [x, z] of [[25.4, 24], [26, 25.4], [30.4, 20]]) E('leech', x, z, NORTH, { group: 'garage' });
   E('goon', 10, -5.6, SOUTH, { group: 'bar' }); E('goon', 13.2, -11.6, WEST, { group: 'bar' }); E('goon', 22, -8, WEST, { group: 'bar' }); E('goon', 5.1, -8.8, EAST, { group: 'bar' }); E('enforcer', 32.6, -9.4, WEST, { group: 'bar' });
   E('goon', 11.7, -22.3, WEST, { group: 'wc', ambush: true }); for (const z of [-19.2, -20.9, -23.6]) E('leech', 11.4, z, WEST, { group: 'wc', ambush: true });
@@ -366,9 +366,9 @@ function buildM1() {
   G.fight('street', ['street', 'street2'], { doors: at([33.6, -2.2], [21.2, 19.3], [2.9, 19.6], [46.4, 9.5]), done: drop(['medkit', 'shells']), squads: [
     [['goon', 'goon'], 'DOOR. THEY HAVE DOORS NOW.'], [['leech', 'leech', 'leech', 'leech', 'leech'], 'SOMETHING WET IS COMING. AGAIN.'], [['kegger', 'goon', 'kegger'], 'WHO ORDERED THE KEGS?']] });
   G.fight('bar', ['bar'], { inside: (p) => p.x > 3 && p.x < 36 && p.z < -0.5, doors: at([25.6, -20], [21, -24.6], [7, -22.4], [34.1, -17], [15.4, 7]), done: drop(['medkit', 'drum', 'vest', 'shells']), squads: [
-    [['leech', 'leech', 'leech', 'leech', 'leech'], 'THE DANCE FLOOR HAS CRABS. NO. WORSE.'], [['goon', 'kegger', 'goon'], 'SECOND SHIFT JUST CLOCKED IN.'], [['shellback', 'goon'], 'THEY BROUGHT PROTECTION. SENSIBLE.'], [['bruiser', 'kegger', 'kegger'], 'HERE COMES THE BIG FELLA.']] });
+    [['leech', 'leech', 'leech', 'leech', 'leech'], 'THE DANCE FLOOR HAS CRABS. NO. WORSE.'], [['goon', 'kegger', 'goon'], 'SECOND SHIFT JUST CLOCKED IN.'], [['shellback', 'goon'], 'THEY BROUGHT PROTECTION. SENSIBLE.'], [['bruiser', 'kegger'], 'HERE COMES THE BIG FELLA.']] });
   G.fight('yard', ['yard'], { doors: at([51.2, 0.4], [54, -20.4], [34.1, -17]), inside: (p) => ['yard', 'platform', 'ramp'].includes(p.sec.id), done: drop(['medkit', 'rockets', 'drum']), squads: [
-    [['kegger', 'kegger', 'goon'], 'MORE KEGS. MY KIND OF PARTY.'], [['leech', 'leech', 'leech', 'leech', 'leech'], 'WIPE YOUR FEET, BOYS. FOOT.'], [['shellback', 'enforcer', 'goon'], 'NIGHT SHIFT. BRING IT.']] });
+    [['kegger', 'kegger', 'goon'], 'MORE KEGS. MY KIND OF PARTY.'], [['leech', 'leech', 'leech', 'leech', 'leech'], 'WIPE YOUR FEET, BOYS. FOOT.'], [['shellback', 'goon', 'goon'], 'NIGHT SHIFT. BRING IT.']] });
   G.zones.push({ x0: 14, x1: 44, z0: 0, z1: 17, fn: () => { G.wake('loft'); G.say('RED DOT. SOMEBODY LIKES ME.'); } });
   G.secCams = [{ name: 'STREET', x: -1.5, y: 5.5, z: 1, yaw: -1.9, pitch: -0.35 }, { name: 'BAR', x: 29.5, y: 4.6, z: -1.6, yaw: 1.0, pitch: -0.35 }, { name: 'LOADING DOCK', x: 57.5, y: 6, z: -6.6, yaw: 1.15, pitch: -0.4 }, { name: 'THE NEST??', x: 62, y: 5.5, z: -20, yaw: -2.1, pitch: -0.35 }];
 
@@ -386,7 +386,7 @@ function buildM1() {
 }
 
 LEVELS.push({
-  id: 'E1M1', name: 'LAST CALL', par: '9:00', rain: 0.2, sectors: M1_SECTORS, obj: M1_OBJ, bite: 0.74, tough: 0.9, loud: [4, -17, 35, -1], start: [-13.2, 7, EAST], first: 'start', keyObj: { blue: 'dock' }, music: 0, looks: ['goon', 'goonb'], build: buildM1,
+  id: 'E1M1', name: 'LAST CALL', par: '9:00', rain: 0.2, sectors: M1_SECTORS, obj: M1_OBJ, loud: [4, -17, 35, -1], start: [-13.2, 7, EAST], first: 'start', keyObj: { blue: 'dock' }, music: 0, looks: ['goon', 'goonb'], build: buildM1,
   marks: [['walkN', 'gr_outline', 27.6, 2, 1.7], ['road', 'gr_tyre', 24, 9, 4], ['road', 'gr_tyre', 9, 10.4, 4], ['yard', 'gr_tyre', 48.6, -8.2, 4], ['stage', 'gr_outline', 33, -9.6, 1.5]],
   won: 'The Don is a stain, but his ledger survived. Every dirty dollar on 9th goes through one place: THE WET SPOT. Laundromat in front, bathhouse in back, happy endings by appointment.',
 });

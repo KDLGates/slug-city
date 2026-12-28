@@ -121,8 +121,8 @@ function buildM3() {
     gate1: [['peeper', 25, 24], ['peeper', 49, 24], ['shellback', 45, 0.6], ['masseur', 48, -2], ['goon', 25, -8]],
   };
   const at = (...l) => l.map(([x, z]) => ({ x, z }));
-  G.fight('court', ['court'], { doors: at([25, 33], [33.6, 32], [24, -16.4], [40, -16.6], [43.4, 31.6], [13.4, 9]), done: reward(['medkit', 'shells', 'drum']), squads: [[['leech', 'leech', 'leech', 'leech'], 'POOL IS OPEN. SO ARE THEIR MOUTHS.'], [['peeper', 'kegger', 'goon'], 'SOMEBODY LEFT THE CURTAINS OPEN.'], [['bellhop', 'griller', 'goon'], 'ROOM SERVICE. I DID NOT ORDER ROOM SERVICE.']] });
-  G.fight('dock', ['dock'], { doors: at([115, 8.4], [66, 8.6], [69, 7.4]), inside: (p) => G.locked() && p.x > 63, squads: [[['bellhop', 'peeper', 'bellhop'], 'TWO BELLHOPS. MUST BE THE DELUXE PACKAGE.'], [['griller', 'masseur', 'kegger'], 'WHO BRINGS A FLAMETHROWER TO A WOODEN PIER?'], [['drone', 'drone', 'kegger', 'goon'], 'AIR SUPPORT. FOR A PIER.'], [['shellback', 'bruiser', 'sudser', 'bellhop'], 'ALL HANDS ON DICK. DECK. ALL HANDS ON DECK.']], done: () => { reward(['medkit', 'vest', 'rockets'])(); pierSeal.open(); boat.free(); G.setObjective('boat'); G.talk([['PEARL', 'BOAT IS YOURS, SAILOR. BE GENTLE WITH HER.'], ['YOU', 'I AM ALWAYS GENTLE.'], ['PEARL', 'SHE STICKS IN REVERSE. LIKE MOST MEN.']]); } });
+  G.fight('court', ['court'], { doors: at([25, 33], [33.6, 32], [24, -16.4], [40, -16.6], [43.4, 31.6], [13.4, 9]), done: reward(['medkit', 'shells', 'drum']), squads: [[['leech', 'leech', 'leech', 'leech'], 'POOL IS OPEN. SO ARE THEIR MOUTHS.'], [['peeper', 'kegger', 'enforcer', 'goon'], 'SOMEBODY LEFT THE CURTAINS OPEN.'], [['bellhop', 'griller', 'enforcer', 'enforcer'], 'ROOM SERVICE. I DID NOT ORDER ROOM SERVICE.']] });
+  G.fight('dock', ['dock'], { doors: at([115, 8.4], [66, 8.6], [69, 7.4]), inside: (p) => G.locked() && p.x > 63, squads: [[['bellhop', 'peeper', 'bellhop'], 'TWO BELLHOPS. MUST BE THE DELUXE PACKAGE.'], [['griller', 'masseur', 'kegger', 'enforcer'], 'WHO BRINGS A FLAMETHROWER TO A WOODEN PIER?'], [['drone', 'drone', 'kegger', 'enforcer', 'enforcer'], 'AIR SUPPORT. FOR A PIER.'], [['shellback', 'bruiser', 'sudser', 'bellhop'], 'ALL HANDS ON DICK. DECK. ALL HANDS ON DECK.']], done: () => { reward(['medkit', 'vest', 'rockets'])(); pierSeal.open(); boat.free(); G.setObjective('boat'); G.talk([['PEARL', 'BOAT IS YOURS, SAILOR. BE GENTLE WITH HER.'], ['YOU', 'I AM ALWAYS GENTLE.'], ['PEARL', 'SHE STICKS IN REVERSE. LIKE MOST MEN.']]); } });
 
   G.secCams = [{ name: 'POOL', x: 51, y: 6, z: -11, yaw: 2.4, pitch: -0.4 }, { name: 'CAR PARK', x: -15, y: 5, z: 1, yaw: -2.3, pitch: -0.3 }, { name: 'ROOM 69. LIVE.', x: 45.6, y: 3, z: -24.4, yaw: -2.2, pitch: -0.3 }, { name: 'WOODY PIER', x: 109, y: 4.2, z: -1, yaw: 1.9, pitch: -0.3 }];
   zone(-15, 0, -8, 16, () => G.talk([['DEE', 'SNUG HARBOR. I HONEYMOONED THERE.'], ['YOU', 'ROMANTIC?'], ['DEE', 'HE FELL ASLEEP. I LEARNED TO PICK LOCKS.']]));
@@ -133,7 +133,7 @@ function buildM3() {
 }
 
 LEVELS.push({
-  id: 'E1M3', bite: 1.34, tough: 1.04, name: 'SNUG HARBOR', par: '12:00', sectors: M3_SECTORS, start: [-13.6, 8, EAST], first: 'start', keyObj: { red: 'gate' }, music: 0, looks: ['goonsail', 'goonsail', 'goonb'], build: buildM3,
+  id: 'E1M3', name: 'SNUG HARBOR', par: '12:00', sectors: M3_SECTORS, start: [-13.6, 8, EAST], first: 'start', keyObj: { red: 'gate' }, music: 0, looks: ['goonsail', 'goonsail', 'goonb'], build: buildM3,
   obj: { start: 'CHECK IN', key: 'PIER KEY: HONEYMOON SUITE, ROOM 69', gate: 'RED GATE TO WOODY PIER', pier: 'GO ALL THE WAY TO THE END', dock: 'HOLD THE DOCK', boat: 'TAKE THE BOAT' },
   kit: { own: { shotgun: true, smg: true, launcher: true }, res: { cal: 72, shells: 24, drum: 100, rockets: 2, fuel: 0 }, nades: 3, cur: 'shotgun', armor: 50 },
   quips: ['CHECKED OUT.', 'DO NOT DISTURB. TOO LATE.', 'HE WAS PAID UP TO THE HOUR.', 'LEAVE THE TIP ON THE DRESSER.', 'CONTINENTAL BREAKFAST. OF PAIN.'],

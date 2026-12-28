@@ -4,8 +4,8 @@
 // mod: toothless | grinder | monotone. These spoil a run on purpose, to check that the judge notices.
 PT.receiver = 'http://127.0.0.1:8431';
 PT.mods = {
-  toothless(l) { l.bite = 1e-6; l.tough = 0.05; }, // nothing can hurt you and everything falls over
-  grinder(l) { l.bite = (l.bite || 1) * 3; l.tough = (l.tough || 1) * 1.6; }, // unfair
+  toothless() { G.spoil = { bite: 1e-6, tough: 0.05 }; }, // nothing can hurt you and everything falls over
+  grinder() { G.spoil = { bite: 3, tough: 1.6 }; }, // unfair
   monotone() { const g = (t) => (ETYPE[t].boss ? t : 'goon'); G.enemies = G.enemies.map((e) => (e.T.boss ? e : new Enemy('goon', e.x, e.z, { yaw: e.yaw, group: e.group, ambush: e.ambush }))); for (const w in G.waves) G.waves[w] = G.waves[w].map(([t, x, z]) => [g(t), x, z]); for (const c of G.chains) c.squads = c.squads.map(([l, s]) => [l.map(g), s]); },
 };
 var Tape = {
@@ -45,6 +45,6 @@ if (!PT.taped) {
   const ar = G.arrive; G.arrive = (type, ...a) => { Tape.note('reinforcement walks in: ' + type); return ar(type, ...a); };
 }
 PT.tapes = (list) => { PT.res = []; PT.told = 0; PT.job(async () => { for (const [i, diff, skill, name, mod] of list) {
-  const L = LEVELS[i], keep = { bite: L.bite, tough: L.tough }; let out; try { if (mod && mod !== 'monotone') PT.mods[mod](L); out = await PT.play(i, { diff, skill, begin: () => { if (mod === 'monotone') PT.mods.monotone(); Tape.start({ name, difficulty: ['easy', 'normal', 'hard'][diff], botSkill: skill }); } }); } finally { Object.assign(L, keep); }
+  let out; try { if (mod && mod !== 'monotone') PT.mods[mod](); out = await PT.play(i, { diff, skill, begin: () => { if (mod === 'monotone') PT.mods.monotone(); Tape.start({ name, difficulty: ['easy', 'normal', 'hard'][diff], botSkill: skill }); } }); } finally { G.spoil = null; }
   const tape = Tape.finish(out); let ok = 'not saved: is the receiver running?'; try { ok = await (await fetch(PT.receiver + '/tape', { method: 'POST', body: JSON.stringify({ ...tape, mod: mod || null }) })).text(); } catch (e) { PT.lastTape = tape; } PT.res.push(name + ' ' + tape.level + ' ' + out.mode + ' ' + out.mins + 'min deaths ' + out.deaths.length + ' beats ' + tape.beats.length + ' shots ' + tape.shots.length + ' ' + ok);
 } return 'done'; }); };

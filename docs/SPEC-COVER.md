@@ -1,4 +1,14 @@
-# What cover stops
+# Cover
+
+## Getting in
+
+Not covered by an automated check.
+
+- **Q** sticks to the cover being faced, and leaves it if already in cover. Pressed up to 0.35 s early it still counts; with nothing to take, the screen says NO COVER HERE.
+- **Sliding** (sprint, then C) into cover sticks to it without pressing Q.
+- A fresh sprint push leaves cover (see `SPEC-MOVEMENT.md`).
+
+## What it stops
 
 Rules for damage against the player, checked by `PT.lab.shield()` in `tools/playtest.js`.
 

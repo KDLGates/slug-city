@@ -2,7 +2,7 @@
 
 The intent: sprint means "get me out of here", and shooting means "I am fighting now". Whichever the player asked for last should happen without a second key press.
 
-Checked by `PT.lab.sprint()` in `tools/playtest.js`. Every line it returns must be `true`.
+Checked by `PT.lab.sprint()` in `tools/playtest.js`. Every line it returns must be `true`. Rules 1 to 9 are checked there; rule 10 is checked by eye.
 
 1. A fresh sprint push (Shift together with a move key) takes the player out of cover, low or tall.
 2. A fresh sprint push stands the player up from a crouch. Under a low ceiling he stays down and stands as soon as there is room, if the push is still held.

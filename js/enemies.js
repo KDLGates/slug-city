@@ -22,7 +22,7 @@ const ETYPE = {
 class Enemy {
   constructor(type, x, z, o = {}) {
     const T = ETYPE[type];
-    Object.assign(this, { type, T, x, z, r: T.r, h: T.h, hp: T.hp * [0.8, 1, 1.25][G.opts.difficulty] * (G.level.tough || 1), yaw: 0, vx: 0, vz: 0, kx: 0, kz: 0, awake: false, dead: false, state: 'idle', t: 0, frame: 0, anim: rnd(4), path: null, pi: 0, seenT: 0, lostT: 99, suppress: 0, cool: rnd(0.5, 1.2), burst: 0, flash: 0, muzzleT: 0, cover: null, fails: 0, senseT: rnd(0.15), canSee: false, stuck: 0, group: null, flyY: 1.5, strafe: pick([-1, 1]), slow: 0, fear: 0, tellT: 0.8, hearT: 0, waits: 0, ...o });
+    Object.assign(this, { type, T, x, z, r: T.r, h: T.h, hp: T.hp * [0.8, 1, 1.25][G.opts.difficulty] * (G.spoil ? G.spoil.tough : 1), yaw: 0, vx: 0, vz: 0, kx: 0, kz: 0, awake: false, dead: false, state: 'idle', t: 0, frame: 0, anim: rnd(4), path: null, pi: 0, seenT: 0, lostT: 99, suppress: 0, cool: rnd(0.5, 1.2), burst: 0, flash: 0, muzzleT: 0, cover: null, fails: 0, senseT: rnd(0.15), canSee: false, stuck: 0, group: null, flyY: 1.5, strafe: pick([-1, 1]), slow: 0, fear: 0, tellT: 0.8, hearT: 0, waits: 0, ...o });
     this.sec = G.world.find(x, z); this.y = o.y !== undefined ? o.y : G.world.fl(this.sec, x, z); this.hpMax = this.hp;
     this.home = { x, z }; this.last = null; this.shield = T.shield || 0; this.thrown = 0; this.aimT = 0; this.peeks = 0; this.dist = 99; const looks = G.level.looks; this.look = type === 'goon' ? looks[(hash2((x * 10) | 0, (z * 10) | 0, 5) * looks.length) | 0] : T.look || type;
     if (T.boss) Object.assign(this, { phase: 'intro', pt: 2.2, armorT: 0, taken: 0, wave: 0 });
