@@ -142,7 +142,7 @@ class Player {
   }
   hurt(d, from, kind) {
     if (this.dead || G.mode !== 'play' || G.god) return;
-    if (this.iframe > 0) return; d *= [0.42, 0.7, 1.15][G.opts.difficulty] * (G.level.bite || 1) * (Rush.on > 0 ? 0.4 : 1);
+    if (this.iframe > 0) return; d *= [0.42, 0.7, 1.15][G.opts.difficulty] * (G.spoil ? G.spoil.bite : 1) * (Rush.on > 0 ? 0.4 : 1);
     if (this.armor > 0 && kind !== 'fire' && kind !== 'slime') { const a = Math.min(this.armor, d * 0.6); this.armor -= a; d -= a; }
     this.hp -= d; this.sinceHurt = 0; this.hurtT = Math.min(1, this.hurtT + 0.22 + d * 0.018); this.shake = Math.min(1.2, this.shake + 0.08 + d * 0.012);
     if (from) this.dirs.push({ x: from.x, z: from.z, t: 1 });

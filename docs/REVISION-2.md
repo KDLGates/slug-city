@@ -2,6 +2,8 @@
 
 ## Status: built
 
+This is a record of revision 2, not the current design: see `DESIGN.md`. Changes since include cover that walls and bookshelves no longer leak through, sprint that breaks cover, hinged doors, kickable fences and a desktop build.
+
 All six stages are in, on all four levels. The findings and the plan they led to are kept below as written, so "now" there means before this revision.
 
 | Measure | Before | Now | Target | |
@@ -37,7 +39,7 @@ The tables above are from before this follow-up. Level 2 was the easiest level; 
 
 1. **Everything works.** Bugs 1 to 13 are fixed and their tests pass, except that one spot in 111 round the level 3 sea still has no way out (89, -2.8). This checkpoint also caught four new faults: a crash when a climb was the last step of a path, a crash when drawing a searching enemy, a blocked way to the bar stage, and the player being forced to crouch at the sunrise.
 2. **Level 1 feel.** Fights used to fizzle, with gaps of up to 34 s while the last two sulked. Now somebody comes looking. The bar's music hides the street from the bar, so the two fights stay separate. Hard swung between 0 and 8 bot deaths a run while tuning; it is now 0 to 2.
-3. **Whole episode.** Damage and toughness now rise by level (`bite` and `tough` in each `LEVELS` entry).
+3. **Whole episode.** Damage and toughness now rise by level (`bite` and `tough` in each `LEVELS` entry). Removed since: see `DESIGN.md`, "Difficulty by design".
 
 ### What changed
 

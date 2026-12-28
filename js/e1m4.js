@@ -106,7 +106,7 @@ function buildM4() {
     alarm: [['bellhop', 36, 11], ['peeper', 30, 1], ['peeper', 42, 0], ['goon', 48, 11], ['griller', 40, 7]], rich1: [['goon', 80, -12.6], ['goon', 80, 24.6], ['griller', 93, 6], ['leech', 74, 6], ['leech', 76, 8], ['leech', 76, 4]], rich2: [['bellhop', 78, -12.6], ['bellhop', 82, 24.6], ['masseur', 93, 2], ['kegger', 93, 10], ['kegger', 67, 4.4], ['enforcer', 84, -12.6]],
   };
   const at = (...l) => l.map(([x, z]) => ({ x, z })); G.via.rich1 = G.via.rich2 = at([79, -16.8], [79, 28.8]);
-  G.fight('plant', ['plant'], { doors: at([29, -15.4], [43, -13], [29, 26], [10, 8]), done: reward(['medkit', 'drum', 'shells']), squads: [[['leech', 'leech', 'leech', 'kegger'], 'NIGHT SHIFT. HANDSY LOT.'], [['bellhop', 'goon', 'goon'], 'DELIVERY. ON WHEELS.'], [['shellback', 'masseur', 'griller', 'goon'], 'THEY KEEP PACKING IT IN.']] });
+  G.fight('plant', ['plant'], { doors: at([29, -15.4], [43, -13], [29, 26], [10, 8]), done: reward(['medkit', 'drum', 'shells']), squads: [[['leech', 'leech', 'leech', 'kegger'], 'NIGHT SHIFT. HANDSY LOT.'], [['bellhop', 'enforcer', 'enforcer', 'goon'], 'DELIVERY. ON WHEELS.'], [['shellback', 'masseur', 'griller', 'enforcer', 'goon'], 'THEY KEEP PACKING IT IN.']] });
 
   G.secCams = [];
   // sausages ride the belts all night
@@ -119,7 +119,7 @@ function buildM4() {
 }
 
 LEVELS.push({
-  id: 'E1M4', bite: 1.26, tough: 1.08, name: "BIG RICHARD'S", par: '13:00', sectors: M4_SECTORS, start: [-12.6, 7, EAST], first: 'start', keyObj: { red: 'office', gold: 'gate' }, music: 4, looks: ['goonmeat', 'goonmeat', 'goon'], build: buildM4,
+  id: 'E1M4', name: "BIG RICHARD'S", par: '13:00', sectors: M4_SECTORS, start: [-12.6, 7, EAST], first: 'start', keyObj: { red: 'office', gold: 'gate' }, music: 4, looks: ['goonmeat', 'goonmeat', 'goon'], build: buildM4,
   obj: { start: 'GO IN THROUGH THE GIFT SHOP', floor: 'GET ONTO THE PACKING FLOOR', red: 'RED KEYCARD: IN THE FREEZER', office: "FOREMAN'S OFFICE, SOUTH SIDE", gate: 'GOLD GATE TO THE KITCHENS', grill: 'STEP UP TO THE GRILL', boss: 'CUT BIG RICHARD DOWN TO SIZE', end: 'WALK OUT INTO THE MORNING' },
   kit: { own: { shotgun: true, smg: true, launcher: true, burner: true }, res: { cal: 84, shells: 30, drum: 120, rockets: 4, fuel: 50 }, nades: 4, cur: 'shotgun', armor: 75 },
   quips: ['THE WURST IS OVER.', 'LINKED, SMOKED AND STUFFED.', 'CONTENTS MAY VARY.', 'NOW THAT IS GROUND CHUCK.', 'HOLD THE MUSTARD.', 'BEST SERVED MESSY.'],

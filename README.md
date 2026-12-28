@@ -43,18 +43,22 @@ Weapons and ammo carry over. Any level can be started from the menu with a suita
 | | |
 |---|---|
 | Move, sprint (also gets you out of cover or a crouch; shooting stops it) | WASD, Shift |
-| Take or leave cover | Q |
+| Take or leave cover (or slide into it) | Q |
 | Fire, blind fire from cover | Left mouse |
 | Aim, peek from cover | Right mouse |
 | Jump, vault | Space |
 | Crouch, slide while sprinting | C |
 | Use, flip tables, talk | E |
-| Kick, finish a dazed or unaware enemy | F |
+| Kick (enemies, fences, vents), finish a dazed or unaware enemy | F |
 | Salt Rush, when the meter is full | V |
 | Reload, again on green | R |
 | Grenade, hold to cook | G |
 | Weapons | 1-5, wheel |
 | Map, pause | Tab, Esc |
+
+## Design
+
+`docs/DESIGN.md` sets out the intended experience, difficulty and mercy rules, and lists the spec for each system.
 
 ## Where things are
 
