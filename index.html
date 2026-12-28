@@ -47,6 +47,15 @@
   #menu { font-size: clamp(13px, 2.3vh, 22px); padding-block: clamp(8px, 3vh, 48px); scrollbar-width: none; } #menu::-webkit-scrollbar { display: none; }
   #menu h1 { font-size: clamp(30px, 8vh, 84px); } #menu p { margin: 0.8em 0; max-width: none; } #menu .levels { margin-top: 0.8em; } #menu .levels button { font-size: 0.7em; padding: 0.6em 0.8em; }
   #menu .diffs { grid-template-columns: repeat(3, 1fr); margin: 0.6em 0 0.8em; } #menu .diffs button { font-size: 0.75em; padding: 0.8em; flex-direction: column; gap: 0.4em; } #menu .diffs small { font-size: 1.2em; } #menu .keys div { padding: 0.08em 0; }
+  /* the title row spans the window, so Full screen sits top right; the rest keeps to its column */
+  #menu .col { width: 100%; } #menu .col > :not(.title) { max-width: 560px; }
+  .title { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  #menu .fsbtn { flex: none; display: flex; align-items: center; gap: 0.6em; margin-right: 8px; font-size: clamp(13px, 2.6vh, 21px); padding: 0.8em 1.1em; color: var(--salt); background: #3a1238; text-shadow: 0 0 8px var(--pink); box-shadow: 0 0 0 2px var(--pink), 0 0 10px 3px var(--pink), 0 0 26px 6px rgba(255, 79, 168, 0.45); animation: fsglow 1.4s ease-in-out infinite alternate; }
+  #menu .fsbtn[hidden] { display: none; }
+  #menu .fsbtn:hover, #menu .fsbtn:focus-visible { background: #a01f5c; }
+  #menu .fsbtn::before { content: ''; width: 1.1em; height: 1.1em; background: currentColor; -webkit-mask: var(--corners) center / contain no-repeat; mask: var(--corners) center / contain no-repeat; --corners: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 0h3v1H1v2H0zM5 0h3v3H7V1H5zM0 5h1v2h2v1H0zM7 5h1v3H5V7h2z'/%3E%3C/svg%3E"); }
+  @keyframes fsglow { to { box-shadow: 0 0 0 2px #ffb3da, 0 0 18px 6px var(--pink), 0 0 46px 14px rgba(255, 79, 168, 0.6); } }
+  @media (prefers-reduced-motion: reduce) { #menu .fsbtn { animation: none; } }
 </style>
 </head>
 <body data-screen="load">
@@ -57,7 +66,10 @@
 
 <section class="screen" id="menu" hidden>
   <div class="col">
-    <h1>Slug City<span>Last Call</span></h1>
+    <div class="title">
+      <h1>Slug City<span>Last Call</span></h1>
+      <button class="fsbtn" hidden>Full screen</button>
+    </div>
     <p>Alien slug mobsters own the bar on 9th. You are a licensed exterminator with a shotgun full of rock salt. Four levels, one long night. Pick where to start, then how much it should sting.</p>
     <p class="touch">This one needs a keyboard and mouse.</p>
     <div class="levels" role="group" aria-label="Start at level">
@@ -78,7 +90,7 @@
       <div><dt>Reload, again on green</dt><dd>R</dd></div><div><dt>Hold to cook grenade</dt><dd>G</dd></div>
       <div><dt>Weapons</dt><dd>1-5, wheel</dd></div><div><dt>Map, pause</dt><dd>Tab, Esc</dd></div>
     </dl>
-    <div class="row"><button class="fsbtn" hidden>Full screen</button><button class="quitapp" hidden>Quit game</button></div>
+    <div class="row"><button class="quitapp" hidden>Quit game</button></div>
   </div>
 </section>
 

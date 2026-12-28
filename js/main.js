@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 
 Object.assign(G, {
   say(s) { HUD.quip = { s, t: 2 + s.length * 0.045 }; },
-  hint(s) { HUD.hintS = s; HUD.hintT = 4.5; },
+  hint(s, while_) { HUD.hintS = s; HUD.hintT = 4.5; HUD.hintWhile = while_ || null; },
   flash(s, kind) { HUD.msgs.push({ s, kind, t: 3 }); if (HUD.msgs.length > 5) HUD.msgs.shift(); },
   setObjective(o) { const order = Object.keys(G.level.obj); if (G.objective && order.indexOf(o) <= order.indexOf(G.objective)) return; G.objective = o; HUD.objT = 4; if (G.time > 1) Snd.play('uikill'); },
   navDirty(x0, z0, x1, z1) { G.navQ.push([x0, z0, x1, z1]); },
@@ -32,7 +32,7 @@ function newGame(i = G.levelI || 0, kit = LEVELS[i].kit) {
   G.levelI = i; G.level = LEVELS[i]; G.kit = kit; G.talkQ = []; G.pools = []; G.rings = []; G.seals = []; G.count = null; G.waves = {}; G.onTick = null; G.onDraw = null; HUD.objT = 0; HUD.barks = []; Object.assign(G, { via: {}, lateQ: [], dirT: 0, barkT: 0, cueT: 0, sudsT: 0, ramT: 0 });
   // tear down
   for (const m of R.sectorMeshes) if (m) { R.scene.remove(m); m.geometry.dispose(); }
-  R.sectorMeshes = []; for (const p of G.world ? G.world.props : []) { if (p.mesh) R.scene.remove(p.mesh); if (p.glass) R.scene.remove(p.glass); if (p.screen) R.scene.remove(p.screen); }
+  R.sectorMeshes = []; for (const d of G.doors || []) d.dispose(); for (const p of G.world ? G.world.props : []) { if (p.mesh) R.scene.remove(p.mesh); if (p.glass) R.scene.remove(p.glass); if (p.screen) R.scene.remove(p.screen); }
   for (const k in R.sheets) { R.sheets[k].batch.begin(); R.sheets[k].batch.end(); }
   const P = R.decals.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, -99); P.needsUpdate = true; R.decalOwner.fill(null);
   FX.reset(); Rush.reset(); Object.assign(G, { chains: [], zones: [], slowT: 0, fightT: 0, enemies: [], pickups: [], projectiles: [], doors: [], lifts: [], breakwalls: [], mirrors: [], flags: {}, keys: {}, tokens: new Set(), navQ: [], nadeCool: 10, aiBudget: 1, objective: null, bossE: null, camdesk: null, time: 0, quakeT: 0, cp: null, hitStop: 0 });
@@ -143,7 +143,13 @@ function gatherInput() {
   const k = IN.k, q = IN.q, inp = { fwd: k.KeyW, back: k.KeyS, left: k.KeyA, right: k.KeyD, sprint: k.ShiftLeft || k.ShiftRight, crouchHeld: k.KeyC, fire: IN.fire, aim: IN.aim, nadeHeld: k.KeyG, firePressed: q.fire, jump: q.Space, crouch: q.KeyC, cover: q.KeyQ, use: q.KeyE, rush: q.KeyV, reload: q.KeyR, kick: q.KeyF, nadeDown: q.KeyG };
   IN.q = {}; return inp;
 }
-const show = (id) => { for (const e of document.querySelectorAll('.screen')) e.hidden = e.id !== id; document.body.dataset.screen = id || ''; };
+const show = (id) => { for (const e of document.querySelectorAll('.screen')) e.hidden = e.id !== id; document.body.dataset.screen = id || ''; fitMenu(); };
+// The menu's scrollbar is hidden, so anything below the fold would be lost: shrink it to fit instead.
+function fitMenu() {
+  const m = $('menu'), col = m.firstElementChild; if (m.hidden) return;
+  col.style.zoom = '';
+  for (let i = 0; i < 4 && m.scrollHeight > m.clientHeight; i++) col.style.zoom = (+col.style.zoom || 1) * (m.clientHeight / m.scrollHeight) * 0.99;
+}
 function play() {
   Snd.init(); G.mode = 'play'; show(null); IN.fire = IN.aim = false; IN.k = {}; IN.q = {}; $('game').focus(); grabMouse();
 }
@@ -173,7 +179,7 @@ function bindInput() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   addEventListener('resize', resize);
 }
-function resize() { R.resize(); HUD.resize(R.w, R.h); }
+function resize() { R.resize(); HUD.resize(R.w, R.h); fitMenu(); }
 
 // ---------------------------------------------------------------- options
 const KEY = 'slugcity.opts';
@@ -208,6 +214,7 @@ function bindFullscreen() {
   for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, syncFullscreen);
   syncFullscreen();
 }
+if (document.fonts) document.fonts.ready.then(fitMenu); // the real fonts are taller than the stand-ins
 
 // ---------------------------------------------------------------- loop
 let lastT = 0;

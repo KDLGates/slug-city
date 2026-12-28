@@ -79,7 +79,7 @@ class Player {
     if (!this.near || this.vault) return false;
     const c = this.near; this.cover = { nx: c.nx, nz: c.nz, low: c.low, prop: c.prop, wall: c.wall, lostT: 0, lowT: 0, snap: this.coverSpot(c) }; this.coverT = 0; this.awayT = 0; this.coverBuf = 0; this.breakOut = false;
     if (this.slideT > 0) { this.slideT = 0; this.crouch = false; }
-    Snd.play('cover'); if (!G.flags.cover) { G.flags.cover = true; G.hint('RMB: PEEK AND AIM   LMB: BLIND FIRE   SPACE: VAULT'); }
+    Snd.play('cover'); if (!G.flags.cover) { G.flags.cover = true; G.hint('RMB: PEEK AND AIM   LMB: BLIND FIRE   SPACE: VAULT', () => !!this.cover && !this.dead); }
     return true;
   }
   // Where to stand against cover: the point you were facing, nudged along it

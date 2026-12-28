@@ -250,7 +250,7 @@ R.sectorMeshes = [];
 R.buildSector = (s) => {
   const old = R.sectorMeshes[s.idx];
   if (old) { R.scene.remove(old); old.geometry.dispose(); }
-  const W = G.world, b = new GeoB(s.idx);
+  const W = G.world, b = new GeoB(s.idx), ceil = (q) => (q.swing ? q.openC : q.c), sc = ceil(s);
   const plane = (name, yf, ny, fx) => {
     const t = Tex[name], V = (l) => l.map((p) => new THREE.Vector2(p[0], p[1]));
     const loops = s.loops.map(V), tris = THREE.ShapeUtils.triangulateShape(loops[0], loops.slice(1)), all = loops.flat(), base = [];
@@ -258,7 +258,7 @@ R.buildSector = (s) => {
     for (const f of tris) b.idx.push(base[f[0]], base[f[1]], base[f[2]]);
   };
   plane(s.ft, (x, z) => W.fl(s, x, z), 1, s.ffx);
-  if (!s.sky) plane(s.ct, () => s.c, -1);
+  if (!s.sky) plane(s.ct, () => sc, -1);
   for (const w of s.walls) {
     const fa = W.fl(s, w.ax, w.az), fb = W.fl(s, w.bx, w.bz), nb = w.nb, n = [w.nx, 0, w.nz];
     const seg = (ya0, yb0, ya1, yb1, name, anchor) => {
@@ -270,20 +270,22 @@ R.buildSector = (s) => {
       const t = Tex[name], v = (y) => t.h - (y - anchor) * PPM, u0 = w.u0 * PPM, u1 = (w.u0 + w.len) * PPM;
       b.quad([w.ax, ya1, w.az], [w.bx, yb1, w.bz], [w.bx, yb0, w.bz], [w.ax, ya0, w.az], n, [u0, v(ya1), u1, v(yb1), u1, v(yb0), u0, v(ya0)], name, 0);
     };
-    if (!nb) { seg(fa, fb, s.c, s.c, s.wt, s.f); continue; }
+    if (!nb) { seg(fa, fb, sc, sc, s.wt, s.f); continue; }
     const na = W.fl(nb, w.ax, w.az), nbB = W.fl(nb, w.bx, w.bz);
     if (na > fa || nbB > fb) {
       const lt = nb.loT || s.wt;
       seg(fa, fb, Math.max(na, fa), Math.max(nbB, fb), lt, nb.loT ? nb.f - Tex[lt].h / PPM : s.f);
     }
-    if (nb.c < s.c && !(nb.sky && s.sky)) {
+    const nc = ceil(nb);
+    if (nc < sc && !(nb.sky && s.sky)) {
       const ut = nb.upT || s.wt;
-      if (nb.upT) { // moving door leaf: texture rides with it and is centred on the opening
+      if (nb.swing) seg(nc, nc, sc, sc, s.wt, s.f);
+      else if (nb.upT) { // moving door leaf: texture rides with it and is centred on the opening
         const t = Tex[ut], reps = Math.max(1, Math.round((w.len * PPM) / t.w)), hh = nb.openC - nb.f;
-        const y1 = Math.min(s.c, nb.c + hh);
+        const y1 = Math.min(sc, nb.c + hh);
         b.quad([w.ax, y1, w.az], [w.bx, y1, w.bz], [w.bx, nb.c, w.bz], [w.ax, nb.c, w.az], n, [0.02, t.h * (1 - (y1 - nb.c) / hh) + 0.02, t.w * reps - 0.02, t.h * (1 - (y1 - nb.c) / hh) + 0.02, t.w * reps - 0.02, t.h - 0.02, 0.02, t.h - 0.02], ut);
-        if (y1 < s.c) seg(y1, y1, s.c, s.c, s.wt, s.f);
-      } else seg(nb.c, nb.c, s.c, s.c, ut, s.f);
+        if (y1 < sc) seg(y1, y1, sc, sc, s.wt, s.f);
+      } else seg(nc, nc, sc, sc, ut, s.f);
     }
   }
   const m = b.mesh();

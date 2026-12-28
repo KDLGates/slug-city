@@ -123,3 +123,7 @@ T.fullscreen=()=>{ const d=document, r=d.documentElement, btn=d.querySelector('.
 T.rain=()=>{ const keep=[Snd.rain,G.level,G.mode,G.player.sec], out=[]; Snd.rain={gain:{value:0}}; G.mode='play';
  try{ for(const L of LEVELS){ G.level=L; const v=[true,false].map((sky)=>{ G.player.sec={sky}; for(let i=0;i<200;i++)Snd.setRain(); return +Snd.rain.gain.value.toFixed(4); }); out.push([L.id,...v]); } } finally { [Snd.rain,G.level,G.mode,G.player.sec]=keep; }
  const [one,...rest]=out, part=one[1]/rest[0][1]; const ok=part>=0.15&&part<=0.25&&out.every((r)=>r[1]>r[2]); return (ok?'rain ok ':'FAIL rain ')+JSON.stringify(out); };
+// docs/SPEC-FULLSCREEN.md rules 1 and 7, at this window size
+T.menu=()=>{ show('menu'); const m=document.getElementById('menu'), h=m.querySelector('h1').getBoundingClientRect(), b=m.querySelector('.fsbtn').getBoundingClientRect(), low=Math.max(...[...m.querySelectorAll('.col *')].map((e)=>e.getBoundingClientRect().bottom)), zoom=+m.firstElementChild.style.zoom||1, bad=[];
+ if(m.scrollHeight>m.clientHeight+1||low>innerHeight)bad.push('below the fold '+Math.round(low)); const mid=(b.top+b.bottom)/2; if(mid<h.top||mid>h.bottom)bad.push('not on the title row'); if(b.left<h.right||b.right>innerWidth||innerWidth-b.right>80)bad.push('not top right');
+ return (bad.length?'FAIL '+bad.join('; '):'menu ok')+' '+innerWidth+'x'+innerHeight+' zoom '+zoom.toFixed(2); };

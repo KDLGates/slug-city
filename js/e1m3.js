@@ -22,7 +22,7 @@ Object.assign(CAST, {
 });
 
 const room3 = (id, x0, z0, x1, z1, light, o = {}) => ({ id, rect: [x0, z0, x1, z1], f: 0, c: 3, ft: 'shag', ct: 'ceil', wt: 'wpmotel', light, grime: 'shop', ...o });
-const door3 = (id, x, z0, z1) => ({ id, rect: [x, z0, x + 1.5, z1], f: 0, c: 0, openC: 2.55, upT: 'doorwood', ft: 'planks', ct: 'ceildark', wt: 'stucco', light: [0.6, 0.55, 0.5] });
+const door3 = (id, x, z0, z1) => ({ id, rect: [x, z0, x + 1.5, z1], f: 0, c: 0, openC: 2.55, upT: 'doorwood', ft: 'planks', ct: 'ceildark', wt: 'concrete', light: [0.6, 0.55, 0.5] });
 const win3 = (id, x, z0, z1) => ({ id, rect: [x, z0, x + 2, z1], f: 1.1, c: 2.5, ft: 'planks', ct: 'ceildark', wt: 'stucco', light: [0.6, 0.55, 0.5] });
 const M3_SECTORS = [
   { id: 'carpark', rect: [-16, 0, 6, 16], f: 0, c: 12, ft: 'asphalt', ct: null, wt: 'stucco', light: [0.4, 0.38, 0.54], grime: 'street' },
@@ -87,7 +87,7 @@ function buildM3() {
   for (const [n, x, z, r] of [[1, 24.4, -11.98, 0], [2, 32.4, -11.98, 0], [3, 40.4, -11.98, 0], [5, 23, 27.98, 2], [6, 32, 27.98, 2]]) S('poster', x, z, r, { y: 1.5, w: 0.4, h: 0.3, t: 'room' + n }); S('poster', 47, -11.98, 0, { y: 1.5, w: 0.4, h: 0.3, t: 'room4' }); S('neon', 48.2, -11.9, 0, { y: 2.8, w: 2.6, h: 0.78, t: 'signsuite', c: [1, 0.4, 0.6], lr: 5, tough: true }); S('neon', 51.9, 8, 3, { y: 3.6, w: 5, h: 1.25, t: 'signpier', c: [1, 0.85, 0.5], lr: 6, tough: true });
   for (const x of [26, 34, 42]) S('glass', x, -12.5, 0, { y: 1.1, w: 2, h: 1.4 }); for (const x of [27, 36]) S('glass', x, 28.5, 0, { y: 1.1, w: 2, h: 1.4 }); S('poster', 20.02, 22, 1, { y: 1.2, w: 3, h: 0.94, t: 'graf3' }); S('poster', 48.6, 27.98, 2, { y: 1.2, w: 3, h: 0.94, t: 'graf7' }); P('shells', 36.6, 20); P('medkit', 50.8, 26); P('drum', 21.2, -8); P('grenades', 36.4, 8); P('snack', 28.6, 11);
   // ---- rooms
-  S('bed', 25, -19.8, 0); S('tv', 21.35, -16, 1, { y: 0.9 }); S('counter', 21.45, -16, 1, { w: 0.8, t: 'darkwood' }); S('sofa', 27.4, -15.4, 3); S('poster', 24, -13.02, 2, { y: 1.3, t: 'poster3' }); P('shells', 22, -20.2); P('medkit', 27.2, -20.2);
+  S('bed', 25, -19.8, 0); S('tv', 21.35, -16, 1, { y: 0.9 }); S('counter', 21.45, -16, 1, { w: 0.8, t: 'darkwood' }); S('sofa', 27.4, -15.4, 3); S('poster', 24.45, -13.02, 2, { y: 1.3, t: 'poster3' }); P('shells', 22, -20.2); P('medkit', 27.2, -20.2);
   S('bed', 34, -19.8, 0); S('table', 31, -16.6, 0); S('shelf', 35.6, -15.2, 3, { w: 0.9 }); S('switch', 32.2, -13.03, 2, { y: 1.35, secs: ['r2'] }); P('drum', 35.2, -14); P('grenades', 29.8, -14);
   S('bed', 40.6, -19.8, 0); S('table', 42.4, -15.6, 1, { flipped: 0 }); S('tv', 43.65, -14.4, 3, { y: 1.4 }); S('poster', 37.02, -17, 1, { y: 1.2, w: 2.4, h: 0.6, t: 'graf8' }); S('barrel', 43.2, -20.2); P('vest', 38, -20.2);
   S('bed', 52, -23.7, 0, { heart: true }); S('disco', 52, -17.4, 0, { y: 2.6 }); S('sofa', 46, -21.6, 1); S('table', 55.4, -16.2, 0); S('jukebox', 57.6, -19, 3); S('mirror', 57.97, -22.4, 3, { y: 0.9, w: 3, h: 1.6 }); S('plant', 45.6, -13.6); S('plant', 57.4, -13.6); S('protection', 45.2, -15.4, 1, { y: 0.7 }); S('fountain', 48, -23.6); S('barrier', 50, -16, 0); P('keyred', 52, -21.6); P('medkit', 57.2, -24.2); P('vest', 46, -24.2); P('fuel', 56, -24); P('burner', 54.6, -23.8); P('shells', 46.4, -17);

@@ -83,11 +83,46 @@ const M1_SECTORS = [
   { id: 'exit', rect: [85.8, -13, 89.5, -9], f: -0.4, c: 2.8, ft: 'metalfloor', ct: 'ceillight', wt: 'metal', light: [0.95, 0.95, 0.9] },
 ];
 
+const HINGED = ['doorclub', 'doorwood', 'doormetal', 'doorblue'];
 class Door {
   constructor(id, o = {}) {
     const s = G.world.byId[id]; Object.assign(this, { sec: s, closedC: s.f, openC: s.openC, open: false, v: 0, wait: 0, auto: 5, speed: 5, locked: false, ...o });
     const xs = s.loops[0].map((p) => p[0]), zs = s.loops[0].map((p) => p[1]); this.x0 = Math.min(...xs); this.x1 = Math.max(...xs); this.z0 = Math.min(...zs); this.z1 = Math.max(...zs); this.x = (this.x0 + this.x1) / 2; this.z = (this.z0 + this.z1) / 2;
+    // Hinged doors (docs/SPEC-DOORS.md): t runs 0 shut to 1 open and the leaf follows it
+    if (HINGED.includes(s.upT)) { this.t = 0; this.side = 0; s.swing = true; s.door = this; this.hang(); R.touchSector(s); }
     G.doors.push(this);
+  }
+  // One set of leaves flush with each face, so it reads as shut from both rooms
+  hang() {
+    const s = this.sec, T = Tex[s.upT], H = this.openC - this.closedC;
+    const along = s.walls.some((w) => w.nb && Math.abs(w.nz) > 0.5); // true: you walk through it along z
+    const lo = along ? this.x0 : this.z0, hi = along ? this.x1 : this.z1, width = hi - lo, n = s.upT === 'doorclub' || width > 2.2 ? 2 : 1, L = width / n - 0.04;
+    this.along = along; this.leaves = [];
+    for (let side = 0; side < 2; side++) {
+      const face = along ? (side ? this.z1 - 0.04 : this.z0 + 0.04) : (side ? this.x1 - 0.04 : this.x0 + 0.04);
+      const out = (side ? 1 : -1) * 0.3, room = G.world.find(along ? this.x : face + out, along ? face + out : this.z) || s;
+      for (let k = 0; k < n; k++) {
+        const u = (x) => clamp(s.upT === 'doorclub' ? (k ? 96 - (x / L) * 48 : (x / L) * 48) : (x / L) * T.w, 0.02, T.w - 0.02), b = new GeoB(room.idx);
+        for (const z of [0.03, -0.03]) { const x0 = z > 0 ? 0 : L, x1 = L - x0; b.quad([x0, H, z], [x1, H, z], [x1, 0, z], [x0, 0, z], [0, 0, z > 0 ? 1 : -1], [u(x0), 0.02, u(x1), 0.02, u(x1), T.h - 0.02, u(x0), T.h - 0.02], s.upT); }
+        b.quad([L, H, 0.03], [L, H, -0.03], [L, 0, -0.03], [L, 0, 0.03], [1, 0, 0], [1, 1, 3, 1, 3, T.h - 1, 1, T.h - 1], s.upT);
+        const m = b.mesh(), h = k ? hi - 0.02 : lo + 0.02, dir = k ? -1 : 1, swing = side ? -1 : 1; // swing: away from this face, into the doorway
+        m.position.set(along ? h : face, this.closedC, along ? face : h);
+        const shut = along ? Math.atan2(0, dir) : Math.atan2(-dir, 0), wide = along ? Math.atan2(-swing, 0) : Math.atan2(0, swing);
+        m.userData = { side, shut, turn: angDiff(wide, shut) };
+        m.rotation.y = shut; R.scene.add(m); this.leaves.push(m);
+      }
+    }
+  }
+  pose() {
+    const e = this.t * this.t * (3 - 2 * this.t);
+    for (const m of this.leaves) { const d = m.userData, mine = d.side === this.side; m.visible = this.t === 0 || mine; m.rotation.y = d.shut + (mine ? d.turn * e : 0); }
+  }
+  dispose() { for (const m of this.leaves || []) { R.scene.remove(m); m.geometry.dispose(); } }
+  // A leaf swings away from whoever is nearest when it starts to move
+  pickSide() {
+    let who = G.player, best = Math.hypot(who.x - this.x, who.z - this.z);
+    for (const e of G.enemies) { const d = Math.hypot(e.x - this.x, e.z - this.z); if (!e.dead && d < best) { who = e; best = d; } }
+    this.side = (this.along ? who.z > this.z : who.x > this.x) ? 1 : 0;
   }
   use(ai) {
     if (!ai && this.staff && !this.open && !/^(back|bur|cabin)/.test(G.player.sec.id)) { Snd.play('locked', this); return G.say(pick(['STAFF ONLY. FOR NOW.', 'BOLTED FROM THE OTHER SIDE.', 'I KNOCKED. NOBODY EVER LETS ME IN.'])); }
@@ -105,13 +140,17 @@ class Door {
   free() { this.locked = this.staff = false; this.open = true; this.wait = this.auto; G.navDirty(this.x0 - 1, this.z0 - 1, this.x1 + 1, this.z1 + 1); }
   occupied() { const m = 0.4, inb = (a) => a.x > this.x0 - m && a.x < this.x1 + m && a.z > this.z0 - m && a.z < this.z1 + m; return inb(G.player) || G.enemies.some((e) => !e.dead && inb(e)); }
   update(dt) {
-    const s = this.sec, tgt = this.open ? this.openC : this.closedC;
-    if (this.open && this.auto && s.c >= this.openC - 0.01) { this.wait -= dt; if (this.wait <= 0) { if (this.occupied()) this.wait = 1; else { this.open = false; Snd.play('door', this, 0.7); } } }
-    if (Math.abs(s.c - tgt) < 1e-4) { this.fast = false; return; }
+    const s = this.sec, tgt = this.open ? this.openC : this.closedC, goal = this.open ? 1 : 0;
+    if (this.open && this.auto && (s.swing ? this.t === 1 : s.c >= this.openC - 0.01)) { this.wait -= dt; if (this.wait <= 0) { if (this.occupied()) this.wait = 1; else { this.open = false; Snd.play('door', this, 0.7); } } }
+    if (s.swing ? this.t === goal : Math.abs(s.c - tgt) < 1e-4) { this.fast = false; return; }
     if (!this.open && !this.shut && this.occupied()) { this.open = true; this.wait = 2; return; }
     if (this.shut && this.occupied()) crush(this);
-    s.c = approach(s.c, tgt, this.speed * (this.fast ? 3.5 : 1) * dt); R.touchSector(s);
-    if (this.locked && Math.abs(s.c - tgt) < 1e-4) G.navDirty(this.x0 - 1, this.z0 - 1, this.x1 + 1, this.z1 + 1);
+    const v = this.speed * (this.fast ? 3.5 : 1) * dt;
+    if (s.swing) { // the doorway counts as clear once the leaf is half way round
+      if (this.t === 0) { this.pickSide(); R.clearDecals(this); }
+      this.t = approach(this.t, goal, v / (this.openC - this.closedC)); s.c = this.t < 0.5 ? this.closedC : this.openC; this.pose();
+    } else { s.c = approach(s.c, tgt, v); R.touchSector(s); }
+    if (this.locked && (s.swing ? this.t === goal : Math.abs(s.c - tgt) < 1e-4)) G.navDirty(this.x0 - 1, this.z0 - 1, this.x1 + 1, this.z1 + 1);
   }
 }
 // Nobody gets caught halfway: enemies pop, you are shoved into the room
@@ -262,8 +301,8 @@ function buildM1() {
   S('poster', 12.9, 0.02, 0, { y: 0.9, t: 'poster3' }); S('poster', 18.2, 0.02, 0, { y: 0.9, t: 'poster3' }); S('poster', 22.3, 16.98, 2, { y: 1, t: 'poster2' }); 
   P('snack', 37.4, 15.6); P('bullets', 23.6, 2.2); P('grenades', 42.6, 9.5);
   // ---- gun shop
-  S('glass', 15.5, 17.4, 0, { y: 1.1, w: 3, h: 1.6 }); S('counter', 9.4, 24.2, 0, { w: 1.9, t: 'darkwood' }); S('register', 10.6, 24.2, 2, { y: 1.25 }); S('shelf', 13.2, 21.6, 1); S('shelf', 16.2, 24.8, 0); S('shelf', 6.35, 21.4, 1, { w: 1.6 });
-  S('poster', 9.4, 26.98, 2, { y: 1.1, w: 3.4, h: 1.8, t: 'gunrack' }); S('switch', 10.6, 18.03, 0, { y: 1.35, secs: ['shop'] }); S('tv', 7, 24.2, 2, { y: 1.25 }); S('poster', 17.98, 21.2, 3, { y: 1, t: 'poster2' });
+  S('glass', 15.5, 17.4, 0, { y: 1.1, w: 3, h: 1.6 }); S('counter', 9.5, 24.2, 0, { w: 3, t: 'darkwood' }); S('register', 10.6, 24.2, 2, { y: 1.25 }); S('shelf', 13.2, 21.6, 1); S('shelf', 16.2, 24.8, 0); S('shelf', 6.35, 21.4, 1, { w: 1.6 });
+  S('poster', 9.4, 26.98, 2, { y: 1.1, w: 3.4, h: 1.8, t: 'gunrack' }); S('switch', 10.6, 18.03, 0, { y: 1.35, secs: ['shop'] }); S('tv', 8.5, 24.2, 2, { y: 1.25 }); S('poster', 17.98, 21.2, 3, { y: 1, t: 'poster2' });
   P('smg', 9.4, 25.5); S('poster', 6.02, 25.2, 1, { y: 1, w: 1.1, h: 1.38, t: 'adplumb' }); P('shells', 7.4, 25.8); P('vest', 17.3, 26.2); P('grenades', 19.6, 22); P('medkit', 21, 24.4); P('drum', 20, 25); P('shells', 21.2, 21.8);
   // ---- garage
   S('car', 28, 22.6, 1, { t: 'carteal' }); S('barrel', 24.7, 27.2); S('barrel', 25.5, 27.4); S('propane', 24.5, 18.7); S('cratemetal', 32.8, 26.6); S('crate', 25, 20.4); S('crate', 31.6, 19); S('shelf', 30.4, 27.65, 2);

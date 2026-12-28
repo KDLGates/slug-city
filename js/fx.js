@@ -25,7 +25,7 @@ const FX = {
   impact(h, big = 1) {
     const x = h.x + h.nx * 0.03, y = h.y + h.ny * 0.03, z = h.z + h.nz * 0.03, m = h.mat, s = h.sector, o = { nx: h.nx, nz: h.nz, up: h.ny * 2, sec: s };
     if (h.kind === 'sky' || h.kind === 'none') return;
-    const owner = h.prop || null, still = !owner || !owner.dyn;
+    const owner = h.prop || (h.wall && h.wall.nb && h.wall.nb.door) || null, still = !owner || !owner.dyn;
     if (m === 'wood') { this.burst('fx_splinter', 3 * big, x, y, z, 2.6, { ...o, size: 0.11 }); Snd.play('wood', h, 0.55); }
     else if (m === 'metal') { this.burst('fx_spark', 4 * big, x, y, z, 5, { ...o, life: 0.25, size: 0.05 }); this.light(x, y, z, 1.6, [0.8, 0.6, 0.2], 0.05); Snd.play(Math.random() < 0.4 ? 'clang' : 'impact', h, 0.5); }
     else if (m === 'glass') { this.burst('fx_shard', 3 * big, x, y, z, 2.5, { ...o, size: 0.08 }); Snd.play('glass', h, 0.35); }

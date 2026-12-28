@@ -68,6 +68,7 @@ const HUD = {
     const u = p.dead ? null : p.useTarget; if (u && u.label) this.ctext('[E] ' + u.label, cx, cy + 34 * k, '#ffe07a', k);
     this.msgs = this.msgs.filter((m) => (m.t -= dt) > 0); this.msgs.forEach((m, i) => { c.globalAlpha = Math.min(1, m.t * 2); this.text(m.s, 6 * k, (6 + i * 10) * k, { item: '#ffe07a', good: '#80ffa0', bad: '#ff7050' }[m.kind] || '#fff', k); c.globalAlpha = 1; });
     if (this.quip) { this.quip.t -= dt; const q = this.quip; this.ctext(q.s, cx, 24 * k, '#ffffff', k); if (q.t <= 0) this.quip = null; }
+    if (this.hintT > 0 && this.hintWhile && !this.hintWhile()) this.hintT = 0;
     if (this.hintT > 0) { this.hintT -= dt; this.ctext(this.hintS, cx, H - barH - 50 * k, '#8fd8ff', k); }
     if (G.objective) { const s = G.level.obj[G.objective] + (G.count ? ' ' + G.count() : ''); this.objT = Math.max(0, (this.objT || 0) - dt); this.text(s, W - textW(s, k) - 6 * k, 6 * k, this.objT > 0 && (G.time * 5) & 1 ? '#ffffff' : '#b9a8d8', k); }
     const b = G.bossE; if (b && b.awake && !b.dead) { const w = Math.min(W * 0.5, 240 * k), x = cx - w / 2, y = 38 * k; this.ctext(b.T.name + (b.phase === 'stun' ? ' - STUNNED, LET HIM HAVE IT' : ''), cx, y - 1, '#c8ff70', k); c.fillStyle = '#14121a'; c.fillRect(x - 1, y + 9 * k, w + 2, 6 * k); c.fillStyle = b.phase === 'shell' ? '#8a8894' : '#a4d040'; c.fillRect(x, y + 9 * k + 1, w * clamp(b.hp / b.hpMax, 0, 1), 6 * k - 2); }
