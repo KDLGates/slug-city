@@ -75,6 +75,7 @@ Hints appear when they can be used, one at a time, most of them once.
 | `SPEC-SOUND.md` | ambient sound |
 | `SPEC-FULLSCREEN.md` | the browser full screen controls |
 | `SPEC-MAPS.md` | designing a new map: beats, fights, ground, supplies, outcomes |
+| `MAP-FORMAT.md` | writing a map as data for the map kit, and the tools that check it |
 | `SUPERVISOR.md` | judging whether bot runs were fun |
 
 ## Not yet proven

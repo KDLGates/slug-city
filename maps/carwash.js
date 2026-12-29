@@ -19,7 +19,7 @@ MapKit.register({
     { id: 'front', style: 'lounge', rect: [17, 1, 31, 13] },
     { id: 'bay', style: 'shed', rect: [32, -2, 52, 16] },
     { id: 'store', style: 'tile', rect: [53, 2, 61, 12] },
-    { id: 'stash', style: 'back', rect: [55, -3, 59, 1], secret: true },
+    { id: 'stash', style: 'back', rect: [55, -3, 59, 1], secret: true, tell: 'the shelving does not sit flush' },
     { id: 'yard', style: 'street', rect: [62, -4, 86, 14] },
     { id: 'stepup', style: 'street', rect: [66, 14, 68, 18], f: 0.5, loT: 'concrete' },
     { id: 'ledge', style: 'street', rect: [68, 14, 80, 18], f: 1, loT: 'hazard' },
@@ -66,7 +66,7 @@ MapKit.register({
     { id: 'lot', kind: 'explore', room: 'lot', at: [13, 7], objective: 'TRY THE FRONT DESK', say: 'HAND WASH. MY HANDS ARE FILTHY. PERFECT.' },
     { id: 'front', kind: 'skirmish', room: 'front', at: [26, 7], objective: 'GET BACK TO THE WASH BAY', foes: [['goon', 27, 5, 'W'], ['goon', 29, 9, 'W']] },
     {
-      id: 'bay', kind: 'arena', room: 'bay', at: [39, 7], objective: 'CLEAR THE WASH BAY', say: 'DOOR DOWN. NOBODY LEAVES UNRINSED.', seal: ['baydoor'], doors: ['bayN', 'bayS'], reward: ['medkit', 'shells'],
+      id: 'bay', kind: 'arena', room: 'bay', at: [39, 7], objective: 'CLEAR THE WASH BAY', say: 'DOOR DOWN. NOBODY LEAVES UNRINSED.', seal: ['baydoor', 'storedoor'], doors: ['bayN', 'bayS'], reward: ['medkit', 'shells'],
       foes: [['goon', 45, 6, 'W'], ['goon', 47, 9, 'W'], ['enforcer', 50, 4, 'W']],
       squads: [[['leech', 'leech', 'leech', 'leech'], 'RINSE CYCLE. THEY BITE.'], [['goon', 'goon', 'goon', 'kegger'], 'THE EXTRA SERVICE HAS ARRIVED.']],
     },

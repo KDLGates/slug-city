@@ -4,11 +4,14 @@
 //   MapCheck.check(i)    every static rule as {rule, ok, value, want}
 //   MapCheck.report()    all shipped levels, one line each, plus the ramp rule
 //   MapCheck.runs(rows)  outcome rules for bot runs: rows of {diff, win, mins, deaths, close}
+//   MapCheck.plan(i)     draws level i from above, with what each spot in a fight can see; planOff() removes it
+//   MapCheck.curve(i)    kit maps: one line per beat, the pacing and what the player has to hand
 window.MapCheck = (() => {
   // threat: what one of these asks of the player, a goon being 1. role: what kind of problem it is.
   const FOE = {
     goon: [1, 'shooter'], enforcer: [2, 'shooter'], marksman: [2, 'sniper'], bruiser: [4, 'tank'], shellback: [3.5, 'tank'], bellhop: [3, 'tank'], griller: [3.5, 'tank'],
     leech: [0.25, 'rusher'], kegger: [1.5, 'rusher'], masseur: [2, 'rusher'], peeper: [1.5, 'flanker'], drone: [1, 'flyer'], sudser: [1.5, 'lobber'],
+    boss: [12, 'boss'], richard: [12, 'boss'],
   };
   const COVER = new Set(['crate', 'cratemetal', 'barrier', 'sandbags', 'lowwall', 'car', 'column', 'counter', 'dumpster', 'table', 'sofa', 'shelf', 'washers', 'dryers', 'lockers', 'boiler', 'tanker', 'piano', 'vending', 'slab', 'bed']);
   const TOYS = new Set(['propane', 'barrel', 'soapdrum', 'firebarrel', 'steamjet', 'tanker', 'glass', 'fence', 'grate', 'hydrant', 'vending', 'jukebox', 'arcade', 'valve', 'links']);
@@ -17,25 +20,49 @@ window.MapCheck = (() => {
   const GIVES = { bullets: ['cal', 18], shells: ['shells', 8], drum: ['drum', 40], rockets: ['rockets', 2], fuel: ['fuel', 40] };
 
   const sectorOf = (x, z) => G.world.find(x, z);
+  const within = (e, secs) => secs.has(sectorOf(e.x, e.z));
+  const kitTypes = (b) => [...(b.foes || []).map((f) => f[0]), ...(b.squads || []).flatMap((q) => q[0]), ...(b.waves || []).flatMap((w) => w.foes.map((f) => f[0])), ...(b.boss ? [b.boss[0]] : []), ...(b.adds || []).flatMap((a) => a.map((f) => f[0]))];
+  // floor spots of a fight, a metre and a half apart
+  const cellsOf = (secs, step = 1.5) => {
+    const out = [];
+    for (const s of secs) {
+      const xs = s.loops[0].map((p) => p[0]), zs = s.loops[0].map((p) => p[1]);
+      for (let x = Math.min(...xs) + step / 2; x < Math.max(...xs); x += step) for (let z = Math.min(...zs) + step / 2; z < Math.max(...zs); z += step) if (sectorOf(x, z) === s && !s.drown && G.world.fits(x, z, G.world.fl(s, x, z), 0.35, 1.5)) out.push({ x, z, y: G.world.fl(s, x, z), sec: s });
+    }
+    return out;
+  };
+  const gap = (c, p) => Math.hypot(c.x - clamp(c.x, p.x0, p.x1), c.z - clamp(c.z, p.z0, p.z1));
+  // what each spot can see: from standing eye height to a crouching head
+  const sight = (cells) => {
+    const seen = cells.map(() => 0);
+    for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) { const a = cells[i], b = cells[j]; if (G.world.los(a.x, a.y + 1.6, a.z, b.x, b.y + 0.9, b.z, a.sec)) seen[i]++; if (G.world.los(b.x, b.y + 1.6, b.z, a.x, a.y + 0.9, a.z, b.sec)) seen[j]++; }
+    return seen.map((n) => n / Math.max(1, cells.length - 1));
+  };
+  const ground = (secs) => {
+    const W = G.world, area = [...secs].reduce((n, s) => n + Math.abs(World.area(s.loops[0])), 0);
+    const props = W.props.filter((p) => within(p, secs)), hide = props.filter((p) => p.solid && COVER.has(p.type));
+    const cells = cellsOf(secs), far = hide.length ? Math.max(0, ...cells.map((c) => Math.min(...hide.map((p) => gap(c, p))))) : 999, see = sight(cells);
+    const heights = new Set([...secs].map((s) => Math.round(s.f * 2))).size + (W.sectors.some((s) => !s.door && [...secs].some((a) => a !== s && a.walls.some((w) => w.nb === s) && Math.abs(s.f - a.f) > 0.9)) ? 1 : 0);
+    return { area: Math.round(area), cover: hide.length, per: hide.length ? Math.round(area / hide.length) : null, toys: props.filter((p) => TOYS.has(p.type)).length, far: +far.toFixed(1), see: Math.round((100 * see.reduce((n, v) => n + v, 0)) / Math.max(1, see.length)), heights, cells, seen: see };
+  };
+  // the fights of a level: a kit map says which beats they are, a shipped one has only its chains
+  const fightsOf = () => {
+    const W = G.world, m = G.level.spec;
+    if (m) return m.beats.filter((b) => MapKit.FIGHT.includes(b.kind)).map((b) => ({ id: b.id, secs: new Set(W.sectors.filter((s) => s.id === b.room || s.in === b.room)), doors: (b.doors || []).length, squads: (b.squads || b.waves || b.adds || []).length, types: kitTypes(b) }));
+    return G.chains.map((c) => { const here = G.enemies.filter((e) => c.set.has(e.group)); return { id: c.id, secs: new Set(here.map((e) => e.sec)), doors: c.doors.length, squads: c.stages.length, types: [...here.map((e) => e.type), ...c.stages.flatMap((q) => q[0])] }; });
+  };
   const stats = (i) => {
     T.level(i);
-    const W = G.world, placed = G.enemies.filter((e) => !e.T.boss).map((e) => ({ type: e.type, group: e.group }));
+    const m = G.level.spec, placed = G.enemies.map((e) => ({ type: e.type }));
     const waves = Object.values(G.waves).flat().map(([type]) => ({ type })), squads = G.chains.flatMap((c) => c.stages.flatMap(([types]) => types.map((type) => ({ type }))));
-    const all = [...placed, ...waves, ...squads], types = {}; for (const e of all) types[e.type] = (types[e.type] || 0) + 1;
+    const holds = m ? m.beats.flatMap((b) => (b.waves || []).flatMap((w) => w.foes.map(([type]) => ({ type })))) : [];
+    const all = [...placed, ...waves, ...squads, ...holds].filter((e) => m || !ETYPE[e.type].boss), types = {}; for (const e of all) types[e.type] = (types[e.type] || 0) + 1;
     const hp = all.reduce((n, e) => n + ETYPE[e.type].hp + (ETYPE[e.type].shield || 0), 0), threat = all.reduce((n, e) => n + (FOE[e.type] || [1])[0], 0);
     const R = perRound(); let ammo = 0, heals = 0; for (const q of G.pickups) { const g = GIVES[q.type]; if (g) ammo += g[1] * (R[g[0]] || 0); if (/medkit|snack|soda|footlong/.test(q.type)) heals++; }
-    const arenas = G.chains.map((c) => {
-      const here = G.enemies.filter((e) => c.set.has(e.group)), secs = new Set(here.map((e) => e.sec));
-      const area = [...secs].reduce((n, s) => n + Math.abs(World.area(s.loops[0])), 0);
-      const props = W.props.filter((p) => secs.has(sectorOf(p.x, p.z)));
-      const cover = props.filter((p) => p.solid && COVER.has(p.type)).length, toys = props.filter((p) => TOYS.has(p.type)).length;
-      const roles = new Set([...here.map((e) => e.type), ...c.stages.flatMap((s) => s[0])].map((t) => (FOE[t] || [0, 'other'])[1]));
-      const heights = new Set([...secs].map((s) => Math.round(s.f * 2))).size + (W.sectors.some((s) => !s.door && [...secs].some((a) => a !== s && a.walls.some((w) => w.nb === s) && Math.abs(s.f - a.f) > 0.9)) ? 1 : 0);
-      return { id: c.id, area: Math.round(area), cover, per: cover ? Math.round(area / cover) : null, toys, doors: c.doors.length, squads: c.stages.length, roles: roles.size, heights };
-    });
+    const fights = fightsOf().map((f) => { const roles = new Set(f.types.map((t) => (FOE[t] || [0, 'other'])[1])); return { id: f.id, doors: f.doors, squads: f.squads, roles: roles.size, threat: threatOf(f.types), ...ground(f.secs) }; });
     return {
-      level: G.level.id, enemies: all.length, placed: placed.length, reserve: waves.length + squads.length, hp: Math.round(hp), threat: Math.round(threat), types,
-      arenas, secrets: G.level.sectors.filter((s) => s.secret).length, ammoRatio: +(ammo / hp).toFixed(2), threatPerHeal: heals ? Math.round(threat / heals) : null,
+      level: G.level.id, enemies: all.length, placed: placed.length, reserve: all.length - placed.length, hp: Math.round(hp), threat: Math.round(threat), types,
+      fights, secrets: G.level.sectors.filter((s) => s.secret).length, ammoRatio: +(ammo / hp).toFixed(2), threatPerHeal: heals ? Math.round(threat / heals) : null,
     };
   };
 
@@ -46,45 +73,109 @@ window.MapCheck = (() => {
   // limits for a full level and for a small test section
   const SIZE = { level: { F1: [3, 5], E1: [1, 4], E2: [60, 150], S3: [2, 5], B1: [8, 16] }, section: { F1: [2, 3], E1: [0, 3], E2: [20, 60], S3: [1, 3], B1: [5, 9] } };
   const threatOf = (types) => types.reduce((n, t) => n + (FOE[t] || [1])[0], 0);
-  const inRect = (r, x, z) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
+  const inRoom = (s, x, z) => {
+    if (s.rect) return x >= s.rect[0] && x <= s.rect[2] && z >= s.rect[1] && z <= s.rect[3];
+    let in_ = false; for (let i = 0, j = s.poly.length - 1; i < s.poly.length; j = i++) { const [ax, az] = s.poly[i], [bx, bz] = s.poly[j]; if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax) in_ = !in_; }
+    return in_;
+  };
   // rules that need the map's own account of itself: kit maps only
   const beatRules = (out, L, Z) => {
-    const m = L.spec, B = m.beats, typesIn = (b) => [...(b.foes || []).map((f) => f[0]), ...(b.squads || []).flatMap((s) => s[0])];
+    const m = L.spec, B = m.beats, typesIn = kitTypes, fight = (b) => MapKit.FIGHT.includes(b.kind);
+    const faults = MapKit.validate(m); rule(out, 'V1', 'authoring faults ' + faults.join('; '), faults.length, 0, 0);
     const rects = MapKit.sectorsOf(m), over = [];
-    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const a = rects[i].rect, b = rects[j].rect; if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.01 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.01) over.push(rects[i].id + '+' + rects[j].id); }
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const p = rects[i], q = rects[j], a = p.rect, b = q.rect; if (a && b && p.in !== q.id && q.in !== p.id && Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.01 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.01) over.push(rects[i].id + '+' + rects[j].id); }
     rule(out, 'L1', 'overlapping rooms ' + over.join(' '), over.length, 0, 0);
     const things = [...(m.props || []).map((p) => [p.type, ...p.at]), ...m.pickups, ...B.flatMap((b) => b.foes || []).map((f) => f.slice(0, 3))];
-    const lost = things.filter(([, x, z]) => !rects.some((s) => inRect(s.rect, x, z)));
+    const lost = things.filter(([, x, z]) => !rects.some((s) => inRoom(s, x, z)));
     rule(out, 'L2', 'things outside the map ' + lost.map(String).join(' '), lost.length, 0, 0);
     rule(out, 'N1', 'letters in the name', m.name.length, 1, 18);
     rule(out, 'B1', 'beats', B.length, ...Z.B1);
-    rule(out, 'P1', 'arenas back to back', B.filter((b, i) => i && b.kind === 'arena' && B[i - 1].kind === 'arena').length, 0, 0);
+    rule(out, 'P1', 'fights back to back', B.filter((b, i) => i && fight(b) && fight(B[i - 1])).length, 0, 0);
     rule(out, 'P2', 'enemies in the first beat', typesIn(B[0]).length, 0, 0);
-    const asks = B.filter((b) => b.kind === 'arena').map((b) => threatOf(typesIn(b)));
-    rule(out, 'P3', 'arenas asking less than the one before (' + asks.join(' -> ') + ')', asks.filter((v, i) => i && v < asks[i - 1]).length, 0, 0);
-    const bare = B.filter((b) => { if (b.kind !== 'explore' || b.say) return false; const r = m.rooms.find((q) => q.id === b.room); return !r.secret && !m.pickups.some(([, x, z]) => inRect(r.rect, x, z)) && !(m.props || []).some((p) => TOYS.has(p.type) && inRect(r.rect, ...p.at)); });
+    const asks = B.filter(fight).map((b) => threatOf(typesIn(b)));
+    rule(out, 'P3', 'fights asking less than the one before (' + asks.join(' -> ') + ')', asks.filter((v, i) => i && v < asks[i - 1]).length, 0, 0);
+    const bare = B.filter((b) => { if (b.kind !== 'explore' || b.say) return false; const r = m.rooms.find((q) => q.id === b.room); return !r.secret && !b.talk && !m.pickups.some(([, x, z]) => inRoom(r, x, z)) && !(m.props || []).some((p) => TOYS.has(p.type) && inRoom(r, ...p.at)); });
     rule(out, 'P4', 'quiet beats with nothing to find', bare.length, 0, 0);
-    rule(out, 'K1', 'locked doors with no key in the map', m.links.filter((l) => l.type === 'locked' && !m.pickups.some(([t]) => t === 'key' + l.key)).length, 0, 0);
     const met = new Set(), thrown = [];
-    for (const b of B) { const n = {}; for (const t of typesIn(b)) n[t] = (n[t] || 0) + 1; for (const t in n) if (!met.has(t)) { met.add(t); if (n[t] * (FOE[t] || [1])[0] > 4) thrown.push(t + ' x' + n[t]); } }
+    for (const b of B) { const n = {}; for (const t of typesIn(b)) if ((FOE[t] || [0, ''])[1] !== 'boss') n[t] = (n[t] || 0) + 1; for (const t in n) if (!met.has(t)) { met.add(t); if (n[t] * (FOE[t] || [1])[0] > 4) thrown.push(t + ' x' + n[t]); } }
     rule(out, 'E3', 'types met first in too big a group ' + thrown.join(' '), thrown.length, 0, 0);
     rule(out, 'F4', 'arenas with other than 2-4 squads of 2-6', B.filter((b) => b.kind === 'arena' && (b.squads.length < 2 || b.squads.length > 4 || b.squads.some((s) => s[0].length < 2 || s[0].length > 6))).length, 0, 0);
+    const holds = B.filter((b) => b.kind === 'holdout');
+    rule(out, 'H1', 'holdouts outside 20-60 s or with one wave', holds.filter((b) => b.secs < 20 || b.secs > 60 || b.waves.length < 2).length, 0, 0);
+    const bare2 = B.filter((b) => { if (b.kind !== 'boss') return false; const r = m.rooms.find((q) => q.id === b.room); return (m.props || []).filter((p) => COVER.has(p.type) && inRoom(r, ...p.at)).length < 4 || m.pickups.filter(([, x, z]) => inRoom(r, x, z)).length < 3; });
+    rule(out, 'H2', 'boss rooms short of cover or supplies', bare2.length, 0, 0);
+    // every wave has a warning: its own line, a line beside it, or the player's own hand on the switch
+    const quiet = [];
+    for (const b of B) { for (const q of b.squads || []) if (!q[1]) quiet.push(b.id); for (const w of b.waves || []) if (!w.line) quiet.push(b.id); }
+    for (const t of m.triggers || []) for (const a of t.do) if (a.wave && !m.waves[a.wave].line && !t.do.some((q) => q.say || q.talk)) quiet.push(a.wave);
+    // a fight cannot be walked out of onward: every way on is shut for its duration, needs the story to open it, or is only a secret
+    const M = L.spec, box = (r) => r.rect || [Math.min(...r.poly.map((p) => p[0])), Math.min(...r.poly.map((p) => p[1])), Math.max(...r.poly.map((p) => p[0])), Math.max(...r.poly.map((p) => p[1]))];
+    const touch = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) >= 0 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) >= 0 && Math.min(a[2], b[2]) - Math.max(a[0], b[0]) + Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0;
+    const leaks = [];
+    M.beats.forEach((b, n) => {
+      if (!['arena', 'holdout', 'boss'].includes(b.kind) || !b.room) return;
+      const here = M.rooms.filter((r) => r.id === b.room), prev = M.rooms.filter((r) => r.id === M.beats[n - 1]?.room);
+      for (const l of M.links) {
+        if (!here.some((r) => touch(box(r), l.rect)) || prev.some((r) => touch(box(r), l.rect))) continue;
+        const shut = (b.seal || []).includes(l.id) || l.type === 'staff' || l.type === 'hidden' || (l.type === 'locked' && !l.key);
+        if (!shut && !M.rooms.some((r) => r.secret && touch(box(r), l.rect))) leaks.push(b.id + ':' + l.id);
+      }
+    });
+    rule(out, 'F5', 'ways onward left open during a fight ' + leaks.join(' '), leaks.length, 0, 0);
+    rule(out, 'W1', 'waves with no warning ' + quiet.join(' '), quiet.length, 0, 0);
+    rule(out, 'W3', 'secrets with no tell', m.rooms.filter((r) => r.secret && !r.tell).length, 0, 0);
+    // what the player has found by each fight, against what has been put in front of them
+    const R = perRound(); let ammo = 0, hp = 0, low = 99;
+    const found = (list) => { for (const t of list) { const g = GIVES[t]; if (g) ammo += g[1] * (R[g[0]] || 0); } };
+    for (const b of B) {
+      const r = m.rooms.find((q) => q.id === b.room); if (r) found(m.pickups.filter(([, x, z]) => inRoom(r, x, z)).map(([t]) => t));
+      hp += typesIn(b).reduce((n, t) => n + ETYPE[t].hp + (ETYPE[t].shield || 0), 0);
+      if (fight(b) && hp) low = Math.min(low, ammo / hp);
+      found(b.reward || []);
+    }
+    rule(out, 'S4', 'least ammunition found / enemy health at a fight', +low.toFixed(2), 0.6);
   };
+  // walk the built map from the start, through every opening that can be opened by then
+  const walk = (skip) => {
+    const W = G.world, from = W.find(G.player.x, G.player.z), seen = new Set(), keys = new Set();
+    const doorOf = new Map((G.doors || []).map((d) => [d.sec, d]));
+    for (let again = true; again;) {
+      again = false; seen.clear(); const todo = [from];
+      while (todo.length) {
+        const s = todo.pop(); if (seen.has(s)) continue; seen.add(s);
+        for (const q of G.pickups) if (/^key/.test(q.type) && q.sec === s && !keys.has(q.type.slice(3))) { keys.add(q.type.slice(3)); again = true; }
+        for (const w of s.walls) { const n = w.nb, d = n && doorOf.get(n); if (n && !seen.has(n) && !(d && d.locked && d.key && !keys.has(d.key)) && !(skip && skip(n))) todo.push(n); }
+      }
+    }
+    return { seen, keys };
+  };
+  const walkRules = (out, m) => {
+    T.level(G.levelI);
+    const locked = m.links.filter((l) => l.type === 'locked' && l.key), open = walk();
+    rule(out, 'K1', 'locked doors whose key cannot be had first', locked.filter((l) => !open.keys.has(l.key)).length, 0, 0);
+    const dry = walk((s) => s.hurt || s.drown).seen, wet = m.beats.filter((b) => b.room && !dry.has(G.world.byId[b.room])).map((b) => b.id);
+    rule(out, 'W2', 'beats that cannot be reached without a hazard floor ' + wet.join(' '), wet.length, 0, 0);
+  };
+
   const check = (i) => {
     const L = LEVELS[i], Z = SIZE[L.size || 'level'], out = [];
     // new means not met in the shipped levels before this one; a kit map comes after all four
-    const seen = before(L.spec ? 4 : i), s = stats(i), ar = s.arenas;
+    const seen = before(L.spec ? 4 : i), s = stats(i), ar = s.fights;
     if (L.spec) beatRules(out, L, Z);
     // the built map itself: needs tools/dbg.js and tools/playtest.js loaded
     if (L.spec && window.T && window.PT) {
       const a = T.audit(i), bad = [...a.overlap, ...a.voids, ...a.stuck, ...a.unlinked, ...a.spawns].map(String);
       rule(out, 'L3', 'faults in the built map ' + bad.join(' '), bad.length, 0, 0);
-      const r = PT.map(i), cut = [...r.unreachable, ...Object.keys(r.walkableButCutOff), ...r.pickupsOutOfReach, ...r.offWall].map(String);
+      const r = PT.map(i), lifted = new Set(G.lifts.flatMap((l) => l.sec.walls.map((w) => w.nb && w.nb.id))); // ground a lift serves: the player's alone, by design
+      const cut = [...r.unreachable, ...Object.keys(r.walkableButCutOff).filter((id) => !lifted.has(id)), ...r.pickupsOutOfReach, ...r.offWall].map(String);
       rule(out, 'L4', 'places or pickups that cannot be reached, or fittings off the wall ' + cut.join(' '), cut.length, 0, 0);
+      walkRules(out, L.spec);
     }
-    rule(out, 'F1', 'set-piece fights', ar.length, ...Z.F1);
+    rule(out, 'F1', 'fights', ar.length, ...Z.F1);
     rule(out, 'F2', 'fewest reinforcement doors', Math.min(...ar.map((a) => a.doors)), 2);
     rule(out, 'F3', 'fights with too few roles', ar.filter((a, k) => a.roles < (k ? 3 : 2)).length, 0, 0);
+    rule(out, 'G4', 'furthest floor from cover in a fight (m)', Math.max(...ar.map((a) => a.far)), 0, 8);
+    rule(out, 'G5', 'floor seen from the average spot in a fight (%)', Math.max(...ar.map((a) => a.see)), 0, 75);
     rule(out, 'G1', 'most floor (m2) per cover piece in a fight', Math.max(...ar.map((a) => a.per ?? 999)), 1, 45);
     rule(out, 'G2', 'fights with a toy or hazard in reach', ar.filter((a) => a.toys).length, ar.length);
     rule(out, 'G3', 'fights with a second height', ar.filter((a) => a.heights > 1).length, 1);
@@ -115,5 +206,39 @@ window.MapCheck = (() => {
     }
     return out;
   };
-  return { FOE, stats, check, report, runs };
+  // the map from above. Floor tint is height; in fights, red is how much of the fight a spot can see
+  const plan = (i, o = {}) => {
+    const s = stats(i), W = G.world, [bx0, bz0, bx1, bz1] = W.bounds, k = o.scale || Math.min(12, 1500 / (bx1 - bx0), 900 / (bz1 - bz0));
+    planOff(); const c = document.createElement('canvas'), g = c.getContext('2d'); c.id = 'mapplan'; c.width = (bx1 - bx0) * k + 20; c.height = (bz1 - bz0) * k + 20;
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;background:#111;max-width:100vw;max-height:100vh';
+    const X = (x) => (x - bx0) * k + 10, Z = (z) => (z - bz0) * k + 10, box = (p, col) => { g.fillStyle = col; g.fillRect(X(p.x0), Z(p.z0), (p.x1 - p.x0) * k, (p.z1 - p.z0) * k); };
+    const dot = (x, z, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fill(); };
+    const text = (t, x, z, col = '#fff') => { g.fillStyle = col; g.font = 'bold 11px monospace'; g.textAlign = 'center'; g.fillText(t, X(x), Z(z)); };
+    for (const q of W.sectors) {
+      const l = q.loops[0], h = clamp(62 - q.f * 12, 20, 80) | 0;
+      g.beginPath(); l.forEach(([x, z], n) => (n ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath();
+      g.fillStyle = q.hurt || q.drown ? '#7a2630' : q.push ? '#6a5a20' : q.upT ? '#c9a24a' : 'hsl(220,12%,' + (90 - h) + '%)'; g.fill();
+      g.strokeStyle = q.secret ? '#ffd24a' : '#000'; g.lineWidth = q.secret ? 2 : 1; g.stroke();
+    }
+    for (const f of s.fights) f.cells.forEach((q, n) => { g.fillStyle = 'rgba(255,60,40,' + (f.seen[n] * 0.55).toFixed(2) + ')'; g.fillRect(X(q.x) - k * 0.7, Z(q.z) - k * 0.7, k * 1.4, k * 1.4); });
+    for (const p of W.props) if (p.alive && (p.solid && COVER.has(p.type) || TOYS.has(p.type))) box(p, TOYS.has(p.type) ? '#ff9a2a' : '#8fd0ff');
+    for (const q of G.pickups) dot(q.x, q.z, 3, /key/.test(q.type) ? '#ffd24a' : '#4ade80');
+    for (const e of G.enemies) { dot(e.x, e.z, 5, e.T.boss ? '#ff00c8' : '#ff3b30'); text(e.type.slice(0, 2), e.x, e.z - 0.6); }
+    for (const c2 of G.chains) for (const d of c2.doors) { dot(d.x, d.z, 6, '#c084fc'); text('in', d.x, d.z - 0.8); }
+    dot(G.player.x, G.player.z, 6, '#fff'); text('START', G.player.x, G.player.z - 0.9);
+    if (G.level.spec) G.level.spec.beats.forEach((b, n) => text(n + 1 + ' ' + b.id + ' (' + b.kind + ')', b.at[0], b.at[1] + (n % 2 ? 2.8 : 1.4), '#ffe08a'));
+    document.body.appendChild(c);
+    return s.fights.map((f) => f.id + ': ' + f.area + ' m2, cover ' + f.cover + ', furthest floor from cover ' + f.far + ' m, average view ' + f.see + '%, threat ' + f.threat).join('\n');
+  };
+  const planOff = () => { const c = document.getElementById('mapplan'); if (c) c.remove(); };
+  // the pacing curve of a kit map
+  const curve = (i) => {
+    const m = LEVELS[i].spec; let prev = m.start;
+    return m.beats.map((b, n) => {
+      const r = m.rooms.find((q) => q.id === b.room), here = r ? m.pickups.filter(([, x, z]) => inRoom(r, x, z)) : [], d = Math.round(Math.hypot(b.at[0] - prev[0], b.at[1] - prev[1])); prev = b.at;
+      const t = threatOf(kitTypes(b));
+      return String(n + 1).padStart(2) + ' ' + b.kind.padEnd(8) + ' ' + b.id.padEnd(10) + ' walk ' + String(d).padStart(3) + ' m  threat ' + String(Math.round(t)).padStart(3) + ' ' + '#'.repeat(Math.round(t / 3)) + (here.length ? '  finds ' + here.map((p) => p[0]).join(',') : '') + (b.reward ? '  reward ' + b.reward.join(',') : '');
+    }).join('\n');
+  };
+  return { FOE, stats, check, report, runs, plan, planOff, curve };
 })();
