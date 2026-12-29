@@ -207,7 +207,8 @@ class Enemy {
     if (!this.canSee && this.lostT > (this.T.rate ? 5 : 3.5) && ENGAGED.has(this.state) && !this.post) { this.releaseToken(); this.burst = this.aimT = 0; this.cover = this.leads = this.path = null; this.state = 'search'; } else if (this.post && this.lostT > 22) return this.giveUp();
     // he knows where you are and there is no way through: watch the door instead of the wall
     else if (!this.canSee && !this.path && this.noway > G.time && !this.post && WALKS.has(this.state)) this.guard();
-    if (this.type === 'drone') { if (this.state !== 'search' && this.state !== 'guard') return this.drone(dt); this.y = damp(this.y, G.world.fl(this.sec, this.x, this.z) + 1.5, 3, dt); }
+    if (this.out && !['pain', 'dazed', 'punt'].includes(this.state)) this.state = 'enter'; // whatever else he had in mind, the doorway comes first
+    if (this.type === 'drone') { if (!['search', 'guard', 'enter'].includes(this.state)) return this.drone(dt); this.y = damp(this.y, G.world.fl(this.sec, this.x, this.z) + 1.5, 3, dt); }
     if (this.sec.push) G.world.slide(this, this.sec.push[0] * dt, this.sec.push[1] * dt);
     if (this.sec.grind) { this.hp = 0; return this.die({ src: 'player', blast: true, exec: true, grind: true }, 99); }
     if (this.sec.drown) return this.drown();

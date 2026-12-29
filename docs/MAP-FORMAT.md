@@ -53,7 +53,7 @@ An enemy is `[type, x, z, facing, options]`.
 ## Encounters
 
 `waves: { name: { foes, via: [closet ids], line } }`. A wave is sent once. Every wave has a `line`: it is the warning.
-A `marksman` is placed in a beat's `foes`, never sent in a wave or squad: sent from a closet he can stay behind its door.
+Reserves walk out of their closet before doing anything else, so any enemy type can be sent, a `marksman` included.
 
 `triggers: [{ on, do: [actions] }]`, where `on` is one of `{ zone: rect }`, `{ enter: roomId }`, `{ kill: beatId or wave }`,
 `{ key: colour }`, `{ done: beatId }`.

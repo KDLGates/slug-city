@@ -357,7 +357,7 @@ class Player {
     const W = G.world, d = this.dir(0, 0), h = W.ray(this.camX, this.camY, this.camZ, d[0], d[1], d[2], 2.3, { sector: this.viewSec });
     if (h.prop && h.prop.use && h.prop.label) return { prop: h.prop, label: h.prop.label };
     const door = (s) => G.doors.find((q) => q.sec === s); let o = h.wall && h.wall.nb && door(h.wall.nb);
-    if (o && !h.prop) return { door: o, label: o.hidden ? '' : o.staff && !o.open && !/^(back|bur|cabin)/.test(this.sec.id) ? 'STAFF ONLY' : o.locked ? (o.key ? o.key.toUpperCase() + ' KEY' : 'LOCKED') : o.open ? 'CLOSE' : 'OPEN' };
+    if (o && !h.prop) return { door: o, label: o.hidden ? '' : o.staff && !o.open && !closetDoor(this.sec) && !/^(back|bur|cabin)/.test(this.sec.id) ? 'STAFF ONLY' : o.locked ? (o.key ? o.key.toUpperCase() + ' KEY' : 'LOCKED') : o.open ? 'CLOSE' : 'OPEN' };
     let best = null, bs = 0.72;
     for (const p of W.props) {
       if (!p.alive || !p.use || !p.label) continue; const cx = clamp(this.x, p.x0, p.x1) - this.x, cz = clamp(this.z, p.z0, p.z1) - this.z, D = Math.hypot(cx, cz); if (D > (p.reach || 1.55) || p.y0 > this.y + 2 || p.y1 < this.y - 0.4) continue;

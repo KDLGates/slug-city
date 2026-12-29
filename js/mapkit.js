@@ -113,9 +113,6 @@ const MapKit = (() => {
     for (const [n, w] of Object.entries(m.waves || {})) { foe(w.foes, 'wave ' + n); for (const v of w.via || []) need(closets.has(v), 'wave ' + n + ': no closet called ' + v); }
     for (const t of m.triggers || []) acts(t.do, 'trigger');
     need(m.beats.filter((b) => b.kind === 'boss').length <= 1, 'one boss a map');
-    // a sniper holds where he is put: sent from a closet he can sit behind its door for good
-    const sent = [...Object.values(m.waves || {}).flatMap((w) => w.foes || []), ...m.beats.flatMap((b) => [...(b.waves || []).flatMap((v) => v.foes || []), ...(b.adds || []).flat()])].map((f) => f[0]).concat(m.beats.flatMap((b) => (b.squads || []).flatMap((s) => s[0])));
-    need(!sent.includes('marksman'), 'a marksman is placed in foes, never sent as a reinforcement');
     for (const b of m.beats) {
       const w = 'beat ' + b.id;
       need(KINDS.includes(b.kind), w + ': unknown kind ' + b.kind);

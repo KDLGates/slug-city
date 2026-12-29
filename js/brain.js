@@ -123,6 +123,13 @@ Object.assign(Enemy.prototype, {
   },
   giveUp() { this.releaseToken(); this.awake = this.canSee = this.guarding = false; this.wary = true; this.seenT = 0; this.state = 'idle'; this.cover = this.leads = this.goal = this.path = null; this.burst = this.aimT = 0; this.t = rnd(0.4, 1.5); bark(this, 'quit', 0.7); if (!this.post) this.goto(this.home.x, this.home.z); },
 
+  // Sent from behind a staff door he walks out first, and that is home from then on. You cannot open the door,
+  // so one who waits for a shot in there, or goes back in to sulk, could never be reached and the fight never ends
+  comeOut() {
+    const d = closetDoor(this.sec), w = d && d.sec.walls.find((q) => q.nb && q.nb !== this.sec); if (!w) return;
+    this.out = { door: d.sec, room: this.sec }; this.home = { x: (w.ax + w.bx) / 2 - w.nx * 1.2, z: (w.az + w.bz) / 2 - w.nz * 1.2 }; this.state = 'enter'; this.path = null;
+  },
+
   // ---- things worth running from
   danger() {
     if (['leech', 'kegger', 'drone'].includes(this.type) || ['dive', 'dazed', 'ram', 'punt'].includes(this.state)) return; let s = null, bd = 5;
@@ -197,6 +204,10 @@ Object.assign(Enemy.prototype, {
 });
 
 Object.assign(AI2, {
+  enter(dt) {
+    if (this.sec !== this.out.room && this.sec !== this.out.door) { this.out = this.path = null; this.state = this.canSee ? 'react' : 'search'; this.t = 0.2; return; }
+    if (this.path) this.follow(dt, 1); else this.goto(this.home.x, this.home.z);
+  },
   search(dt) {
     if (this.canSee) { this.leads = this.goal = null; this.guarding = this.fresh = false; this.wide = 0; this.state = 'react'; this.t = rnd(0.12, 0.3); return; }
     if (this.last !== this.leadOf && this.lostT < 3) this.leads = null; // fresh news
@@ -264,7 +275,7 @@ Object.assign(G, {
   // Somebody walks in. He was told roughly where you are, no more
   arrive(type, x, z, group) {
     const W = G.world, r = ETYPE[type].r, free = (X, Z) => { const s = W.find(X, Z); return s && !s.drown && W.fits(X, Z, W.fl(s, X, Z), r, 1.6) && !G.enemies.some((e) => !e.dead && Math.hypot(e.x - X, e.z - Z) < r + e.r + 0.05); }; let X = x, Z = z; for (let i = 0; i < 30 && !free(X, Z); i++) { X = x + rnd(-1.1, 1.1); Z = z + rnd(-1.1, 1.1); } if (!free(X, Z)) { X = x; Z = z; }
-    const p = G.player, e = new Enemy(type, X, Z, { group }); G.enemies.push(e); e.awake = e.fresh = true; e.state = 'search'; e.last = { x: p.x + rnd(-3, 3), z: p.z + rnd(-3, 3), y: p.y }; e.lostT = 1.5; e.yaw = yawTo(p.x - X, p.z - Z); e.hunt = G.locked(); FX.after(rnd(0.6, 1.6), () => bark(e, 'come', 0.6)); return e;
+    const p = G.player, e = new Enemy(type, X, Z, { group }); G.enemies.push(e); e.awake = e.fresh = true; e.state = 'search'; e.last = { x: p.x + rnd(-3, 3), z: p.z + rnd(-3, 3), y: p.y }; e.lostT = 1.5; e.yaw = yawTo(p.x - X, p.z - Z); e.hunt = G.locked(); e.comeOut(); FX.after(rnd(0.6, 1.6), () => bark(e, 'come', 0.6)); return e;
   },
   // the nearest reachable place to (x,z) that you cannot see
   outOfSight(x, z) { const N = G.nav, p = G.player, C = []; for (let i = 0; i < 160; i++) { const a = rnd(TAU), r = Math.sqrt(Math.random()) * 26, k = N.idx(x + Math.cos(a) * r, z + Math.sin(a) * r); if (k < 0 || !N.ok[k] || N.cost[k] > 1) continue; const q = { x: N.cx(k), z: N.cz(k), y: N.y[k] }; q.d = Math.hypot(q.x - x, q.z - z); if (Math.hypot(q.x - p.x, q.z - p.z) > 7) C.push(q); } C.sort((a, b) => a.d - b.d); let n = 0; for (const q of C) if (!G.watched(q.x, q.y, q.z)) { if (N.path(q.x, q.z, p.x, p.z, 6000, true)) return q; if (++n > 5) break; } return null; },
