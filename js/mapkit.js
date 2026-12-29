@@ -1,12 +1,13 @@
 'use strict';
 // ================================================================
-// Map kit: a map as data (rooms, links, beats) built into a level.
-// Rules: docs/SPEC-MAPS.md. Checks: tools/mapcheck.js.
-//   MapKit.register(spec)  adds the level and returns its index
-// Load after level.js. +x east, +z south, metres. See maps/ for a worked spec.
+// Map kit: a map as data built into a level.
+// Rules: docs/SPEC-MAPS.md. Format: docs/MAP-FORMAT.md. Checks: tools/mapcheck.js.
+//   MapKit.register(spec)  validates, adds the level and returns its index
+//   MapKit.validate(spec)  list of authoring faults (empty: good)
+// Load after level.js. +x east, +z south, metres. See maps/ for worked specs.
 // ================================================================
 const MapKit = (() => {
-  // a room's look, so a spec says what a place is rather than listing textures
+  // a room's look, so a spec says what a place is rather than listing textures. c is height above the floor
   const STYLES = {
     lot: { c: 12, ft: 'asphalt', ct: null, wt: 'brickd', band: [4, 'facadeB'], light: [0.38, 0.37, 0.54] },
     street: { c: 12, ft: 'sidewalk', ct: null, wt: 'brick', band: [4, 'facadeA'], light: [0.43, 0.38, 0.52] },
@@ -15,19 +16,37 @@ const MapKit = (() => {
     shed: { c: 6, ft: 'concrete', ct: 'ceildark', wt: 'corr', light: [0.6, 0.6, 0.64] },
     office: { c: 3.2, ft: 'planks', ct: 'ceil', wt: 'darkwood', light: [0.8, 0.72, 0.6] },
     back: { c: 2.9, ft: 'concrete', ct: 'ceildark', wt: 'corr', light: [0.55, 0.5, 0.45] },
+    factory: { c: 7.5, ft: 'metalfloor', ct: 'ceildark', wt: 'factory', light: [0.64, 0.5, 0.42] },
+    nest: { c: 8, ft: 'nestfloor', ct: 'nest', wt: 'nest', light: [0.45, 0.6, 0.34] },
+  };
+  // floors that bite or move you. They override the room's style
+  const HAZARDS = {
+    conveyor: { ft: 'beltx', ffx: 4, loT: 'hazard' }, // needs push: [vx, vz]
+    grinder: { ft: 'hazard', hurt: 55, grind: true },
+    hot: { ft: 'hazard', hurt: 18, hot: true },
+    water: { ft: 'seawater', ffx: 1, hurt: 9, drown: true },
   };
   // what fills a doorway. h: how high the opening is above the floor
   const LINKS = {
     open: { h: 3, ft: 'concrete', ct: 'ceildark', wt: 'concrete' },
     seal: { h: 3.4, ft: 'concrete', ct: 'ceildark', wt: 'concrete' },
+    window: { h: 1.6, ft: 'planks', ct: 'ceildark', wt: 'darkwood' }, // f is the sill, about 1.1 above the floor
     swing: { h: 2.6, door: 'doorwood' }, metal: { h: 2.6, door: 'doormetal' },
     staff: { h: 2.6, door: 'doormetal' }, hidden: { h: 2.4, door: 'shelf' }, locked: { h: 3.2, door: 'doorblue' },
+    break: { h: 2.2, crack: 'cracktile' }, bigbreak: { h: 4.6, crack: 'crackbrick', big: true },
   };
   const YAW = { N: 0, S: Math.PI, W: Math.PI / 2, E: -Math.PI / 2 }, SIDE = { N: 0, E: 3, S: 2, W: 1 };
+  const KINDS = ['explore', 'skirmish', 'task', 'arena', 'holdout', 'boss', 'exit'];
+  const FIGHT = ['arena', 'holdout', 'boss'];
+  const VERBS = ['say', 'talk', 'objective', 'wave', 'wake', 'open', 'close', 'unlock', 'blow', 'checkpoint', 'reward', 'quake', 'stinger', 'count', 'lift', 'hold'];
+  const BOSSES = { boss: 'arena', richard: 'rich' }; // the names each boss calls its help by
 
-  const linkSector = (id, rect, type, f) => {
-    const k = LINKS[type], base = { id, rect, f, ft: k.ft || 'concrete', ct: k.ct || 'ceildark', wt: k.wt || 'concrete', light: [0.55, 0.52, 0.52] };
-    return k.door ? { ...base, c: f, openC: f + k.h, upT: k.door } : { ...base, c: f + k.h };
+  const linkSector = (l) => {
+    const k = LINKS[l.type], f = l.f || 0, h = l.h || k.h;
+    const base = { id: l.id, rect: l.rect, f, ft: k.ft || 'concrete', ct: k.ct || 'ceildark', wt: k.wt || 'concrete', light: [0.55, 0.52, 0.52] };
+    if (k.door) return { ...base, c: f, openC: f + h, upT: k.door };
+    if (k.crack) return { ...base, c: f, openC: f + h, upT: l.tex || k.crack };
+    return { ...base, c: f + h };
   };
   // A reserve's way in: a staff door in a wall and a small room behind it.
   // closet: { id, room, side: 'N'|'S'|'E'|'W', at: distance along that wall from its west or north end }
@@ -36,56 +55,204 @@ const MapKit = (() => {
     const u = (ns ? x0 : z0) + c.at, edge = ns ? (out < 0 ? z0 : z1) : (out < 0 ? x0 : x1);
     const box = (a, b, half) => (ns ? [u - half, Math.min(a, b), u + half, Math.max(a, b)] : [Math.min(a, b), u - half, Math.max(a, b), u + half]);
     const door = box(edge, edge + out, 0.7), room = box(edge + out, edge + out * 4, 2);
-    return { sectors: [linkSector(c.id, door, 'staff', f), { id: c.id + '_room', rect: room, f, ...STYLES.back }], point: { x: (room[0] + room[2]) / 2, z: (room[1] + room[3]) / 2 } };
+    return { sectors: [linkSector({ id: c.id, rect: door, type: 'staff', f }), { id: c.id + '_room', rect: room, ...STYLES.back, f, c: f + STYLES.back.c }], point: { x: (room[0] + room[2]) / 2, z: (room[1] + room[3]) / 2 } };
   };
-  const sectorsOf = (m) => {
-    const rooms = m.rooms.map(({ style, ...r }) => ({ f: 0, ...STYLES[style], ...r }));
-    const links = m.links.map((l) => linkSector(l.id, l.rect, l.type, l.f || 0));
-    return [...rooms, ...links, ...(m.closets || []).flatMap((c) => closet(c, m.rooms).sectors)];
-  };
-  const foe = ([type, x, z, face = 'W'], beat, extra) => E(type, x, z, YAW[face], { group: beat.id, ambush: beat.ambush ?? !!beat.seal, post: type === 'marksman', ...extra });
-
-  // A room that shuts behind the player must still hold all of its own enemies: one that
-  // heard the last fight and walked out would leave a fight that cannot be finished
-  const recall = (b, rooms) => {
-    const r = rooms.find((q) => q.id === b.room).rect;
-    for (const e of G.enemies) if (e.group === b.id && !e.dead && !(e.x >= r[0] && e.x <= r[2] && e.z >= r[1] && e.z <= r[3])) { e.x = e.home.x; e.z = e.home.z; e.sec = G.world.find(e.x, e.z); e.y = G.world.fl(e.sec, e.x, e.z); e.path = null; }
-  };
-  const build = (m) => () => {
-    const doors = {}, seals = {};
-    for (const l of m.links) {
-      if (l.type === 'seal') seals[l.id] = new Seal(l.id, { tex: 'garage' });
-      else if (LINKS[l.type].door) doors[l.id] = new Door(l.id, l.type === 'staff' ? { staff: true, auto: 2.5 } : l.type === 'hidden' ? { hidden: true, auto: 0, speed: 1.6 } : l.type === 'locked' ? { locked: true, key: l.key, auto: 6 } : {});
+  const room = ({ style, hazard, slope, ...r }) => {
+    const base = STYLES[style] || {}, f = r.f || 0, out = { ...base, ...(HAZARDS[hazard] || {}), ...r, f };
+    if (r.c === undefined && base.c !== undefined) out.c = f + base.c;
+    // slope: { dir, rise } climbs from f at one end to f + rise at the other
+    if (slope) {
+      const [x0, z0, x1, z1] = r.rect, d = slope.dir, len = d === 'E' || d === 'W' ? x1 - x0 : z1 - z0, k = slope.rise / len;
+      out.fs = [d === 'E' ? k : d === 'W' ? -k : 0, d === 'S' ? k : d === 'N' ? -k : 0, d === 'W' ? x1 : x0, d === 'N' ? z1 : z0];
     }
-    const via = {};
-    for (const c of m.closets || []) { new Door(c.id, { staff: true, auto: 2.5 }); via[c.id] = closet(c, m.rooms).point; }
-    for (const p of m.props || []) { const { type, at, r = 0, ...o } = p; S(type, at[0], at[1], r, o); }
-    for (const [t, x, z] of m.pickups || []) P(t, x, z);
-    for (const [i, b] of m.beats.entries()) {
-      const out = m.beats[i + 1]; // winning the last fight points at the way out
+    return out;
+  };
+  // stairs: { id, rect, from, to, dir } climbs from one floor to another in steps of half a metre or less
+  const stairs = (s) => {
+    const risers = Math.max(2, Math.ceil(Math.abs(s.to - s.from) / 0.5 - 1e-6)), n = risers - 1, [x0, z0, x1, z1] = s.rect, d = s.dir, top = Math.max(s.from, s.to);
+    return Array.from({ length: n }, (_, k) => {
+      const f = +(s.from + ((s.to - s.from) * (k + 1)) / risers).toFixed(3), a = d === 'W' || d === 'N' ? n - 1 - k : k, w = (x1 - x0) / n, h = (z1 - z0) / n;
+      const rect = d === 'E' || d === 'W' ? [x0 + a * w, z0, x0 + (a + 1) * w, z1] : [x0, z0 + a * h, x1, z0 + (a + 1) * h];
+      const style = STYLES[s.style || 'back'];
+      return { ...style, id: s.id + '_' + k, rect, f, c: s.c === undefined ? top + style.c : s.c };
+    });
+  };
+  const sectorsOf = (m) => [
+    ...m.rooms.map(room),
+    ...(m.stairs || []).flatMap(stairs),
+    ...(m.lifts || []).map((l) => { const s = STYLES[l.style || 'back']; return { ...s, id: l.id, rect: l.rect, f: l.from, c: l.c === undefined ? Math.max(l.from, l.to) + s.c : l.c }; }),
+    ...m.links.map(linkSector),
+    ...(m.closets || []).flatMap((c) => closet(c, m.rooms).sectors),
+  ];
+
+  // ---------------------------------------------------------------- authoring faults
+  const validate = (m) => {
+    const bad = [], need = (ok, what) => { if (!ok) bad.push(what); };
+    const ids = (list) => new Set((list || []).map((q) => q.id));
+    const rooms = ids(m.rooms), closets = ids(m.closets), links = ids(m.links), lifts = ids(m.lifts), beats = ids(m.beats), waves = new Set(Object.keys(m.waves || {}));
+    const all = [...(m.rooms || []), ...(m.stairs || []), ...(m.lifts || []), ...(m.links || []), ...(m.closets || [])].map((q) => q.id);
+    need(new Set(all).size === all.length, 'two parts share an id');
+    for (const r of m.rooms) { need(!r.style || STYLES[r.style], 'room ' + r.id + ': unknown style ' + r.style); need(!r.hazard || HAZARDS[r.hazard], 'room ' + r.id + ': unknown hazard ' + r.hazard); need(r.hazard !== 'conveyor' || r.push, 'room ' + r.id + ': a conveyor needs push'); need(r.rect || r.poly, 'room ' + r.id + ': needs rect or poly'); need(!r.in || rooms.has(r.in), 'room ' + r.id + ': is in unknown room ' + r.in); need(!r.secret || r.tell, 'room ' + r.id + ': a secret needs a tell'); }
+    for (const l of m.links) need(LINKS[l.type], 'link ' + l.id + ': unknown type ' + l.type);
+    for (const c of m.closets || []) need((m.rooms.find((r) => r.id === c.room) || {}).rect && SIDE[c.side] !== undefined, 'closet ' + c.id + ': needs a rectangular room and a side');
+    const foe = (list, where) => { for (const f of list || []) need(ETYPE[f[0]], where + ': unknown enemy ' + f[0]); };
+    const openable = (id) => (m.links.find((l) => l.id === id && LINKS[l.type] && (l.type === 'seal' || LINKS[l.type].door)) !== undefined) || closets.has(id);
+    const acts = (list, where) => {
+      for (const a of list || []) for (const [k, v] of Object.entries(a)) {
+        need(VERBS.includes(k), where + ': unknown action ' + k);
+        if (k === 'wave') need(waves.has(v), where + ': unknown wave ' + v);
+        if (k === 'open' || k === 'close' || k === 'unlock') need(openable(v), where + ': nothing to ' + k + ' called ' + v);
+        if (k === 'blow') need(m.links.some((l) => l.id === v && LINKS[l.type] && LINKS[l.type].crack), where + ': no breakable wall called ' + v);
+        if (k === 'count' || k === 'hold' || k === 'objective') need(beats.has(v), where + ': no beat called ' + v);
+        if (k === 'lift') need(lifts.has(v), where + ': no lift called ' + v);
+      }
+    };
+    for (const p of m.props || []) { need(TYPES[p.type], 'unknown prop ' + p.type); acts(p.do, 'prop ' + p.type); }
+    for (const [t] of m.pickups || []) need(PICK[t], 'unknown pickup ' + t);
+    for (const n of m.npcs || []) need(CAST[n.who], 'unknown person ' + n.who);
+    for (const [n, w] of Object.entries(m.waves || {})) { foe(w.foes, 'wave ' + n); for (const v of w.via || []) need(closets.has(v), 'wave ' + n + ': no closet called ' + v); }
+    for (const t of m.triggers || []) acts(t.do, 'trigger');
+    need(m.beats.filter((b) => b.kind === 'boss').length <= 1, 'one boss a map');
+    // a sniper holds where he is put: sent from a closet he can sit behind its door for good
+    const sent = [...Object.values(m.waves || {}).flatMap((w) => w.foes || []), ...m.beats.flatMap((b) => [...(b.waves || []).flatMap((v) => v.foes || []), ...(b.adds || []).flat()])].map((f) => f[0]).concat(m.beats.flatMap((b) => (b.squads || []).flatMap((s) => s[0])));
+    need(!sent.includes('marksman'), 'a marksman is placed in foes, never sent as a reinforcement');
+    for (const b of m.beats) {
+      const w = 'beat ' + b.id;
+      need(KINDS.includes(b.kind), w + ': unknown kind ' + b.kind);
+      need(!b.room || rooms.has(b.room), w + ': unknown room ' + b.room);
+      need(Array.isArray(b.at), w + ': needs at, the spot the bot heads for');
+      foe(b.foes, w);
+      for (const s of b.squads || []) foe(s[0].map((t) => [t]), w);
+      for (const d of b.doors || []) need(closets.has(d), w + ': no closet called ' + d);
+      for (const s of b.seal || []) need(m.links.some((l) => l.id === s && LINKS[l.type] && (l.type === 'seal' || LINKS[l.type].door)), w + ': no shutter or door called ' + s);
+      if (b.kind === 'arena') need(b.doors && b.squads, w + ': an arena needs doors and squads');
+      if (b.kind === 'holdout') { need(b.secs && b.waves && b.doors && b.room, w + ': a holdout needs a room, secs, waves and doors'); for (const v of b.waves || []) foe(v.foes, w); }
+      if (b.kind === 'task') need(b.need && b.count, w + ': a task needs need and count');
+      if (b.kind === 'boss') { need(b.boss && BOSSES[b.boss[0]] && b.room, w + ': a boss beat needs a room and a boss'); for (const a of b.adds || []) foe(a, w); }
+      if (b.kind === 'exit') need(b.button, w + ': an exit needs a button');
+      acts(b.then, w);
+    }
+    return bad;
+  };
+
+  // ---------------------------------------------------------------- building
+  const foe = ([type, x, z, face = 'W', o], beat) => E(type, x, z, YAW[face], { group: beat.id, ambush: beat.ambush ?? !!beat.seal, post: type === 'marksman', ...o });
+
+  const build = (m) => () => {
+    const doors = {}, seals = {}, walls = {}, lifts = {}, via = {}, run = { count: {}, hold: null, done: {} };
+    for (const l of m.links) {
+      const k = LINKS[l.type];
+      if (l.type === 'seal') seals[l.id] = new Seal(l.id, { tex: 'garage' });
+      else if (k.crack) walls[l.id] = new BreakWall(l.id, { big: k.big, scripted: l.scripted });
+      else if (k.door) {
+        const by = l.type === 'staff' ? { staff: true, auto: 2.5 } : l.type === 'hidden' ? { hidden: true, auto: 0, speed: 1.6 } : l.type === 'locked' ? { locked: true, key: l.key, auto: 6 } : {};
+        for (const o of ['locked', 'key', 'auto', 'from', 'latch', 'msg', 'push']) if (l[o] !== undefined) by[o] = l[o];
+        doors[l.id] = new Door(l.id, by);
+      }
+    }
+    for (const c of m.closets || []) { doors[c.id] = new Door(c.id, { staff: true, auto: 2.5 }); via[c.id] = closet(c, m.rooms).point; }
+    for (const l of m.lifts || []) lifts[l.id] = new Lift(l.id, l.to, l.speed);
+
+    // every scripted thing that can happen, in one place
+    const beat = (id) => m.beats.find((b) => b.id === id);
+    const wave = (name, foes, from, line) => { G.waves[name] = foes.map((f) => f.slice(0, 3)); G.via[name] = from.map((d) => via[d]); G.spawnWave(name); if (line) G.say(line); };
+    const ACT = {
+      say: (v) => G.say(v), talk: (v) => G.talk(v), objective: (v) => G.setObjective(v), wake: (v) => G.wake(v),
+      wave: (v) => { const w = m.waves[v]; if (!G.waves[v]) return; G.spawnWave(v); if (w.line) G.say(w.line); },
+      open: (v) => (seals[v] ? seals[v].open() : doors[v].free()), close: (v) => (seals[v] ? seals[v].close() : doors[v].seal(true)), unlock: (v) => doors[v].free(),
+      blow: (v) => walls[v].blow(), checkpoint: (v) => G.checkpoint(v), reward: (v) => reward(v)(), quake: (v) => G.quake(v), stinger: () => Snd.play('stinger'),
+      lift: (v) => lifts[v].toggle(),
+      hold: (v) => { if (!run.hold && !run.done[v]) { const b = beat(v); run.hold = { b, t: 0, i: 0 }; G.setObjective(v); G.checkpoint(v); Music.cue(3); Snd.play('stinger'); } },
+      count: (v) => { const b = beat(v), n = (run.count[v] = (run.count[v] || 0) + 1); if (n === b.need) { G.count = null; finish(b); } },
+    };
+    const act = (list) => { for (const a of list || []) for (const [k, v] of Object.entries(a)) ACT[k](v); };
+    // a beat is over: what it was holding opens, and the way on is pointed out
+    const finish = (b) => {
+      if (run.done[b.id]) return; run.done[b.id] = G.flags['done_' + b.id] = true;
+      if (b.reward) reward(b.reward)();
+      for (const s of b.seal || []) seals[s] ? seals[s].open() : doors[s].seal(false); // a sealed door goes back to how it was
+      if (b.after) G.say(b.after);
+      act(b.then);
+      const next = m.beats[m.beats.indexOf(b) + 1];
+      if (next && next.kind === 'exit' && next.objective) G.setObjective(next.id);
+    };
+
+    for (const p of m.props || []) {
+      const { type, at, r = 0, do: does, ...o } = p;
+      S(type, at[0], at[1], r, does ? { ...o, act: () => act(does) } : o);
+    }
+    for (const [t, x, z, y] of m.pickups || []) P(t, x, z, y);
+    for (const [x, y, z, r, c, k] of m.lamps || []) FX.lamp(x, y, z, r, c, k);
+    for (const n of m.npcs || []) S('regular', n.at[0], n.at[1], 0, { who: n.who, face: n.face, drop: n.drop });
+    if (m.cameras) G.secCams = m.cameras;
+    for (const [n, w] of Object.entries(m.waves || {})) { G.waves[n] = w.foes.map((f) => f.slice(0, 3)); G.via[n] = (w.via || []).map((d) => via[d]); }
+
+    let boss = null;
+    for (const b of m.beats) {
       for (const f of b.foes || []) foe(f, b);
-      if (b.kind === 'arena') G.fight(b.id, [b.id], { doors: b.doors.map((d) => via[d]), squads: b.squads, done: () => { if (b.reward) reward(b.reward)(); for (const s of b.seal || []) seals[s].open(); if (b.after) G.say(b.after); if (out && out.kind === 'exit' && out.objective) G.setObjective(out.id); } });
+      if (b.kind === 'arena') G.fight(b.id, [b.id], { doors: b.doors.map((d) => via[d]), squads: b.squads, done: () => finish(b) });
+      if (b.kind === 'boss') {
+        const [type, x, z, face = 'W'] = b.boss;
+        boss = b; G.bossE = E(type, x, z, YAW[face], { ambush: true });
+        (b.adds || []).forEach((foes, i) => { const n = BOSSES[type] + (i + 1); G.waves[n] = foes.map((f) => f.slice(0, 3)); G.via[n] = (b.doors || []).map((d) => via[d]); });
+      }
       // button: [x, z, wall it is on]
       if (b.kind === 'exit') S('button', b.button[0], b.button[1], SIDE[b.button[2]], { y: 0.9, label: 'EXIT', act: () => G.win() });
     }
+
     const enter = {};
     for (const b of m.beats) if (b.room) enter[b.room] = () => {
-      if (b.objective) G.setObjective(b.id);
+      if (b.objective && b.kind !== 'holdout') G.setObjective(b.id);
       if (b.say) G.say(b.say);
-      if (b.seal) recall(b, m.rooms);
-      if (b.kind === 'arena' || b.checkpoint) G.checkpoint(b.id);
+      if (b.talk) G.talk(b.talk);
+      if (b.seal) recall(b);
+      if (FIGHT.includes(b.kind) || b.checkpoint) G.checkpoint(b.id);
       if (b.foes) G.wake(b.id);
-      for (const s of b.seal || []) seals[s].close();
+      for (const s of b.seal || []) seals[s] ? seals[s].close() : doors[s].seal(true);
+      if (b.kind === 'task') { run.count[b.id] = run.count[b.id] || 0; if (!run.done[b.id]) G.count = () => run.count[b.id] + '/' + b.need; }
+      if (b.kind === 'holdout' && !b.manual) ACT.hold(b.id);
       if (b.kind === 'arena') { Music.cue(3); Snd.play('stinger'); }
+      if (b.kind === 'boss') { G.bossE.awake = true; Music.cue(3); Snd.play('stinger'); Snd.play('roar', G.bossE); }
     };
     wireLevel(enter);
+    if (boss) G.onBossDead = () => { for (const e of G.enemies) if (!e.dead && String(e.group).startsWith('w' + BOSSES[boss.boss[0]])) e.hurt(999, { blast: true, src: 'player', dx: 0, dz: 0 }); finish(boss); };
+
+    // things the player does that the map is waiting for
+    const waiting = [];
+    for (const t of m.triggers || []) {
+      const on = t.on;
+      if (on.zone) zone(...on.zone, () => act(t.do));
+      else if (on.enter) waiting.push({ when: () => G.player.sec.id === on.enter || G.player.sec.in === on.enter, t });
+      else if (on.kill) waiting.push({ when: () => { const own = G.enemies.filter((e) => e.group === on.kill || e.group === 'w' + on.kill); return own.length > 0 && !own.some((e) => !e.dead) && !G.waves[on.kill] && !G.lateQ.some((q) => q.group === 'w' + on.kill); }, t });
+      else if (on.key) waiting.push({ when: () => G.keys[on.key], t });
+      else if (on.done) waiting.push({ when: () => run.done[on.done], t });
+    }
+    G.onTick = (dt) => {
+      if (G.player.dead) return;
+      for (const w of waiting) if (!w.fired && w.when()) { w.fired = true; act(w.t.do); }
+      const h = run.hold; if (!h) return;
+      h.t += dt; G.count = () => Math.max(0, Math.ceil(h.b.secs - h.t)) + 's';
+      const v = h.b.waves[h.i];
+      if (v && h.t >= v.at * h.b.secs) { wave(h.b.id + h.i, v.foes, h.b.doors, v.line); h.i++; }
+      if (h.t >= h.b.secs) { run.hold = null; G.count = null; finish(h.b); }
+    };
+    // a room that shuts behind the player must still hold all of its own enemies: one that
+    // heard the last fight and walked out would leave a fight that cannot be finished
+    function recall(b) {
+      for (const e of G.enemies) {
+        if (e.group !== b.id || e.dead || e.sec.id === b.room || e.sec.in === b.room) continue;
+        e.x = e.home.x; e.z = e.home.z; e.sec = G.world.find(e.x, e.z); e.y = G.world.fl(e.sec, e.x, e.z); e.path = null;
+      }
+    }
   };
 
   const register = (m) => {
+    const bad = validate(m); if (bad.length) throw new Error('map ' + m.id + ':\n  ' + bad.join('\n  '));
     const obj = {}; for (const b of m.beats) if (b.objective) obj[b.id] = b.objective;
+    const keyObj = { ...(m.keyObj || {}) };
     const level = {
-      id: m.id, name: m.name, par: m.par, music: m.music || 0, loud: m.loud, won: m.won, quips: m.quips, looks: m.looks || ['goon', 'goonb'], kit: m.kit, size: m.size || 'level',
-      sectors: sectorsOf(m), obj, first: Object.keys(obj)[0], start: [m.start[0], m.start[1], YAW[m.start[2]]], marks: [], beats: m.beats, spec: m, build: build(m),
+      id: m.id, name: m.name, par: m.par, music: m.music || 0, loud: m.loud, rain: m.rain, won: m.won, quips: m.quips, looks: m.looks || ['goon', 'goonb'], kit: m.kit, size: m.size || 'level',
+      sectors: sectorsOf(m), obj, keyObj, first: Object.keys(obj)[0], start: [m.start[0], m.start[1], YAW[m.start[2]]], marks: m.marks || [], beats: m.beats, spec: m, build: build(m),
     };
     const old = LEVELS.findIndex((l) => l.id === m.id);
     if (old >= 0) { LEVELS[old] = level; return old; }
@@ -93,14 +260,18 @@ const MapKit = (() => {
   };
 
   // the bot's route is the beats in order. Needs tools/playtest.js
+  // beat.before: [[label, x, z]] points on the way. beat.use: [[x, z, 'use'|'kick', standX, standZ]] things to work there
   const route = (m) => async (g, w) => {
     for (const b of m.beats) {
-      for (const [k, x, z] of b.before || []) { await g(b.id + ' ' + k, x, z); }
+      for (const [k, x, z] of b.before || []) await g(b.id + ' ' + k, x, z);
       await g(b.id, b.at[0], b.at[1]);
-      if (b.kind === 'arena') w(b.id, await PT.hold(() => G.chains.find((c) => c.id === b.id).over, 240, b.id));
+      for (const [x, z, how = 'use', sx = x, sz = z] of b.use || []) { await g(b.id + ' use', sx, sz); pUse(how, x, z); }
+      if (b.kind === 'arena') w(b.id, await PT.hold(() => G.flags['done_' + b.id], 240, b.id)); // the shutters lift a moment after the last squad falls
+      else if (b.kind === 'holdout' || b.kind === 'task') w(b.id, await PT.hold(() => G.flags['done_' + b.id], (b.secs || 30) + 120, b.id));
+      else if (b.kind === 'boss') w(b.id, await PT.hold(() => G.bossE.dead, 300, b.id));
       else if (b.foes) w(b.id, await PT.hold(() => !G.enemies.some((e) => !e.dead && e.group === b.id), 90));
       if (b.kind === 'exit') pUse('use', b.button[0], b.button[1]);
     }
   };
-  return { STYLES, LINKS, register, route, sectorsOf };
+  return { STYLES, LINKS, HAZARDS, KINDS, FIGHT, validate, register, route, sectorsOf };
 })();
