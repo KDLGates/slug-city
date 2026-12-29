@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Slug City: Last Call</title>
+<title>Slug City</title>
 <meta name="claude:search" content="A playable retro first-person shooter in the style of 1990s Build-engine games. Fight alien slug mobsters through a neon street, bar, kitchen and loading dock, using a cover system with peeking, blind fire, vaulting and tables you can flip. Low-resolution, 256-color look with billboard sprites and lots of interactive props. Needs a keyboard and mouse.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap">
@@ -49,9 +49,9 @@
   #menu .diffs { grid-template-columns: repeat(3, 1fr); margin: 0.6em 0 0.8em; } #menu .diffs button { font-size: 0.75em; padding: 0.8em; flex-direction: column; gap: 0.4em; } #menu .diffs small { font-size: 1.2em; } #menu .keys div { padding: 0.08em 0; }
   /* the main menu is the front of a dive bar: neon sign, slime on the woodwork, a tab to pick from */
   #menu h1 { line-height: 0.86; text-shadow: 0 5px 0 #b3245f, 0 10px 0 #46123a, 0 0 28px rgba(255, 79, 168, 0.75); }
-  #menu h1 b { display: block; width: max-content; position: relative; padding-bottom: 0.24em; }
-  #menu h1 b::after { content: ''; position: absolute; left: 0; right: 0; bottom: -0.1em; height: 0.3em; background: var(--slime); -webkit-mask: var(--drips) center / 100% 100% no-repeat; mask: var(--drips) center / 100% 100% no-repeat; --drips: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 8' preserveAspectRatio='none'%3E%3Cpath d='M0 0h64v1h-64zM3 0h3v4h-3zM9 0h2v2h-2zM17 0h2v7h-2zM24 0h4v3h-4zM33 0h2v5h-2zM40 0h3v2h-3zM48 0h2v8h-2zM55 0h3v3h-3zM61 0h2v5h-2z'/%3E%3C/svg%3E"); }
-  #menu h1 span { display: inline-block; margin-top: 0.35em; padding: 0.14em 0.55em 0.2em; color: #ffd6ea; letter-spacing: 0.18em; border: 3px solid var(--pink); border-radius: 0.5em; text-shadow: 0 0 6px var(--pink), 0 0 18px var(--pink); box-shadow: 0 0 10px var(--pink), inset 0 0 10px var(--pink); animation: neon 6s linear infinite; }
+  #menu h1 { width: max-content; position: relative; padding-bottom: 0.24em; }
+  #menu h1::after { content: ''; position: absolute; left: 0; right: 0; bottom: -0.1em; height: 0.3em; background: var(--slime); -webkit-mask: var(--drips) center / 100% 100% no-repeat; mask: var(--drips) center / 100% 100% no-repeat; --drips: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 8' preserveAspectRatio='none'%3E%3Cpath d='M0 0h64v1h-64zM3 0h3v4h-3zM9 0h2v2h-2zM17 0h2v7h-2zM24 0h4v3h-4zM33 0h2v5h-2zM40 0h3v2h-3zM48 0h2v8h-2zM55 0h3v3h-3zM61 0h2v5h-2z'/%3E%3C/svg%3E"); }
+  #menu #sign { display: inline-block; font: 700 calc(clamp(30px, 7vh, 80px) * 0.42)/0.86 var(--head); margin-top: 0.35em; padding: 0.14em 0.55em 0.2em; color: var(--glow, #ffd6ea); letter-spacing: 0.18em; border: 3px solid var(--sign, var(--pink)); border-radius: 0.5em; text-shadow: 0 0 6px var(--sign, var(--pink)), 0 0 18px var(--sign, var(--pink)); box-shadow: 0 0 10px var(--sign, var(--pink)), inset 0 0 10px var(--sign, var(--pink)); animation: neon 6s linear infinite; }
   @keyframes neon { 0%, 91%, 94%, 97%, 100% { opacity: 1; } 92%, 96% { opacity: 0.55; } }
   #menu .step { display: flex; align-items: center; gap: 0.8em; margin: 0.7em 0 0.4em; font-size: 0.62em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--slime); }
   #menu .step::after { content: ''; flex: 1; border-top: 3px dotted var(--line); }
@@ -69,7 +69,7 @@
   #menu .diffs [data-diff='1']::before { width: 2.7em; --shaker: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1 0h1v1h-1zM3 0h1v1h-1zM5 0h1v1h-1zM1 2h5v1h-5zM0 3h7v7h-7zM1 4v2h1V4zM10 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM10 2h5v1h-5zM9 3h7v7h-7zM10 4v2h1V4z'/%3E%3C/svg%3E"); }
   #menu .diffs [data-diff='2']::before { width: 4.3em; --shaker: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 25 10'%3E%3Cpath d='M1 0h1v1h-1zM3 0h1v1h-1zM5 0h1v1h-1zM1 2h5v1h-5zM0 3h7v7h-7zM1 4v2h1V4zM10 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM10 2h5v1h-5zM9 3h7v7h-7zM10 4v2h1V4zM19 0h1v1h-1zM21 0h1v1h-1zM23 0h1v1h-1zM19 2h5v1h-5zM18 3h7v7h-7zM19 4v2h1V4z'/%3E%3C/svg%3E"); background: #ff6a5a; }
   #menu .keys { padding: 0.5em 0.9em; background: rgba(26, 21, 36, 0.8); border: 3px solid var(--line); box-shadow: inset 3px 3px 0 #2c243b, inset -3px -3px 0 #0f0b17; }
-  @media (prefers-reduced-motion: reduce) { #menu h1 span { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #menu #sign { animation: none; } }
   /* the title row spans the window, so Full screen sits top right; the rest keeps to its column */
   #menu .col { width: 100%; } #menu .col > :not(.title) { max-width: 560px; }
   .title { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
@@ -90,7 +90,7 @@
 <section class="screen" id="menu" hidden>
   <div class="col">
     <div class="title">
-      <h1><b>Slug City</b><span>Last Call</span></h1>
+      <div><h1>Slug City</h1><div id="sign">Last Call</div></div>
       <button class="fsbtn" hidden>Full screen</button>
     </div>
     <p>Alien slug mobsters own the bar on 9th. You are a licensed exterminator with a shotgun full of rock salt. Four levels, one long night.</p>

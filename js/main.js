@@ -191,12 +191,21 @@ function syncOpts() { for (const e of document.querySelectorAll('[data-opt]')) {
 function bindOpts() {
   for (const e of document.querySelectorAll('[data-opt]')) e.addEventListener('input', () => { G.opts[e.dataset.opt] = e.type === 'checkbox' ? e.checked : +e.value; if (e.dataset.opt === 'res') resize(); Snd.setVol(); saveOpts(); syncOpts(); });
   for (const b of document.querySelectorAll('[data-diff]')) b.addEventListener('click', () => { G.opts.difficulty = +b.dataset.diff; saveOpts(); newGame(G.pickLevel || 0); play(); });
-  for (const b of document.querySelectorAll('[data-level]')) b.addEventListener('click', () => { G.pickLevel = +b.dataset.level; for (const q of document.querySelectorAll('[data-level]')) q.setAttribute('aria-pressed', q === b); });
+  for (const b of document.querySelectorAll('[data-level]')) b.addEventListener('click', () => { G.pickLevel = +b.dataset.level; for (const q of document.querySelectorAll('[data-level]')) q.setAttribute('aria-pressed', q === b); showSign(b); });
   $('resume').addEventListener('click', play); $('restart').addEventListener('click', () => { newGame(G.levelI, G.kit); play(); }); $('next').addEventListener('click', () => { newGame(G.levelI + 1, packUp()); play(); });
   // only the desktop release can close itself, and it has its own window for full screen
   const desktop = /[?&]desktop=1/.test(location.search); if (!desktop) bindFullscreen();
   if (desktop) for (const b of document.querySelectorAll('.quitapp')) { b.hidden = false; b.addEventListener('click', () => window.close()); }
   for (const id of ['again', 'quit']) $(id).addEventListener('click', () => { newGame(0); G.mode = 'menu'; show('menu'); });
+}
+
+// The neon sign under the title names the level picked, in that level's colour.
+function showSign(b) {
+  const s = $('sign'), own = b.dataset.level !== '0'; // the first keeps the sign's own pink
+  s.textContent = b.querySelector('span').firstChild.textContent;
+  s.style.setProperty('--sign', own ? getComputedStyle(b).getPropertyValue('--tag') : '');
+  s.style.setProperty('--glow', own ? '#fff' : '');
+  fitMenu();
 }
 
 // ---------------------------------------------------------------- full screen (docs/SPEC-FULLSCREEN.md)

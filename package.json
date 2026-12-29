@@ -3,7 +3,7 @@
   "productName": "Slug City",
   "version": "1.0.0",
   "private": true,
-  "description": "Slug City: Last Call",
+  "description": "Slug City",
   "main": "desktop/main.js",
   "scripts": {
     "postinstall": "node node_modules/electron/install.js",

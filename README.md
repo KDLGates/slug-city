@@ -1,4 +1,4 @@
-# Slug City: Last Call
+# Slug City
 
 A four-level browser FPS episode with a Build-engine look: sectors and portals, 256 colours, sheared pitch and 8-way sprites, drawn with Three.js r128. Textures, sprites, sound and music are all generated in code. There is no build step.
 

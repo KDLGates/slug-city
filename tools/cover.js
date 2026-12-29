@@ -29,7 +29,7 @@ async function shoot() {
     for (const [dx, dy] of [[-4, 0], [4, 0], [0, -4], [-4, -4], [4, -4], [0, 12], [-4, 12], [4, 12]]) put('#0b0812', dx, dy);
     put(shade, 0, 8); put(fill, 0, 0);
   };
-  word('SLUG CITY', 96, 96, '#fff0d0', '#b02668'); word('LAST CALL', 148, 46, '#b6e04a', '#4c6a14');
+  word('SLUG CITY', 96, 96, '#fff0d0', '#b02668');
   const px = g.getImageData(0, H / 2, W, H / 2).data; let lit = 0; for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] > 60) lit++;
   if (lit < px.length / 40) throw new Error('the scene came out blank, so nothing was written');
   return c.toDataURL('image/png');
