@@ -87,10 +87,10 @@ await PT.wait(25); // again, until it says FINISHED; every result so far is in P
 ## 6. Look at it
 
 ```js
-T.level(i); T.quiet(); T.step(400); T.sheet([[2, 6, -Math.PI / 2], [21, 6, -Math.PI / 2]], 2); // [x, z, yaw]: 0 north, -PI/2 east, PI south, PI/2 west
+T.level(i); T.quiet(); HUD.card.t = 0; T.sheet([[2, 6, -Math.PI / 2], [21, 6, -Math.PI / 2]], 2); // [x, z, yaw]: 0 north, -PI/2 east, PI south, PI/2 west
 ```
 
-The steps let the title card clear. Take one view from each room's entrance, then a screenshot. Ask: can I see where to go, where to hide and what to shoot? Is it worth looking at? Is anything floating, buried or cut off? `T.off()` removes the sheet.
+`HUD.card.t = 0` takes the title card off the picture. Take one view from each room's entrance, then a screenshot. Ask: can I see where to go, where to hide and what to shoot? Is it worth looking at? Is anything floating, buried or cut off? `T.off()` removes the sheet.
 
 ## 7. Judge and report
 
