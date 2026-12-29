@@ -41,6 +41,10 @@ Things that have gone wrong before:
 - **Every wave needs a `line`**, and every secret a `tell`.
 - Enemies need clear floor: not inside a table. A poster needs its texture `t`. An exit button's side is the wall it is on. Names over 18 characters run off the screen.
 
+## Sound is part of the map
+
+A level's assets and its own sound sources are map work, not someone else's job. For each room, ask what you would hear standing in it (a dryer drum, a dripping pipe, a jukebox through a wall) and whether that sound can point the player somewhere or give a secret away. The kit cannot place a sound source yet, so add it to `js/mapkit.js` as data when a map needs one. Rain stays under everything (`docs/SPEC-SOUND.md`): leave `rain` unset unless the place calls for less, and listen to it with gunfire.
+
 ## 3. Load it
 
 The game page does not load maps. Serve the repository (`slug-city` in `.claude/launch.json`), open the game, and run this in the page:
