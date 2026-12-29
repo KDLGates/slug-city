@@ -36,7 +36,7 @@ function newGame(i = G.levelI || 0, kit = LEVELS[i].kit) {
   for (const k in R.sheets) { R.sheets[k].batch.begin(); R.sheets[k].batch.end(); }
   const P = R.decals.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, -99); P.needsUpdate = true; R.decalOwner.fill(null);
   FX.reset(); Rush.reset(); Object.assign(G, { chains: [], zones: [], slowT: 0, fightT: 0, enemies: [], pickups: [], projectiles: [], doors: [], lifts: [], breakwalls: [], mirrors: [], flags: {}, keys: {}, tokens: new Set(), navQ: [], nadeCool: 10, aiBudget: 1, objective: null, bossE: null, camdesk: null, time: 0, quakeT: 0, cp: null, hitStop: 0 });
-  G.stats = { kills: 0, total: 0, secrets: 0, secretTotal: 0, shots: 0, hits: 0, heads: 0, time: 0, deaths: 0 }; HUD.msgs = []; HUD.goo = []; HUD.quip = null; HUD.hintT = 0; Music.setTrack(G.level.music); Music.queued = undefined; Music.on = true; Music.heat = 0;
+  G.stats = { kills: 0, total: 0, secrets: 0, secretTotal: 0, shots: 0, hits: 0, heads: 0, time: 0, deaths: 0 }; HUD.msgs = []; HUD.goo = []; HUD.quip = null; HUD.hintT = 0; Music.level(G.level.music);
   G.world = new World(G.level.sectors.map((s) => ({ ...s })));
   for (const s of G.world.sectors) R.buildSector(s);
   const st = G.level.start; G.player = new Player(...st); equip(G.player, kit); G.keys = {};

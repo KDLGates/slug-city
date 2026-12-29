@@ -254,10 +254,14 @@ const Band = {
 // Calm, the band lays back: lighter drums and guitar, so the tune carries.
 // In a fight (heat) the whole kit and both amps come in.
 const Music = {
-  on: true, step: 0, next: 0, heat: 0, track: 0, tracks: SONGS,
+  on: true, step: 0, next: 0, heat: 0, track: 0, tracks: SONGS, picked: false,
+  // a map starts on its own track; a jukebox choice then holds until the next map
+  level(i) { this.picked = false; this.queued = undefined; this.on = true; this.heat = 0; this.setTrack(i); },
+  pick() { this.picked = true; this.queued = undefined; this.on = true; this.setTrack(this.track + 1); },
   setTrack(i) { this.track = i % this.tracks.length; this.step = 0; },
   // changes on the next bar line, so the tune never trips over itself
-  cue(i) { if (i !== this.track) this.queued = i; },
+  // the map's scripts ask through here, so they never override the player
+  cue(i) { if (!this.picked) this.queued = i === this.track ? undefined : i; },
   update() {
     const c = Snd.ctx;
     if (!c || !this.on || G.mode !== 'play') { this.next = 0; return; }

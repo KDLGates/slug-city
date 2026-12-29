@@ -10,8 +10,18 @@ Rooms that share an edge are open to each other along it. For a doorway, leave a
 ## Head
 
 `id`, `name`, `size: 'section'` (a test piece, held to the section's size rules), `par`, `loud` (rect where the action is),
-`music`, `kit` (what the player starts with), `won`, `start: [x, z, facing]`, and optionally `marks`, `rain`, `keyObj`
+`music` (the map's default track, see below), `kit` (what the player starts with), `won`, `start: [x, z, facing]`, and optionally `marks`, `rain`, `keyObj`
 (`{ keyColour: beatId }`), `quips`, `looks`.
+
+## Music
+
+`music` is required: the track the map starts on and keeps. 0 Brine and Punishment, 1 Sodium Nights, 2 Slow Death Blues,
+3 Surf, Turf and Regret, 4 Meat Is Murder. A boss fight plays Sodium Nights and then returns to the map's track.
+
+Every map also needs at least one jukebox the player can reach: a prop, `{ type: 'jukebox', at: [x, z], r }`, where `r`
+is the wall behind it (0 north, 1 west, 2 south, 3 east). Using it moves to the next track, and that choice holds until
+the next map. Where a jukebox does not suit the place, hide it somewhere that does: a break room, a manager's office, a
+secret. The kit rejects a map without `music` or a jukebox.
 
 ## Ground
 

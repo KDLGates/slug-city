@@ -10,7 +10,7 @@
 // Secret: the store room's shelf that does not quite meet the wall.
 // ================================================================
 MapKit.register({
-  id: 'X1', name: 'HAPPY ENDINGS', par: '3:00', size: 'section',
+  id: 'X1', name: 'HAPPY ENDINGS', par: '3:00', size: 'section', music: 1,
   won: 'THE SUDS SETTLE. SOMEBODY OWES YOU A TOWEL.',
   kit: { own: { shotgun: true }, res: { cal: 60, shells: 18, drum: 0, rockets: 0, fuel: 0 }, nades: 2, cur: 'shotgun', armor: 25 },
   start: [2, 7, 'E'],
@@ -43,7 +43,7 @@ MapKit.register({
     { type: 'car', at: [8, 3], r: 1, t: 'carteal' }, { type: 'dumpster', at: [4, 0.65] }, { type: 'streetlamp', at: [13, 0.4] }, { type: 'trash', at: [14, 13] },
     { type: 'poster', at: [15.98, 4], r: 3, y: 1.5, w: 3, h: 1.13, t: 'graf1' },
     // front desk
-    { type: 'counter', at: [24, 4], r: 0, w: 3 }, { type: 'sofa', at: [21, 11.8], r: 2 }, { type: 'table', at: [27, 9.5] }, { type: 'arcade', at: [18, 2], r: 1 },
+    { type: 'counter', at: [24, 4], r: 0, w: 3 }, { type: 'sofa', at: [21, 11.8], r: 2 }, { type: 'table', at: [27, 9.5] }, { type: 'arcade', at: [18, 2], r: 1 }, { type: 'jukebox', at: [28, 1.5], r: 0 },
     // wash bay
     { type: 'counter', at: [42, 7], r: 1, w: 3 }, { type: 'barrier', at: [37, 3], r: 1 }, { type: 'barrier', at: [37, 11], r: 1 }, { type: 'car', at: [46, 2], r: 0, t: 'carred' }, { type: 'car', at: [46, 12], r: 0, t: 'carred' },
     { type: 'crate', at: [34, 0] }, { type: 'crate', at: [34, 14] }, { type: 'crate', at: [50, 7] }, { type: 'barrel', at: [49, -0.8] }, { type: 'barrel', at: [49, 14.8] }, { type: 'propane', at: [40, 15] },

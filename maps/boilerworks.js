@@ -9,7 +9,7 @@
 // 4. Tells: the balcony shows from the floor with its vest on it; the stash wall is cracked.
 // 5. Jokes: all in the pump room after the taps and in the break room.
 MapKit.register({
-  id: 'X2', name: 'BOILERWORKS', size: 'section', par: '5:00', loud: [0, -9, 105, 17], music: 0,
+  id: 'X2', name: 'BOILERWORKS', size: 'section', par: '5:00', loud: [0, -9, 105, 17], music: 4,
   kit: { own: { pistol: true, shotgun: true }, mag: { pistol: 15, shotgun: 8 }, res: { cal: 72, shells: 24 }, nades: 2, cur: 'shotgun', hp: 100, armor: 25, score: 0 },
   won: 'The boilers are yours. Nobody is going to thank you for the pressure.',
   start: [2, 6, 'E'],
@@ -55,7 +55,7 @@ MapKit.register({
     { type: 'valve', at: [45, 0.1], r: 0, label: 'TURN COLD TAP', y: 1, do: [{ count: 'taps' }, { wave: 'tap1' }] },
     { type: 'valve', at: [45, 11.9], r: 2, label: 'TURN HOT TAP', y: 1, do: [{ count: 'taps' }, { wave: 'tap2' }] },
     { type: 'boiler', at: [54, 1] }, { type: 'boiler', at: [54, 10] }, { type: 'boiler', at: [66, 1] }, { type: 'boiler', at: [66, 10] }, { type: 'crate', at: [60, 11] }, { type: 'cratemetal', at: [59.5, 0.5] }, { type: 'propane', at: [63, 6] }, { type: 'barrel', at: [52, 5] }, { type: 'crate', at: [56, 3] }, { type: 'cratemetal', at: [64, 11] }, { type: 'crate', at: [57, -7.5] },
-    { type: 'sofa', at: [73, 1], r: 0 }, { type: 'table', at: [76, 8] }, { type: 'vending', at: [81.4, 2], r: 3 },
+    { type: 'sofa', at: [73, 1], r: 0 }, { type: 'jukebox', at: [77, 0.5], r: 0 }, { type: 'table', at: [76, 8] }, { type: 'vending', at: [81.4, 2], r: 3 },
     { type: 'column', at: [90, 0] }, { type: 'column', at: [90, 10] }, { type: 'column', at: [98, 0] }, { type: 'column', at: [98, 10] }, { type: 'crate', at: [94, 5] }, { type: 'crate', at: [86, -3] }, { type: 'crate', at: [86, 13] }, { type: 'crate', at: [102, -3] }, { type: 'crate', at: [102, 13] },
     { type: 'crate', at: [94, -0.5] }, { type: 'crate', at: [94, 10.5] }, { type: 'crate', at: [99, 5] }, { type: 'barrel', at: [104, 2] }, { type: 'steamjet', at: [94, -2], t: 0 }, { type: 'steamjet', at: [94, 12], t: 1.5 },
   ],
