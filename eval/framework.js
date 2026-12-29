@@ -2,7 +2,7 @@
 'use strict';
 const path = require('path');
 const { load, ROOT } = require('./headless.js');
-const rules = require('./rules.js');
+const ruleset = require('./rules.js');
 
 const DT = 1 / 60;
 const DIFF = { easy: 0, '': 1, hard: 2 };
@@ -21,11 +21,12 @@ const boot = () => {
   for (const f of ['tools/playtest.js', 'eval/bot.js', 'eval/routes.js', 'eval/telemetry.js']) g.file(f);
   return g;
 };
-const levelIds = () => boot().run('LEVELS.map((l) => l.id)');
+const levels = boot().run('LEVELS.map((l) => [l.id, l.size || "level"])');
+const sizes = Object.fromEntries(levels.map(([id, size]) => [id, size]));
 
 // a warp is a level id, with -easy or -hard for the other difficulties
 const warps = {};
-for (const id of levelIds()) for (const d of Object.keys(DIFF)) warps[id + (d ? '-' + d : '')] = `${id} from the start, difficulty ${DIFF[d]}`;
+for (const id of Object.keys(sizes)) for (const d of Object.keys(DIFF)) warps[id + (d ? '-' + d : '')] = `${id} from the start, difficulty ${DIFF[d]}`;
 const parse = (warp) => { const [id, d = ''] = warp.split('-'); return { id, diff: DIFF[d] }; };
 
 const open = async ({ warp, seed = 1, bot = 'regular' }, spoiler = null) => {
@@ -72,7 +73,7 @@ module.exports = {
   spoil: { how: 'enemies cannot hurt much: nothing is at stake', open: (o) => open(o, 'toothless') },
   rubric: path.join(__dirname, 'rubric.md'),
   heuristics: { low: 0.3, back: 0.25 },
-  rules,
+  rules: ruleset(sizes),
   metrics: (run) => ({ deaths: run.events.filter((e) => e.kind === 'death').length, stuck: run.events.some((e) => e.kind === 'stuck') ? 1 : 0 }),
   open: (o) => open(o),
 };

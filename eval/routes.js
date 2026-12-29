@@ -26,7 +26,7 @@ var Routes = (() => {
     ],
     E1M4: [
       go('gift', 9.4, 8), go('floor', 22, 9), hold('plant', 22, 9, chain('plant')), go('freezer', 23, -24), go('smoke', 45, -17), go('cut', 28, 25), go('cab', 45.4, 27.4), go('prep', 57, 6), go('grill', 68, 6),
-      hold('richard', 70, 6, () => G.bossE.gone), go('dawn', 102.6, 6, { press: [106, 6, 'use'], until: () => G.mode === 'win' }),
+      hold('richard', 70, 6, () => G.bossE.gone), go('dawn', 102.9, 6, { near: 0.5, press: [104, 6, 'use'], until: () => G.mode === 'win' }),
     ],
   };
 
@@ -39,7 +39,8 @@ var Routes = (() => {
     if (b.kind === 'arena' || b.kind === 'holdout' || b.kind === 'task') steps.push({ id: b.id + ' fight', at: b.at, near: 4, until: done, hunt: b.id, fight: true, beat: b.id });
     else if (b.kind === 'boss') steps.push({ id: b.id + ' fight', at: b.at, near: 4, until: () => G.bossE.gone || G.bossE.dead, hunt: b.id, fight: true, beat: b.id });
     else if (b.foes) steps.push({ id: b.id + ' fight', at: b.at, near: 4, until: () => !G.enemies.some((e) => !e.dead && e.group === b.id), hunt: b.id, fight: true, beat: b.id });
-    if (b.kind === 'exit') steps.push({ id: b.id + ' button', at: [b.at[0], b.at[1]], near: 0.8, press: [b.button[0], b.button[1], 'use'], until: () => G.mode === 'win' });
+    // stand a stride off the button's wall
+    if (b.kind === 'exit') { const [bx, bz, side] = b.button, [ox, oz] = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] }[side]; steps.push({ id: b.id + ' button', at: [bx + ox * 0.9, bz + oz * 0.9], near: 0.5, press: [bx, bz, 'use'], until: () => G.mode === 'win' }); }
     return steps;
   });
 

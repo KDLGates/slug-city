@@ -96,6 +96,7 @@ var Bots = (() => {
       for (const q of G.pickups) {
         if (skipped.has(q) || Math.abs(q.y - p.y) > 1.4) continue;
         const d = Math.hypot(q.x - p.x, q.z - p.z); if (d >= bd) continue;
+        if (d < 0.6) { skipped.add(q); continue; } // standing on it and it was not taken: no use for it
         if (/medkit|snack|soda|footlong/.test(q.type) && p.hp > 75) continue;
         if (q.type === 'vest' && p.armor >= 80) continue;
         if (!G.world.los(p.x, p.y + 1.2, p.z, q.x, q.y + 0.5, q.z) && d > 9) continue;
@@ -105,6 +106,17 @@ var Bots = (() => {
         if (far < bd) { bd = far; best = q; }
       }
       return best;
+    };
+
+    // out of puddles and off burning floors, over shockwaves, out of the water. Belts only move you: walk across them.
+    const dodge = (inp) => {
+      const p = G.player; let ax = 0, az = 0;
+      for (const q of G.pools || []) { const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz); if (d < q.r + 0.4 && Math.abs(p.y - q.y) < 0.6) { ax += dx / (d + 0.05); az += dz / (d + 0.05); } }
+      const s = p.sec;
+      if (s.hurt && !s.drown && p.ground) { const l = s.loops[0], xs = l.map((a) => a[0]), zs = l.map((a) => a[1]); const u = [[p.x - Math.min(...xs), -1, 0], [Math.max(...xs) - p.x, 1, 0], [p.z - Math.min(...zs), 0, -1], [Math.max(...zs) - p.z, 0, 1]].sort((a, b) => a[0] - b[0])[0]; ax += u[1] * 2; az += u[2] * 2; }
+      if (s.drown) { const way = path && path[pi]; if (way) { ax = way.x - p.x; az = way.z - p.z; } inp.jump = true; }
+      for (const q of G.rings || []) if (!q.hit) { const g = Math.hypot(p.x - q.x, p.z - q.z) - q.r; if (g > 0 && g < 2.2) inp.jump = true; }
+      if (Math.hypot(ax, az) > 0.2) move(inp, ax, az);
     };
 
     // One tick. goal: { x, z, wait } where wait means "arrived: hold here"
@@ -117,7 +129,8 @@ var Bots = (() => {
       const gd = goal ? Math.hypot(goal.x - p.x, goal.z - p.z) : 0;
       let wx = 0, wz = 0, going = false;
 
-      if (target) {
+      // a camper holds only for a fight it can shoot at; a sleeper or a lost one would hold it for ever
+      if (target && (!P.camp || (target.awake && target.canSee))) {
         const e = target, d = Math.hypot(e.x - p.x, e.z - p.z);
         const want = weapon(d, e);
         if (A.cur !== want && !A.next && A.reloadT < 0) A.select(want);
@@ -191,7 +204,7 @@ var Bots = (() => {
       } else stall = 0;
       move(inp, wx, wz);
       if (unstick > 0) { unstick -= dt; inp.fwd = true; inp.left = side < 0; inp.right = side > 0; if (unstick < 0.15) inp.jump = true; }
-      T.dodge(inp);
+      dodge(inp);
       for (const q of G.projectiles) if (q.type === 'nade' && q.fuse < 1.6) { const dx = p.x - q.x, dz = p.z - q.z; if (Math.hypot(dx, dz) < 4.5) { move(inp, dx, dz); inp.sprint = true; inp.fire = false; } }
       // sprint over empty ground
       if (!target && going && !inp.back && !p.cover && gd > 6 && !p.dirs.length && P.turn > 4) inp.sprint = true;

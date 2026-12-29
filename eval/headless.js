@@ -50,6 +50,7 @@ function load(opts = {}) {
     R.vm = new Proxy({}, { get: () => __quiet }); R.mirrorRT = __quiet; R.camRT = __quiet; R.shared = __quiet; R.dawn = __quiet; R.sectorMeshes = []; R.scene = __quiet; R.buildSector = () => {}; R.dirty = new Set(); R.sheets = {}; R.spr = __quiet; R.items = __quiet;
     R.decals = { geometry: { attributes: { position: { count: 0, setY() {} } } } }; R.decalOwner = []; R.shadows = [];
     Object.setPrototypeOf(Tex, new Proxy({}, { get: () => ({ w: 64, h: 64, x: 0, y: 0 }) }));
+    Grime.update = () => {}; Grime.build = () => {};
     R.decal = () => {}; Snd.play = () => {}; drawWorld = () => {};
     G.manual = true;
   `, ctx);
