@@ -1,6 +1,6 @@
 # Full screen (browser version)
 
-1. The main menu has a Full screen button, and the pause menu's options have a Full screen setting. The button sits at the top right, on the title's row, and glows so it is noticed.
+1. The main menu has a Full screen button, and the pause menu has a Full screen setting, first in its options. The button sits at the top right, on the title's row, and glows so it is noticed.
 2. Both show the browser's real state, however it changed (Esc, the browser, the page around the game): the button reads "Full screen" or "Exit full screen", and the setting is ticked only while full screen.
 3. It is never saved or turned on by itself. A browser only allows it on a click.
 4. Where it cannot work (an embed that forbids it, a browser without it), neither control is shown.
