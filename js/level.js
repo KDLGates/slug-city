@@ -125,7 +125,7 @@ class Door {
     this.side = (this.along ? who.z > this.z : who.x > this.x) ? 1 : 0;
   }
   use(ai) {
-    if (!ai && this.staff && !this.open && !/^(back|bur|cabin)/.test(G.player.sec.id)) { Snd.play('locked', this); return G.say(pick(['STAFF ONLY. FOR NOW.', 'BOLTED FROM THE OTHER SIDE.', 'I KNOCKED. NOBODY EVER LETS ME IN.'])); }
+    if (!ai && this.staff && !this.open && !closetDoor(G.player.sec) && !/^(back|bur|cabin)/.test(G.player.sec.id)) { Snd.play('locked', this); return G.say(pick(['STAFF ONLY. FOR NOW.', 'BOLTED FROM THE OTHER SIDE.', 'I KNOCKED. NOBODY EVER LETS ME IN.'])); }
     if (!ai) {
       if (this.from && G.player.sec.id === this.from) { Snd.play('locked', this); return G.say('JAMMED FROM THE OTHER SIDE.'); }
       if (this.latch && G.player.sec.id === this.latch) { this.locked = false; this.latch = null; Snd.play('click', this); G.navDirty(this.x0 - 1, this.z0 - 1, this.x1 + 1, this.z1 + 1); } // bolted on one side only: a short cut once you have been round
@@ -153,6 +153,9 @@ class Door {
     if (this.locked && (s.swing ? this.t === goal : Math.abs(s.c - tgt) < 1e-4)) G.navDirty(this.x0 - 1, this.z0 - 1, this.x1 + 1, this.z1 + 1);
   }
 }
+// The staff door of a closet: a room with no other way to walk out. null for any other room. Whoever is in one can
+// leave it. A gap too high to step through does not count (Boilerworks has one up to its catwalk)
+const closetDoor = (s) => { let found = null; for (const w of s.walls) if (w.nb) { const d = G.doors.find((q) => q.sec === w.nb); if (d && d.staff) found = d; else if (Math.abs(w.nb.f - s.f) <= STEP_H) return null; } return found; };
 // Nobody gets caught halfway: enemies pop, you are shoved into the room
 const crush = (g) => { const inb = (a, m) => a.x > g.x0 - m && a.x < g.x1 + m && a.z > g.z0 - m && a.z < g.z1 + m; for (const e of G.enemies) if (!e.dead && !e.T.boss && inb(e, 0.1)) e.hurt(9999, { blast: true, src: 'player', dx: 0, dz: 0 }); const p = G.player; if (g.push && inb(p, 0.35)) { p.x += g.push[0] * 0.12; p.z += g.push[1] * 0.12; p.sec = G.world.find(p.x, p.z, p.sec) || p.sec; p.leaveCover(); p.vault = null; } };
 // An opening that can be closed off for a fight: a sector whose ceiling comes down as a wall.

@@ -35,7 +35,7 @@ Things that have gone wrong before:
 
 - **Rooms that share an edge are open to each other along it.** For a doorway, leave a 1 m gap and put a link in it.
 - **A fight must shut every way onward** (F5). List each shutter or door in the beat's `seal`; a shutter does not close just by being there. A bot once took a key in the middle of a holdout and walked out.
-- **A `marksman` goes in a beat's `foes`, never in a wave, squad or boss's `adds`.** One sent as a reinforcement stayed behind the closet door and stalled the fight. The cause was not found, so the kit refuses it.
+- A `marksman` can be placed in a beat's `foes` or sent in a wave, squad or boss's `adds`. A sent one steps out of the closet and then hunts, so place him in `foes` when you want him on a particular perch.
 - **A step is at most 0.55 m.** Use `stairs` or a `slope`, or keep hand-made steps to 0.5.
 - **Enemies cannot ride lifts.** Do not put anything a fight needs up one.
 - **Every wave needs a `line`**, and every secret a `tell`.
@@ -79,7 +79,7 @@ await PT.wait(25); // again, until it says FINISHED; every result so far is in P
 
 - Compare with the outcome table in the spec, which is for skill 0.5. Then add a low-skill and a high-skill run to see who it is too hard or too easy for.
 - Every run should say `win`. `TIMEOUT`, `BLOCKED` or `NO PATH` later in the map may be a soft-lock; treat it as one until shown otherwise.
-- `BLOCKED` or `NO PATH` in a room ending `_room` is a known fault in the kit: a player who follows enemies into a reinforcement closet is shut in, because its staff door does not open from inside. Report it; moving the closet does not cure it.
+- `BLOCKED` in a closet (a room ending `_room`) can be the bot catching on the doorway's corner. The player can open that door from inside, so check by hand before changing the map.
 - `play` with no such note usually means the bot reached the exit and missed the button.
 - `under fire` and `lulls` show whether the pressure rose and fell. The places listed after `deaths` show whether one fight does all the killing.
 - Runs are not seeded, so they differ each time. Do several before and after a change, and do not read much into one.
