@@ -62,6 +62,11 @@ MapKit.register({
     ['medkit', 56, -1.5], ['grenades', 58, -1.5], ['drum', 57, -2.4],
     ['shells', 63, 12], ['drum', 70, 16], ['medkit', 78, 16], ['shells', 84, -2], ['grenades', 84, 12],
   ],
+  // water where they wash, a sign on its way out, and a radio behind the shelf that gives the stash away
+  sounds: [
+    { at: [42, -1], sound: 'water', every: 2.3, vol: 0.35 }, { at: [42, 15], sound: 'water', every: 3.1, vol: 0.35 },
+    { at: [64, 13], sound: 'buzz', every: 4.7, vol: 0.3 }, { at: [57, 0], sound: 'static', every: 3.7, vol: 0.45 },
+  ],
   beats: [
     { id: 'lot', kind: 'explore', room: 'lot', at: [13, 7], objective: 'TRY THE FRONT DESK', say: 'HAND WASH. MY HANDS ARE FILTHY. PERFECT.' },
     { id: 'front', kind: 'skirmish', room: 'front', at: [26, 7], objective: 'GET BACK TO THE WASH BAY', foes: [['goon', 27, 5, 'W'], ['goon', 29, 9, 'W']] },

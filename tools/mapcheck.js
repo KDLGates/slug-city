@@ -88,6 +88,12 @@ window.MapCheck = (() => {
     const things = [...(m.props || []).map((p) => [p.type, ...p.at]), ...m.pickups, ...B.flatMap((b) => b.foes || []).map((f) => f.slice(0, 3))];
     const lost = things.filter(([, x, z]) => !rects.some((s) => inRoom(s, x, z)));
     rule(out, 'L2', 'things outside the map ' + lost.map(String).join(' '), lost.length, 0, 0);
+    // the way through turns: a string of rooms in one direction is a corridor however it is dressed
+    const way = [m.start, ...B.map((b) => b.at)], headings = [];
+    for (let i = 1; i < way.length; i++) { const dx = way[i][0] - way[i - 1][0], dz = way[i][1] - way[i - 1][1]; if (Math.hypot(dx, dz) >= 6) headings.push(Math.atan2(dz, dx)); }
+    let turns = 0, held = headings[0];
+    for (const h of headings) if (Math.abs(Math.atan2(Math.sin(h - held), Math.cos(h - held))) >= Math.PI / 3) { turns++; held = h; }
+    rule(out, 'G6', 'turns in the way through', turns, L.size === 'section' ? 2 : 4);
     rule(out, 'N1', 'letters in the name', m.name.length, 1, 18);
     rule(out, 'B1', 'beats', B.length, ...Z.B1);
     rule(out, 'P1', 'fights back to back', B.filter((b, i) => i && fight(b) && fight(B[i - 1])).length, 0, 0);
@@ -117,7 +123,9 @@ window.MapCheck = (() => {
       const here = M.rooms.filter((r) => r.id === b.room), prev = M.rooms.filter((r) => r.id === M.beats[n - 1]?.room);
       for (const l of M.links) {
         if (!here.some((r) => touch(box(r), l.rect)) || prev.some((r) => touch(box(r), l.rect))) continue;
-        const shut = (b.seal || []).includes(l.id) || l.type === 'staff' || l.type === 'hidden' || (l.type === 'locked' && !l.key);
+        // a sill too high to jump to is a view, not a way; a scripted wall is one only the story opens
+        const high = l.type === 'window' && here.every((r) => (l.f || 0) - (r.f || 0) >= 1.8), story = l.scripted && /break/.test(l.type);
+        const shut = high || story || (b.seal || []).includes(l.id) || l.type === 'staff' || l.type === 'hidden' || (l.type === 'locked' && !l.key);
         if (!shut && !M.rooms.some((r) => r.secret && touch(box(r), l.rect))) leaks.push(b.id + ':' + l.id);
       }
     });
@@ -167,7 +175,9 @@ window.MapCheck = (() => {
       const a = T.audit(i), bad = [...a.overlap, ...a.voids, ...a.stuck, ...a.unlinked, ...a.spawns].map(String);
       rule(out, 'L3', 'faults in the built map ' + bad.join(' '), bad.length, 0, 0);
       const r = PT.map(i), lifted = new Set(G.lifts.flatMap((l) => l.sec.walls.map((w) => w.nb && w.nb.id))); // ground a lift serves: the player's alone, by design
-      const cut = [...r.unreachable, ...Object.keys(r.walkableButCutOff).filter((id) => !lifted.has(id)), ...r.pickupsOutOfReach, ...r.offWall].map(String);
+      // a window sill too high to jump to is a view (F5): nobody is meant to stand in it
+      const ports = new Set(L.spec.links.filter((l) => l.type === 'window' && L.spec.rooms.filter((q) => q.rect && q.rect[0] < l.rect[2] && q.rect[2] > l.rect[0] && q.rect[1] <= l.rect[3] && q.rect[3] >= l.rect[1]).every((q) => (l.f || 0) - (q.f || 0) >= 1.8)).map((l) => l.id));
+      const cut = [...r.unreachable.filter((id) => !ports.has(id)), ...Object.keys(r.walkableButCutOff).filter((id) => !lifted.has(id) && !ports.has(id)), ...r.pickupsOutOfReach, ...r.offWall].map(String);
       rule(out, 'L4', 'places or pickups that cannot be reached, or fittings off the wall ' + cut.join(' '), cut.length, 0, 0);
       walkRules(out, L.spec);
     }

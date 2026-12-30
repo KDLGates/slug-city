@@ -69,7 +69,7 @@ Tension and release is the point of P1 to P4: a fight, a breather with something
 5. Threat, a goon being 1: leech 0.25, drone 1, kegger 1.5, peeper 1.5, sudser 1.5, enforcer 2, marksman 2, masseur 2, bellhop 3, shellback 3.5, griller 3.5, bruiser 4, boss 12.
 6. A room that shuts behind the player holds all of its own enemies. The kit sees to this: they lie in wait, and any that strayed are put back as the door closes.
 7. A holdout lasts 20 to 60 seconds and sends at least two waves (H1).
-8. A fight cannot be walked out of onward: while an arena, holdout or boss fight runs, every way on is shut (F5). Ways back and into secrets may stay open. (Found by a bot that took a key mid-holdout and left.)
+8. A fight cannot be walked out of onward: while an arena, holdout or boss fight runs, every way on is shut (F5). Ways back and into secrets may stay open. A window with its sill 1.8 m or more above the floor is a view, not a way (the player cannot jump it), and a `scripted` breakable wall counts as shut because only the story opens it. (Found by a bot that took a key mid-holdout and left.)
 9. A boss room has at least four things to get behind (boss charges and fire need answers) and at least three supplies (H2).
 
 ## Warning and answer
@@ -85,6 +85,8 @@ Tension and release is the point of P1 to P4: a fight, a breather with something
 3. At least one fight has a second height (G3).
 4. No floor in a fight is more than 8 m from something to get behind (G4). Density is not enough if it is all in one corner.
 5. From the average spot in a fight, no more than 75% of its floor is in view (G5). A room with nothing out of sight is a shooting gallery. (The worst single spot was tried first: some spot sees nearly everything in any four-walled room, shipped fights the player liked included, so it said nothing.)
+
+6. The way through turns (G6): going beat to beat, the heading changes by 60° or more at least twice in a section and four times in a level. Moves under 6 m do not count. Added after four trial maps, built by designers with and without the map skill, all came out as straight chains of rooms.
 
 ## Enemies and supplies
 

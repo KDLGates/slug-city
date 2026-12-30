@@ -9,6 +9,14 @@ node eval/run.js report mybatch               # table, design rules, the runs wo
 node eval/run.js compare before after         # only differences bigger than luck
 ```
 
+## For one map
+
+`node eval/map.js <level id or map file> [--views]` is the designer's command: static rules, three bots, a table per beat and a picture from above.
+
+## Testing the tests
+
+`node eval/faults.js` makes the game worse seven ways and `node eval/mapfaults.js` makes a map worse six ways. Run them after changing a rule or a bot. On 2026-12-29 the game rules and run comparison noticed 7 of 7, and the static map rules 6 of 6. The bots' own results hardly moved for layout faults, so the static rules carry that part. A single stalled run in 30 happens now and then from the bot, so one stall alone proves little.
+
 A warp is a level id, with `-easy` or `-hard` for the other difficulties. Maps that are not in `maps/` load through `SLUG_MAPS=path.js`. `judge` and `live` in the kit call a model and cost money, so ask first.
 
 ## Parts
@@ -22,6 +30,7 @@ A warp is a level id, with `-easy` or `-hard` for the other difficulties. Maps t
 | `framework.js` | ties these to the kit |
 | `rules.js` | what a batch must show. Rules marked proposed have not been agreed by the owner |
 | `rubric.md` | what a model judge is asked |
+| `map.js`, `faults.js`, `mapfaults.js` | the designer's command, and the trials of both |
 | `kit/` | Fun Lab's kit (KDLGates/fun-lab), copied unchanged |
 
 Changing a level changes its route: after editing E1M1 to E1M4, check the matching steps in `routes.js`.

@@ -95,6 +95,7 @@ const MapKit = (() => {
     for (const r of m.rooms) { need(!r.style || STYLES[r.style], 'room ' + r.id + ': unknown style ' + r.style); need(!r.hazard || HAZARDS[r.hazard], 'room ' + r.id + ': unknown hazard ' + r.hazard); need(r.hazard !== 'conveyor' || r.push, 'room ' + r.id + ': a conveyor needs push'); need(r.rect || r.poly, 'room ' + r.id + ': needs rect or poly'); need(!r.in || rooms.has(r.in), 'room ' + r.id + ': is in unknown room ' + r.in); need(!r.secret || r.tell, 'room ' + r.id + ': a secret needs a tell'); }
     need((m.props || []).some((p) => p.type === 'jukebox'), 'no jukebox: every map needs one the player can reach');
     need(Number.isInteger(m.music) && !!Music.tracks[m.music], 'music: name a default track, 0 to ' + (Music.tracks.length - 1));
+    for (const s of m.sounds || []) need(SFX[s.sound] && s.at && s.every >= 0.3, 'sound ' + s.sound + ': needs a known sound, at: [x, z] and every (seconds, 0.3 or more)');
     for (const l of m.links) need(LINKS[l.type], 'link ' + l.id + ': unknown type ' + l.type);
     for (const c of m.closets || []) need((m.rooms.find((r) => r.id === c.room) || {}).rect && SIDE[c.side] !== undefined, 'closet ' + c.id + ': needs a rectangular room and a side');
     const foe = (list, where) => { for (const f of list || []) need(ETYPE[f[0]], where + ': unknown enemy ' + f[0]); };
@@ -226,7 +227,10 @@ const MapKit = (() => {
       else if (on.key) waiting.push({ when: () => G.keys[on.key], t });
       else if (on.done) waiting.push({ when: () => run.done[on.done], t });
     }
+    // the place's own noises, each from its spot; the offsets keep two alike from sounding as one
+    const emitters = (m.sounds || []).map((s, n) => ({ s, t: (n * 0.37) % s.every }));
     G.onTick = (dt) => {
+      for (const e of emitters) if ((e.t -= dt) <= 0) { e.t += e.s.every; Snd.play(e.s.sound, { x: e.s.at[0], z: e.s.at[1] }, e.s.vol ?? 0.6); }
       if (G.player.dead) return;
       for (const w of waiting) if (!w.fired && w.when()) { w.fired = true; act(w.t.do); }
       const h = run.hold; if (!h) return;
