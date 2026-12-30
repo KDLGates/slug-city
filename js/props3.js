@@ -61,4 +61,22 @@ Object.assign(TYPES, {
     p.build = (b) => { b.cyl(0, 0, 0.5, 1.7, 0.8, 'cratemetal', p.empty ? 'black' : 'saltpile', 8, 0.95, { wrap: 4 }); b.cyl(0, 0, 0, 0.5, 0.3, 'hazard', 'black', 8, 0.8, { wrap: 2 }); b.box(-0.03, 1.7, -0.03, 0.03, top - p.y, 0.03, 'chrome'); if (p.empty) b.cyl(0, 0, fl - p.y, fl - p.y + 0.3, 1.5, 'saltpile', 'saltpile', 9, 0.3); else b.cyl(0, 0, fl - p.y, fl - p.y + 0.06, 0.6, 'saltpile', 'saltpile', 8, 0.4); };
     p.destroy = () => { if (p.empty) return; p.empty = true; p.hp = Infinity; p.shootable = false; L.k = 0.3; p.rebuild(); Snd.play('clang', p); Snd.play('gas', p, 1.2); FX.after(0.25, () => { saltDump(p.x, p.z, p.sec, 3, 300); Snd.play('crash', p); }); if (!G.flags.hopper) { G.flags.hopper = true; G.say('SEASON TO TASTE.'); } };
   },
+  // ---- the great duck, in parts that stand on a floating floor (float: true in the map)
+  duckhead(p) {
+    p.hw = 1.9; p.hd = 2; p.h = 4.2; p.mat = 'soft'; p.label = 'BOOP'; const L = FX.lamp(p.x, p.y + 2.6, p.z - 2.6, 9, [1, 0.85, 0.35], 0.9), squeak = () => { if (G.time > (p.next || 0)) { p.next = G.time + 0.25; Snd.play('quack', p, 1.2); } return false; };
+    p.build = (b) => {
+      b.cyl(0, 0, 0, 1.1, 1.6, 'duck', null, 14, 1.9, { wrap: 5 }); b.cyl(0, 0, 1.1, 2.7, 1.9, 'duck', null, 14, 1.9, { wrap: 5 }); b.cyl(0, 0, 2.7, 3.7, 1.9, 'duck', null, 14, 1.35, { wrap: 5 }); b.cyl(0, 0, 3.7, 4.2, 1.35, 'duck', 'duck', 14, 0.5, { wrap: 4 });
+      b.box(-0.85, 1.45, -2.9, 0.85, 1.75, -1.5, 'duckbill'); b.box(-0.7, 1.15, -2.6, 0.7, 1.4, -1.5, 'duckbill');
+      for (const s of [-1, 1]) b.box(Math.min(s * 1.2, s * 1.72), 2.1, -1.35, Math.max(s * 1.2, s * 1.72), 2.8, -0.75, 'duckeye', { fit: true });
+    };
+    p.onHit = squeak; p.use = () => { squeak(); G.say(pick(['HELLO, HANDSOME.', 'SIX METRES OF RUBBER. NOBODY ASK.', 'WHO IS A BIG DUCK?'])); }; p.tick = () => { L.y = p.y + 2.6; };
+  },
+  ducktail(p) { p.hw = 1.3; p.hd = 0.6; p.h = 1.7; p.mat = 'soft'; p.build = (b) => { b.box(-1.3, 0, -0.6, 1.3, 0.8, 0.6, 'duck'); b.box(-0.9, 0.8, -0.1, 0.9, 1.3, 0.6, 'duck'); b.box(-0.45, 1.3, 0.2, 0.45, 1.7, 0.6, 'duck'); }; p.onHit = () => { Snd.play('quack', p); return false; }; },
+  duckwing(p, o) { p.hw = o.w || 1.1; p.hd = 0.32; p.h = 1.15; p.mat = 'soft'; p.build = (b) => { b.box(-p.hw, 0, -0.3, p.hw, 0.85, 0.3, 'duck'); b.box(-p.hw + 0.15, 0.85, -0.3, p.hw - 0.15, 1.15, 0.3, 'duck'); }; p.onHit = () => { if (Math.random() < 0.4) Snd.play('quack', p, 0.7); return false; }; },
+  // a tiled mouth in the wall that pours while the floor o.lift is rising
+  spout(p, o) {
+    p.hw = 0.7; p.hd = 0.35; p.h = 0.9; p.solid = false; p.mat = 'stone'; let on = false, t = 0;
+    p.build = (b) => { b.box(-0.7, 0, -0.35, 0.7, 0.9, 0.1, 'bathtile'); b.box(-0.45, 0.15, 0.1, 0.45, 0.6, 0.3, 'gold'); if (on) { b.box(-0.35, 0.2, 0.3, 0.35, 0.35, 1.1, 'water'); b.box(-0.35, -p.y - 2.4, 0.9, 0.35, 0.3, 1.1, 'water'); } };
+    p.tick = (dt) => { const l = G.lifts.find((q) => q.sec.id === o.lift), now = !!(l && l.moving); if (now !== on) { on = now; p.rebuild(); } if (on && (t -= dt) < 0) { t = 0.7; Snd.play('water', p, 0.8); } };
+  },
 });

@@ -178,7 +178,7 @@ MapKit.register({
       reward: ['medkit', 'drum', 'shells'], after: 'BAR IS CLOSED.', then: [{ unlock: 'kitdoor' }] },
     { id: 'kitchen', kind: 'skirmish', room: 'kitchen', at: [42, -3.4], checkpoint: true, objective: 'FIND THE BLUE CARD', foes: [['goon', 40, -8, 'S'], ['kegger', 49, -8], ['drone', 46, -8], ['goon', 50, -4]], say: 'HEALTH INSPECTOR. YOU FAILED.' },
     { id: 'office', kind: 'skirmish', room: 'office', at: [56.6, -7], foes: [['shellback', 59.8, -4], ['goon', 60, -8.8], ['goon', 57, -2.4]], say: 'SO THIS IS MIDDLE MANAGEMENT.' },
-    { id: 'roof', kind: 'task', room: 'roof', at: [23.6, -11.6], objective: 'CUT THE SHAKER LOOSE', need: 2, count: true, checkpoint: true, before: [['key', 57.4, -6], ['back door', 39.5, -10], ['stairs', 38, -13.5]], foes: [['goon', 20, -7, 'S'], ['goon', 9, -10, 'S'], ['marksman', 6, -7, 'E']],
+    { id: 'roof', kind: 'task', room: 'roof', at: [23.6, -11.6], objective: 'CUT THE SHAKER LOOSE', need: 2, count: true, checkpoint: true, before: [['key', 60.4, -6], ['back door', 39.5, -10], ['stairs', 38, -13.5]], foes: [['goon', 20, -7, 'S'], ['goon', 9, -10, 'S'], ['marksman', 6, -7, 'E']],
       use: [[20.4, -4.4, 'use', 21.4, -4.4], [8, -5.4, 'use', 9, -5.4]], talk: [['YOU', 'THAT IS A LOT OF SALT.'], ['DEE', 'TWO WINCHES. AND THE DON SLEEPS RIGHT BEHIND THAT YARD.']], then: [{ topple: 'shaker' }, { say: 'TIMBER.' }] },
     { id: 'yard', kind: 'arena', room: 'yard', at: [30, -24], objective: 'CLEAR THE YARD', doors: ['yardE', 'yardN', 'dockW', 'yardM'], before: [['fire escape', 25, -18]],
       foes: [['goon', 6, -25, 'E'], ['goon', 0, -24, 'E'], ['enforcer', 24, -31], ['enforcer', 12, -32, 'S'], ['goon', -9, -29, 'E']],

@@ -172,9 +172,9 @@ class Seal {
   }
 }
 class Lift {
-  constructor(id, f1, speed = 1.7) { this.sec = G.world.byId[id]; this.f0 = this.sec.f; this.f1 = f1; this.up = false; this.speed = speed; G.lifts.push(this); }
-  toggle() { this.up = !this.up; Snd.play('lift', G.player); }
-  update(dt) { const s = this.sec, t = this.up ? this.f1 : this.f0; if (Math.abs(s.f - t) < 1e-4) { if (this.moving) { this.moving = false; const l = s.loops[0]; G.navDirty(l[0][0] - 1, l[0][1] - 1, l[2][0] + 1, l[2][1] + 1); } return; } this.moving = true; s.f = approach(s.f, t, this.speed * dt); R.touchSector(s); }
+  constructor(id, f1, speed = 1.7, delay = 0) { this.delay = delay; this.sec = G.world.byId[id]; this.f0 = this.sec.f; this.f1 = f1; this.up = false; this.speed = speed; G.lifts.push(this); }
+  toggle(quiet) { this.up = !this.up; this.wait = this.up ? this.delay : 0; if (!quiet) Snd.play('lift', G.player); }
+  update(dt) { if (this.wait > 0) { this.wait -= dt; return; } const s = this.sec, t = this.up ? this.f1 : this.f0; if (Math.abs(s.f - t) < 1e-4) { if (this.moving) { this.moving = false; const l = s.loops[0], xs = l.map((q) => q[0]), zs = l.map((q) => q[1]); G.navDirty(Math.min(...xs) - 1, Math.min(...zs) - 1, Math.max(...xs) + 1, Math.max(...zs) + 1); } return; } this.moving = true; s.f = approach(s.f, t, this.speed * dt); R.touchSector(s); }
 }
 class BreakWall {
   constructor(id, o = {}) { const s = G.world.byId[id]; Object.assign(this, { sec: s, broken: false, ...o }); const l = s.loops[0], xs = l.map((p) => p[0]), zs = l.map((p) => p[1]); this.x0 = Math.min(...xs); this.x1 = Math.max(...xs); this.z0 = Math.min(...zs); this.z1 = Math.max(...zs); G.breakwalls.push(this); }

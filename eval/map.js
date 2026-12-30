@@ -11,8 +11,9 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const DIFF = ['-easy', '', '-hard'];
 const play = async ({ id, diff, bot, seed }) => {
   const fw = require('./framework.js'), r = await fw.open({ warp: id + DIFF[diff], seed, bot }, process.env.SLUG_SPOIL || null);
-  while (!r.over() && r.now() < fw.tempo.limit) r.step(1);
-  return { bot, seed, over: r.over() || { win: false, why: 'ran out of time' }, ...r.stats(), over_: undefined };
+  const { low: LOW, back: BACK } = fw.heuristics; let low = null, close = 0; // a close call, as eval/kit/interest.js counts it
+  while (!r.over() && r.now() < fw.tempo.limit) { r.step(fw.tempo.look); const h = r.look().health; if (low !== null && h >= low + BACK) { close++; low = null; } if (h <= LOW && (low === null || h < low)) low = h; }
+  return { close, bot, seed, over: r.over() || { win: false, why: 'ran out of time' }, ...r.stats(), over_: undefined };
 };
 
 if (!isMainThread) {
@@ -47,7 +48,7 @@ if (!isMainThread) {
     console.log(`\n== playtests, difficulty ${diff}, ${seeds} seeds a bot`);
     for (const bot of bots) {
       const R = done.filter((r) => r.bot === bot);
-      console.log(`  ${bot.padEnd(8)} won ${R.filter((r) => r.win).length}/${R.length}  ${f1(mean(R.map((r) => r.seconds)) / 60)} min  ${f1(mean(R.map((r) => r.deaths)))} deaths`);
+      console.log(`  ${bot.padEnd(8)} won ${R.filter((r) => r.win).length}/${R.length}  ${f1(mean(R.map((r) => r.seconds)) / 60)} min  ${f1(mean(R.map((r) => r.deaths)))} deaths  ${f1(mean(R.map((r) => r.close)))} close calls`);
     }
     for (const r of done.filter((q) => !q.win)) console.log(`  ${r.bot} seed ${r.seed}: ${r.over.why}`);
 

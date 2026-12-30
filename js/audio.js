@@ -138,6 +138,8 @@ const SFX = {
   seal(b, s) { SFX.squish(b, s); s.tone(b, { dur: 0.7, vol: 0.9, type: 'sawtooth', f0: 90, f1: 34 }); s.noise(b, { t: 0.1, dur: 0.6, vol: 0.9, type: 'bandpass', f0: 500, f1: 120, q: 1.6 }); },
   splash(b, s) { s.noise(b, { dur: 0.7, vol: 0.9, type: 'bandpass', f0: 1200, f1: 400, q: 0.7, att: 0.02 }); s.tone(b, { dur: 0.25, vol: 0.5, f0: 160, f1: 60 }); },
   steam(b, s) { s.noise(b, { dur: 1.5, vol: 0.4, type: 'highpass', f0: 2600, f1: 4200, att: 0.05 }); },
+  quack(b, s) { s.tone(b, { dur: 0.11, vol: 0.4, type: 'square', f0: 620, f1: 1250, att: 0.01 }); s.tone(b, { t: 0.1, dur: 0.16, vol: 0.32, type: 'square', f0: 1200, f1: 520 }); s.noise(b, { dur: 0.22, vol: 0.18, type: 'bandpass', f0: 2600, f1: 1400, q: 3 }); }, // a rubber duck, trodden on
+  tumble(b, s) { for (let i = 0; i < 4; i++) { s.tone(b, { t: i * 0.42, dur: 0.16, vol: 0.45, f0: 84, f1: 46 }); s.noise(b, { t: i * 0.42 + 0.05, dur: 0.2, vol: 0.2, type: 'bandpass', f0: 420, f1: 240, q: 1.2, att: 0.03 }); } }, // boots in a dryer
   bell(b, s) { for (const t of [0, 0.13]) { s.tone(b, { t, dur: 0.6, vol: 0.4, f0: 2100 }); s.tone(b, { t, dur: 0.4, vol: 0.2, f0: 4200 }); } },
   ram(b, s) { s.tone(b, { dur: 1.1, vol: 0.6, type: 'sawtooth', f0: 80, f1: 190, att: 0.05 }); s.noise(b, { dur: 1.1, vol: 0.5, type: 'bandpass', f0: 500, f1: 1400, q: 1, att: 0.05 }); },
   cloak(b, s) { s.tone(b, { dur: 0.35, vol: 0.4, f0: 1500, f1: 260 }); s.noise(b, { dur: 0.3, vol: 0.4, type: 'bandpass', f0: 3200, f1: 900, q: 3 }); },

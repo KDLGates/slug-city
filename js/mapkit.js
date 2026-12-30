@@ -34,6 +34,7 @@ const MapKit = (() => {
     open: { h: 3, ft: 'concrete', ct: 'ceildark', wt: 'concrete' },
     seal: { h: 3.4, ft: 'concrete', ct: 'ceildark', wt: 'concrete' },
     window: { h: 1.6, ft: 'planks', ct: 'ceildark', wt: 'darkwood' }, // f is the sill, about 1.1 above the floor
+    barred: { h: 1.6, ft: 'concrete', ct: 'ceildark', wt: 'concrete' }, // a window nobody gets through: the kit fits the bars
     swing: { h: 2.6, door: 'doorwood' }, metal: { h: 2.6, door: 'doormetal' },
     staff: { h: 2.6, door: 'doormetal' }, hidden: { h: 2.4, door: 'shelf' }, locked: { h: 3.2, door: 'doorblue' },
     break: { h: 2.2, crack: 'cracktile' }, bigbreak: { h: 4.6, crack: 'crackbrick', big: true },
@@ -85,7 +86,7 @@ const MapKit = (() => {
   const sectorsOf = (m) => [
     ...m.rooms.map(room),
     ...(m.stairs || []).flatMap(stairs),
-    ...(m.lifts || []).map((l) => { const s = STYLES[l.style || 'back']; return { ...s, id: l.id, rect: l.rect, f: l.from, c: l.c === undefined ? Math.max(l.from, l.to) + s.c : l.c }; }),
+    ...(m.lifts || []).map((l) => { const s = STYLES[l.style || 'back']; const { from, to, speed, delay, style, ...own } = l; if (l.poly) delete own.rect; return { ...s, ...own, f: l.from, c: l.c === undefined ? Math.max(l.from, l.to) + s.c : l.c }; }),
     ...m.links.map(linkSector),
     ...(m.closets || []).flatMap((c) => closet(c, m.rooms).sectors),
   ];
@@ -114,7 +115,7 @@ const MapKit = (() => {
         if (k === 'count' || k === 'hold' || k === 'objective') need(beats.has(v), where + ': no beat called ' + v);
         if (k === 'swap') need((m.props || []).some((p) => p.id === v.id) && v.t, where + ': no prop with id ' + v.id + ', or no texture to swap to');
         if (k === 'topple') need((m.props || []).some((p) => p.id === v), where + ': no prop with id ' + v);
-        if (k === 'lift') need(lifts.has(v), where + ': no lift called ' + v);
+        if (k === 'lift') for (const q of [].concat(v)) need(lifts.has(q), where + ': no lift called ' + q);
       }
     };
     for (const p of m.props || []) { need(TYPES[p.type], 'unknown prop ' + p.type); acts(p.do, 'prop ' + p.type); }
@@ -158,7 +159,7 @@ const MapKit = (() => {
       }
     }
     for (const c of m.closets || []) { doors[c.id] = new Door(c.id, { staff: true, auto: 2.5 }); via[c.id] = closet(c, m.rooms).point; }
-    for (const l of m.lifts || []) lifts[l.id] = new Lift(l.id, l.to, l.speed);
+    for (const l of m.lifts || []) lifts[l.id] = new Lift(l.id, l.to, l.speed, l.delay);
 
     // every scripted thing that can happen, in one place
     const beat = (id) => m.beats.find((b) => b.id === id);
@@ -168,7 +169,7 @@ const MapKit = (() => {
       wave: (v) => { const w = m.waves[v]; if (!G.waves[v]) return; G.spawnWave(v); if (w.line) G.say(w.line); },
       open: (v) => (seals[v] ? seals[v].open() : doors[v].free()), close: (v) => (seals[v] ? seals[v].close() : doors[v].seal(true)), unlock: (v) => doors[v].free(),
       blow: (v) => walls[v].blow(), checkpoint: (v) => G.checkpoint(v), reward: (v) => reward(v)(), quake: (v) => G.quake(v), stinger: () => Snd.play('stinger'),
-      lift: (v) => lifts[v].toggle(),
+      lift: (v) => [].concat(v).forEach((q, n) => lifts[q].toggle(n > 0)), // several at once make one noise
       swap: (v) => { const p = made[v.id]; p.o.t = v.t; p.rebuild(); if (v.lamp) FX.lamp(...v.lamp); }, // another picture on a sign, and light before it
       topple: (v) => made[v].topple(),
       hold: (v) => { if (!run.hold && !run.done[v]) { const b = beat(v); run.hold = { b, t: 0, i: 0 }; G.setObjective(v); G.checkpoint(v); Snd.play('stinger'); } },
@@ -187,10 +188,15 @@ const MapKit = (() => {
     };
 
     for (const p of m.props || []) {
-      const { type, at, r = 0, do: does, id, ...o } = p;
+      const { type, at, r = 0, do: does, id, float, ...o } = p;
       const q = S(type, at[0], at[1], r, does ? { ...o, act: () => act(does) } : o);
       if (id) made[id] = q;
+      if (float) { // rides the floor it stands on, for a lift that carries furniture
+        const s = q.sec, y = q.y - s.f, was = q.tick;
+        q.tick = (dt) => { if (Math.abs(q.y - y - s.f) > 1e-4) { q.y = y + s.f; q.bounds(); if (q.mesh) q.mesh.position.y = q.y; } if (was) was(dt); };
+      }
     }
+    for (const l of m.links) if (l.type === 'barred') { const [x0, z0, x1, z1] = l.rect, ns = x1 - x0 < z1 - z0; S('bars', (x0 + x1) / 2, (z0 + z1) / 2, ns ? 1 : 0, { y: l.f || 0, w: ns ? z1 - z0 : x1 - x0, h: l.h || LINKS.barred.h }); }
     for (const [t, x, z, y] of m.pickups || []) P(t, x, z, y);
     for (const [x, y, z, r, c, k] of m.lamps || []) FX.lamp(x, y, z, r, c, k);
     for (const n of m.npcs || []) S('regular', n.at[0], n.at[1], 0, { who: n.who, face: n.face, drop: n.drop });
@@ -224,6 +230,8 @@ const MapKit = (() => {
       if (b.kind === 'arena') Snd.play('stinger');
       if (b.kind === 'boss') { G.bossE.awake = true; Music.cue(1); Snd.play('stinger'); Snd.play('roar', G.bossE); }
     };
+    // a room made of parts (of: its id) is entered by any of them, once
+    for (const r of [...m.rooms, ...(m.lifts || [])]) if (r.of && enter[r.of]) { const f = enter[r.of]; if (!f.once) { let done = false; enter[r.of] = () => { if (!done) { done = true; f(); } }; enter[r.of].once = true; } enter[r.id] = enter[r.of]; }
     wireLevel(enter);
     if (boss) G.onBossDead = () => { for (const e of G.enemies) if (!e.dead && String(e.group).startsWith('w' + BOSSES[boss.boss[0]])) e.hurt(999, { blast: true, src: 'player', dx: 0, dz: 0 }); Music.cue(G.level.music); finish(boss); };
 
@@ -232,7 +240,7 @@ const MapKit = (() => {
     for (const t of m.triggers || []) {
       const on = t.on;
       if (on.zone) zone(...on.zone, () => act(t.do));
-      else if (on.enter) waiting.push({ when: () => G.player.sec.id === on.enter || G.player.sec.in === on.enter, t });
+      else if (on.enter) waiting.push({ when: () => G.player.sec.id === on.enter || G.player.sec.in === on.enter || G.player.sec.of === on.enter, t });
       else if (on.kill) waiting.push({ when: () => { const own = G.enemies.filter((e) => e.group === on.kill || e.group === 'w' + on.kill); return own.length > 0 && !own.some((e) => !e.dead) && !G.waves[on.kill] && !G.lateQ.some((q) => q.group === 'w' + on.kill); }, t });
       else if (on.key) waiting.push({ when: () => G.keys[on.key], t });
       else if (on.done) waiting.push({ when: () => run.done[on.done], t });
@@ -253,7 +261,7 @@ const MapKit = (() => {
     // heard the last fight and walked out would leave a fight that cannot be finished
     function recall(b) {
       for (const e of G.enemies) {
-        if (e.group !== b.id || e.dead || e.sec.id === b.room || e.sec.in === b.room) continue;
+        if (e.group !== b.id || e.dead || e.sec.id === b.room || e.sec.in === b.room || e.sec.of === b.room) continue;
         e.x = e.home.x; e.z = e.home.z; e.sec = G.world.find(e.x, e.z); e.y = G.world.fl(e.sec, e.x, e.z); e.path = null;
       }
     }

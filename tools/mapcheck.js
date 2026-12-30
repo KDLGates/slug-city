@@ -48,7 +48,7 @@ window.MapCheck = (() => {
   // the fights of a level: a kit map says which beats they are, a shipped one has only its chains
   const fightsOf = () => {
     const W = G.world, m = G.level.spec;
-    if (m) return m.beats.filter((b) => MapKit.FIGHT.includes(b.kind)).map((b) => ({ id: b.id, secs: new Set(W.sectors.filter((s) => s.id === b.room || s.in === b.room)), doors: (b.doors || []).length, squads: (b.squads || b.waves || b.adds || []).length, types: kitTypes(b) }));
+    if (m) return m.beats.filter((b) => MapKit.FIGHT.includes(b.kind)).map((b) => ({ id: b.id, secs: new Set(W.sectors.filter((s) => s.id === b.room || s.in === b.room || s.of === b.room)), doors: (b.doors || []).length, squads: (b.squads || b.waves || b.adds || []).length, types: kitTypes(b) }));
     return G.chains.map((c) => { const here = G.enemies.filter((e) => c.set.has(e.group)); return { id: c.id, secs: new Set(here.map((e) => e.sec)), doors: c.doors.length, squads: c.stages.length, types: [...here.map((e) => e.type), ...c.stages.flatMap((q) => q[0])] }; });
   };
   const stats = (i) => {
@@ -82,8 +82,8 @@ window.MapCheck = (() => {
   const beatRules = (out, L, Z) => {
     const m = L.spec, B = m.beats, typesIn = kitTypes, fight = (b) => MapKit.FIGHT.includes(b.kind);
     const faults = MapKit.validate(m); rule(out, 'V1', 'authoring faults ' + faults.join('; '), faults.length, 0, 0);
-    const rects = MapKit.sectorsOf(m), over = [];
-    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const p = rects[i], q = rects[j], a = p.rect, b = q.rect; if (a && b && p.in !== q.id && q.in !== p.id && Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.01 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.01) over.push(rects[i].id + '+' + rects[j].id); }
+    const rects = MapKit.sectorsOf(m), over = [], byId = new Map(rects.map((r) => [r.id, r])), inside = (p, q) => { for (let r = p; r && r.in; r = byId.get(r.in)) if (r.in === q.id) return true; return false; };
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const p = rects[i], q = rects[j], a = p.rect, b = q.rect; if (a && b && !inside(p, q) && !inside(q, p) && Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.01 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.01) over.push(rects[i].id + '+' + rects[j].id); }
     rule(out, 'L1', 'overlapping rooms ' + over.join(' '), over.length, 0, 0);
     const things = [...(m.props || []).map((p) => [p.type, ...p.at]), ...m.pickups, ...B.flatMap((b) => b.foes || []).map((f) => f.slice(0, 3))];
     const lost = things.filter(([, x, z]) => !rects.some((s) => inRoom(s, x, z)));
@@ -120,12 +120,12 @@ window.MapCheck = (() => {
     const leaks = [];
     M.beats.forEach((b, n) => {
       if (!['arena', 'holdout', 'boss'].includes(b.kind) || !b.room) return;
-      const here = M.rooms.filter((r) => r.id === b.room), prev = M.rooms.filter((r) => r.id === M.beats[n - 1]?.room);
+      const part = (r, id) => r.id === id || (id && r.of === id), here = M.rooms.filter((r) => part(r, b.room)), prev = M.rooms.filter((r) => part(r, M.beats[n - 1]?.room)); // of: a room made of parts
       for (const l of M.links) {
         if (!here.some((r) => touch(box(r), l.rect)) || prev.some((r) => touch(box(r), l.rect))) continue;
         // a sill too high to jump to is a view, not a way; a scripted wall is one only the story opens
         const high = l.type === 'window' && here.every((r) => (l.f || 0) - (r.f || 0) >= 1.8), story = l.scripted && /break/.test(l.type);
-        const shut = high || story || (b.seal || []).includes(l.id) || l.type === 'staff' || l.type === 'hidden' || (l.type === 'locked' && !l.key);
+        const shut = high || l.type === 'barred' || story || (b.seal || []).includes(l.id) || l.type === 'staff' || l.type === 'hidden' || (l.type === 'locked' && !l.key);
         if (!shut && !M.rooms.some((r) => r.secret && touch(box(r), l.rect))) leaks.push(b.id + ':' + l.id);
       }
     });
@@ -136,7 +136,7 @@ window.MapCheck = (() => {
     const R = perRound(); let ammo = 0, hp = 0, low = 99;
     const found = (list) => { for (const t of list) { const g = GIVES[t]; if (g) ammo += g[1] * (R[g[0]] || 0); } };
     for (const b of B) {
-      const r = m.rooms.find((q) => q.id === b.room); if (r) found(m.pickups.filter(([, x, z]) => inRoom(r, x, z)).map(([t]) => t));
+      for (const r of m.rooms) if (b.room && (r.id === b.room || r.of === b.room)) found(m.pickups.filter(([, x, z]) => inRoom(r, x, z)).map(([t]) => t));
       hp += typesIn(b).reduce((n, t) => n + ETYPE[t].hp + (ETYPE[t].shield || 0), 0);
       if (fight(b) && hp) low = Math.min(low, ammo / hp);
       found(b.reward || []);
@@ -176,7 +176,7 @@ window.MapCheck = (() => {
       rule(out, 'L3', 'faults in the built map ' + bad.join(' '), bad.length, 0, 0);
       const r = PT.map(i), lifted = new Set(G.lifts.flatMap((l) => l.sec.walls.map((w) => w.nb && w.nb.id))); // ground a lift serves: the player's alone, by design
       // a window sill too high to jump to is a view (F5): nobody is meant to stand in it
-      const ports = new Set(L.spec.links.filter((l) => l.type === 'window' && L.spec.rooms.filter((q) => q.rect && q.rect[0] < l.rect[2] && q.rect[2] > l.rect[0] && q.rect[1] <= l.rect[3] && q.rect[3] >= l.rect[1]).every((q) => (l.f || 0) - (q.f || 0) >= 1.8)).map((l) => l.id));
+      const ports = new Set(L.spec.links.filter((l) => l.type === 'barred' || l.type === 'window' && L.spec.rooms.filter((q) => q.rect && q.rect[0] < l.rect[2] && q.rect[2] > l.rect[0] && q.rect[1] <= l.rect[3] && q.rect[3] >= l.rect[1]).every((q) => (l.f || 0) - (q.f || 0) >= 1.8)).map((l) => l.id));
       const cut = [...r.unreachable.filter((id) => !ports.has(id)), ...Object.keys(r.walkableButCutOff).filter((id) => !lifted.has(id) && !ports.has(id)), ...r.pickupsOutOfReach, ...r.offWall].map(String);
       rule(out, 'L4', 'places or pickups that cannot be reached, or fittings off the wall ' + cut.join(' '), cut.length, 0, 0);
       walkRules(out, L.spec);

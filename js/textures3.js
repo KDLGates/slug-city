@@ -21,5 +21,17 @@ function landmarkTextures() {
     for (let y = 84; y < 90; y++) for (let x = 0; x < 288; x++) p.mul(x, y, 0.5);
   });
   tex('busend', 80, 90, 'metal', (p) => { p.each((x, y) => shade([204, 150, 40], 0.82 + hash2(x >> 1, y >> 1, 6) * 0.2)); p.rect(8, 16, 64, 30, [22, 26, 40]).rect(10, 18, 60, 26, [70, 90, 116]); p.rect(16, 3, 48, 11, [16, 16, 20]).ctext('9 LAST', 5, [255, 170, 50], 1, 128); p.rect(6, 62, 14, 8, [255, 244, 200], 128).rect(60, 62, 14, 8, [255, 244, 200], 128); p.rect(0, 76, 80, 6, [60, 62, 70]); });
+  // The Wet Spot: a rubber duck the size of a van, its neon cousin over the door, and doors for the big dryers
+  tex('duck', 64, 64, 'soft', (p) => p.each((x, y) => shade([250, 206, 40], 0.86 + hash2(x >> 2, y >> 2, 7) * 0.12 + Math.sin(y / 64 * TAU) * 0.05)));
+  tex('duckbill', 32, 32, 'soft', (p) => p.each((x, y) => shade([240, 116, 30], 0.86 + hash2(x >> 1, y >> 1, 3) * 0.16)));
+  tex('duckeye', 32, 32, 'glass', (p) => { p.each(() => [246, 246, 240]); p.disc(16, 16, 13, [20, 18, 26]); p.disc(11, 10, 4, [255, 255, 255], 128); });
+  tex('signduck', 128, 112, 'glass', (p) => {
+    p.each(() => [14, 22, 34]); const Y = [255, 214, 60], O = [255, 130, 40], B = [90, 220, 255];
+    p.disc(58, 62, 27, Y, 128).disc(58, 62, 24, [40, 34, 24]); p.disc(80, 34, 17, Y, 128).disc(80, 34, 14, [40, 34, 24]);
+    p.rect(96, 32, 18, 3, O, 128).rect(96, 41, 14, 3, O, 128).rect(112, 32, 3, 9, O, 128); p.disc(84, 30, 3, [255, 255, 255], 128);
+    p.line(28, 58, 16, 40, Y, 128).line(16, 40, 36, 48, Y, 128); for (let i = 0; i < 3; i++) p.line(44 + i, 62, 68 + i, 70, Y, 128);
+    for (let x = 6; x < 122; x++) { const y = 92 + Math.round(Math.sin(x / 7) * 3); p.rect(x, y, 1, 3, B, 128).rect(x, y + 10, 1, 2, B, 128); }
+  });
+  tex('dryerdoor', 45, 83, 'metal', (p) => { p.each((x, y) => shade([214, 220, 224], 0.84 + hash2(x >> 1, y >> 1, 8) * 0.14 - (x < 2 || x > 42 ? 0.25 : 0))); p.disc(22, 42, 20, [120, 126, 134]).disc(22, 42, 17, [30, 26, 34]).disc(22, 46, 12, [92, 54, 40]).disc(18, 38, 5, [120, 90, 70]); p.rect(38, 38, 5, 9, [60, 62, 70]); p.rect(6, 4, 33, 9, [40, 44, 60]); p.rect(8, 6, 6, 5, [255, 80, 60], 128).rect(17, 6, 6, 5, [90, 255, 120], 128); p.ctext('BIG LOAD', 70, [40, 44, 60]); });
   tex('saltpile', 32, 32, 'stone', (p) => p.each((x, y) => { const v = 200 + hash2(x, y, 3) * 50; return [v, v, v]; }));
 }
