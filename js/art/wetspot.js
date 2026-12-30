@@ -39,6 +39,20 @@ ART.push(() => {
   card('wetprices', 96, 74, [60, 22, 40], [240, 170, 90], [['MENU', 6, [255, 190, 110]], ['DEEP     $40', 20, CREAM], ['DEEPER   $80', 31, CREAM], ['REGRET  $120', 42, CREAM], ['TALKING  +$5', 55, [240, 150, 180]], ['CRYING  FREE', 65, [240, 150, 180]]]);
   card('wetsocks', 80, 50, [240, 220, 90], [40, 34, 44], [['LOST SOCKS', 6, [180, 40, 40]], ['4,112', 19], ['FOUND', 31], ['0', 41]]);
   card('wetstoveplate', 80, 28, [150, 34, 30], [240, 210, 120], [['LADLE GENTLY', 6, CREAM], ['HE BITES', 17, [255, 210, 120]]]);
+  // tall arched windows with the steam lit behind them, and now and then somebody in it
+  const arch = (name, who) => tex(name, 48, 80, 'glass', (p) => {
+    p.each((x, y) => {
+      const dx = x - 23.5, r = y < 24 ? Math.hypot(dx, y - 24) : Math.abs(dx), lead = Math.abs(dx) < 1 || (y > 24 && (y - 24) % 14 < 1.5) || (y <= 24 && Math.abs(r - 11) < 0.9);
+      if (r > 23.5) return [0, 0, 0, 0]; if (r > 20 || y > 76) return GOLD; if (lead) return [44, 34, 40];
+      const body = who && (Math.hypot(dx - 5, y - 40) < 8 || ((dx - 5) ** 2 / 150 + (y - 64) ** 2 / 420 < 1) || (y > 22 && y < 36 && Math.abs(Math.abs(dx - 5) - 3 - (36 - y) * 0.12) < 1));
+      const pane = y < 24 ? [[255, 150, 90], [90, 210, 190]][r > 11 ? 1 : 0] : (((y - 24) / 14 | 0) + (dx > 0 ? 1 : 0)) % 2 ? [255, 214, 140] : [250, 190, 120];
+      return [...shade(pane, (body ? 0.34 : 0.7) + vnoise(x / 6, y / 10, 16, 61) * 0.3), 128];
+    });
+  });
+  arch('wetarch'); arch('wetarchwho', true);
+  // the fire door of a furnace: iron, rivets, and the heat behind the grate
+  tex('wetfire', 64, 64, 'metal', (p) => { p.each((x, y) => { const f = x > 11 && x < 52 && y > 14 && y < 46; if (f && x % 7 > 2) { const h = vnoise(x / 7, y / 9, 16, 71) + (y - 14) / 44; return h > 1.05 ? [255, 226, 130, 128] : h > 0.7 ? [255, 140, 44, 128] : [206, 58, 26, 128]; } return shade([74, 66, 70], 0.7 + vnoise(x / 5, y / 5, 16, 72) * 0.4); }); for (let i = 5; i < 64; i += 9) for (const e of [4, 59]) p.disc(i, e, 1.5, [140, 128, 126]).disc(e, i, 1.5, [140, 128, 126]); p.ctext('HOT WASH', 50, [255, 200, 110]); });
+  card('wetbertha', 96, 40, [150, 34, 30], [240, 210, 120], [['BIG BERTHA', 7, CREAM], ['DO NOT SLAP', 18, [255, 210, 120]], ['SHE SLAPS BACK', 28, [255, 210, 120]]]);
 });
 
 // anything hung up high: nobody bumps into it and no bullet stops at it
@@ -91,4 +105,13 @@ Object.assign(TYPES, {
   wetoils(p) { p.hw = 0.45; p.hd = 0.3; p.h = 0.8; p.hp = 50; p.pen = true; const L = FX.lamp(p.x, p.y + 1.1, p.z, 2.6, [1, 0.7, 0.35], 0.7); p.build = (b) => { b.box(-0.45, 0.7, -0.3, 0.45, 0.78, 0.3, 'darkwood'); for (const x of [-0.42, 0.36]) for (const z of [-0.27, 0.21]) b.box(x, 0, z, x + 0.06, 0.7, z + 0.06, 'darkwood'); b.box(-0.42, 0.25, -0.27, 0.42, 0.29, 0.27, 'darkwood'); b.box(-0.35, 0.29, -0.2, 0.3, 0.5, 0.2, 'wetlinen'); [[-0.3, 'greenpaint'], [-0.15, 'gold'], [0.02, 'redpaint']].forEach(([x, t]) => { b.cyl(x, -0.08, 0.78, 0.96, 0.05, t, null, 6); b.cyl(x, -0.08, 0.96, 1.04, 0.02, 'chrome', 'chrome', 5); }); for (const [x, h] of [[0.2, 0.14], [0.33, 0.2]]) { b.cyl(x, 0.08, 0.78, 0.78 + h, 0.04, 'white', 'white', 6); b.ball(x, 0.82 + h, 0.08, 0.02, 0.045, 0.02, 'wetbulb', { seg: 5, rings: 4, wrap: 1 }); } }; p.tick = () => { L.k = 0.65 + Math.sin(G.time * 11 + p.x) * 0.1; }; p.onDestroy = () => { L.k = 0; }; },
   // a repeating strip of tile along a wall, w metres each way
   wetfrieze(p, o) { p.hw = o.w || 4; p.hd = 0.03; p.h = o.h || 0.5; wetHang(p); p.build = (b) => { const n = Math.max(1, Math.round(p.hw * 2 / (p.h * 2))), w = p.hw * 2 / n; for (let i = 0; i < n; i++) b.sign(-p.hw + (i + 0.5) * w, p.h / 2, -0.02, 0, 1, w, p.h, o.t || 'wetgreek'); }; },
+  wetarch(p, o) { p.hw = o.w || 0.8; p.hd = 0.08; p.h = p.hw * 10 / 3; wetHang(p); p.build = (b) => { b.sign(0, p.h / 2, 0.06, 0, 1, p.hw * 2, p.h, o.who ? 'wetarchwho' : 'wetarch'); b.box(-p.hw - 0.08, -0.1, -0.05, p.hw + 0.08, 0.02, 0.12, 'gold'); }; },
+  // a fat steam main on hangers, w metres each way
+  wetmain(p, o) {
+    const r = o.thick || 0.42; p.hw = o.w || 6; p.hd = r; p.h = r * 2; wetHang(p);
+    p.build = (b) => { const oct = (x0, x1, k, t) => { for (const [h, d] of [[1, 0.42], [0.42, 1], [0.76, 0.76]]) b.box(x0, r - r * k * h, -r * k * d, x1, r + r * k * h, r * k * d, t); }; oct(-p.hw, p.hw, 1, 'wetcopper'); for (let x = -p.hw + 1.2; x < p.hw; x += 3) { oct(x - 0.1, x + 0.1, 1.16, 'rust'); b.box(x - 0.03, r * 2, -0.03, x + 0.03, Math.max(r * 2 + 0.1, p.sec.c - p.y), 0.03, 'black'); } };
+  },
+  // a chain from the ceiling: a hook, or a laundry bag that is not all laundry
+  wetchain(p, o) { p.hw = p.hd = 0.5; p.h = 1.3; wetHang(p); p.build = (b) => { const top = p.sec.c - p.y; for (let y = 1.2, i = 0; y < top; y += 0.2, i++) i & 1 ? b.box(-0.05, y, -0.015, 0.05, y + 0.22, 0.015, 'steel') : b.box(-0.015, y, -0.05, 0.015, y + 0.22, 0.05, 'steel'); if (o.bag) { b.ball(0, 0.5, 0, 0.46, 0.52, 0.46, 'wetbundle', { seg: 9, rings: 6, wrap: 2 }); b.cyl(0, 0, 0.95, 1.25, 0.16, 'wetlinen', 'wetlinen', 7, 0.05); if (o.bag === 'cash') b.box(-0.2, 0.9, 0.1, 0.16, 1.12, 0.14, 'cash'); } else { b.box(-0.04, 0.9, -0.04, 0.04, 1.22, 0.04, 'rust'); b.box(-0.04, 0.82, -0.04, 0.24, 0.9, 0.04, 'rust'); b.box(0.18, 0.9, -0.04, 0.24, 1.04, 0.04, 'rust'); } }; },
+  wetfire(p, o) { const r = o.size || 0.8; p.hw = r; p.hd = 0.12; p.h = r * 2; p.solid = false; p.mat = 'metal'; const L = FX.lamp(p.x + p.fx * 0.9, p.y + r, p.z + p.fz * 0.9, 5, [1, 0.5, 0.2], 0.9); p.build = (b) => { b.box(-r - 0.1, -0.02, -0.12, r + 0.1, r * 2 + 0.1, 0.02, 'rust'); b.sign(0, r, 0.09, 0, 1, r * 2, r * 2, 'wetfire'); b.box(r - 0.1, r * 0.8, 0.04, r + 0.02, r * 1.2, 0.16, 'steel'); }; p.tick = () => { L.k = 0.8 + Math.sin(G.time * 9 + p.x) * 0.1 + Math.sin(G.time * 23 + p.z) * 0.07; }; p.onDestroy = () => { L.k = 0; }; },
 });
