@@ -123,7 +123,7 @@ MapKit.register({
   pickups: [
     ['shells', -9, 9], ['bullets', -12.6, 1], ['snack', -14.6, -2.4],
     ['medkit', 6.2, 1], ['shells', 15.8, 2.6], ['bullets', 23.6, 2.6], ['shells', 20.8, 10.6], ['medkit', 15.4, 9], ['drum', 12.6, 13.4], ['grenades', 24.8, -2], ['drum', 8.8, -2.6],
-    ['keyred', 14.6, -10.2], ['shells', 9.8, -13.6], ['medkit', 17, -8], ['drum', 14, -13.4],
+    ['keyred', 12.6, -10, 1.08], ['shells', 9.8, -13.6], ['medkit', 17, -8], ['drum', 14, -13.4],
     ['launcher', 22, -12.6], ['rockets', 20.4, -10.6], ['rockets', 23.4, -10.6], ['vest', 23.4, -13.4], ['drum', 21, -11.4], ['grenades', 22.4, -14],
     ['medkit', 28.6, 25.6], ['grenades', 13.8, 19], ['vest', 24.8, 19.4], ['drum', 27.8, -7.4], ['shells', 29.4, 9.6],
     ['shells', 32, -15.8], ['medkit', 45.6, -15], ['drum', 32, -6.4], ['vest', 42.4, -15.8], ['bullets', 38, -10.4],
@@ -167,7 +167,7 @@ MapKit.register({
       squads: [[['leech', 'leech', 'leech', 'leech', 'leech', 'leech'], 'SOMETHING IS MOVING IN THE WASHERS.'], [['goon', 'drone', 'drone', 'kegger'], '"HEAVY LOAD COMING THROUGH!"'], [['enforcer', 'enforcer', 'sudser', 'kegger', 'drone', 'drone'], '"SPIN CYCLE, BOYS!"']],
       reward: ['medkit', 'shells'], after: 'RINSED.' },
     { id: 'counting', kind: 'skirmish', room: 'counting', at: [10, -7], checkpoint: true, objective: 'RED KEYCARD: COUNTING ROOM', foes: [['bruiser', 14.4, -8.4], ['goon', 11, -12.6, 'S'], ['goon', 16, -12.4], ['sudser', 8, -9, 'S'], ['goon', 13, -6.4]], say: 'SO THIS IS WHERE THEY GET THEIR HANDS DIRTY.' },
-    { id: 'hall', kind: 'explore', room: 'hall', at: [28.5, 2], before: [['key', 14.6, -10.2]], checkpoint: true, objective: 'RED DOOR TO THE BATHHOUSE', during: 'TURN BOTH TAPS: SHOWERS AND SAUNA', say: 'SMELLS LIKE EUCALYPTUS AND LIES.', talk: [['YOU', 'DEE, IS THAT... A DUCK?'], ['DEE', 'HE BATHES WITH IT. GET THE BATH RUNNING AND YOU CAN RIDE IT.'], ['YOU', 'I HAVE SAID YES TO WORSE.'], ['DEE', 'TWO TAPS. COLD IN THE SHOWERS, HOT IN THE SAUNA. ANY ORDER YOU LIKE.']] },
+    { id: 'hall', kind: 'explore', room: 'hall', at: [28.5, 2], before: [['key', 12.6, -11]], checkpoint: true, objective: 'RED DOOR TO THE BATHHOUSE', during: 'TURN BOTH TAPS: SHOWERS AND SAUNA', say: 'SMELLS LIKE EUCALYPTUS AND LIES.', talk: [['YOU', 'DEE, IS THAT... A DUCK?'], ['DEE', 'HE BATHES WITH IT. GET THE BATH RUNNING AND YOU CAN RIDE IT.'], ['YOU', 'I HAVE SAID YES TO WORSE.'], ['DEE', 'TWO TAPS. COLD IN THE SHOWERS, HOT IN THE SAUNA. ANY ORDER YOU LIKE.']] },
     { id: 'massage', kind: 'explore', room: 'massage', at: [24.4, 21.6], foes: [['masseur', 19, 23.2, 'E'], ['bruiser', 22.4, 21.8, 'E']], ambush: true, say: 'DEEP TISSUE. SHALLOW STAFF.', talk: [['INGA', 'YOU ARE ONE LARGE KNOT.'], ['YOU', 'YOU SHOULD SEE THE OTHER GUY.'], ['INGA', 'I HAVE. ALSO A KNOT. SHOES OFF.']] },
     { id: 'showers', kind: 'task', either: 'taps', room: 'showers', at: [32.4, -9.6], checkpoint: true, need: 1, count: true, objective: 'TURN THE COLD TAP IN THE SHOWERS', foes: [['goon', 36.2, -14.6], ['sudser', 44, -7.6], ['leech', 37, -11, 'W'], ['leech', 39, -10, 'W'], ['masseur', 45, -12.6]], use: [[46.86, -10, 'use', 45.9, -10]], say: 'RULE ONE: EYES UP.' },
     { id: 'steam', kind: 'task', either: 'taps', room: 'steam', at: [33, 24], checkpoint: true, need: 1, count: true, objective: 'TURN THE HOT TAP IN THE SAUNA', foes: [['masseur', 41.4, 25.2], ['goon', 38, 29], ['goon', 44, 29.4], ['peeper', 33, 31]], use: [[40, 32.88, 'use', 40, 31.4]], say: 'HOT, DAMP, FULL OF MEN SIGHING. NEVER AGAIN.' },
