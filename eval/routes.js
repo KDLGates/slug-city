@@ -17,11 +17,52 @@ var Routes = (() => {
     return steps;
   });
 
+  // What the nosy one gets up to between two steps: somewhere to climb, or something to press. Its own dice, as in bot.js.
+  const errands = () => {
+    let s = 0x1b873593 ^ Math.floor(Math.random() * 1e9), job = null, rest = 6, spent = 0; const rand = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; };
+    const been = new Map(), done = [], log = [], key = (q) => q.kind + Math.round(q.x) + ',' + Math.round(q.z), said = [];
+    const speak = G.say; G.say = function (t) { if (job && job.did && !job.heard) job.heard = t; return speak.apply(this, arguments); };
+    const pick = () => {
+      const p = G.player, N = G.nav, C = [];
+      for (const q of G.world.props) if (q.alive && q.use && Math.hypot(q.x - p.x, q.z - p.z) < 26 && !/^(button)$/.test(q.type)) C.push({ kind: 'press', x: q.x, z: q.z, y: q.sec ? G.world.fl(q.sec, q.x, q.z) : p.y, name: q.type, thing: q });
+      for (const d of G.doors) if (!d.open && (d.locked || d.shut) && Math.hypot(d.x - p.x, d.z - p.z) < 26) C.push({ kind: 'press', x: d.x, z: d.z, y: p.y, name: d.sec.id, thing: d });
+      for (let i = 0; i < 120; i++) { const a = rand() * TAU, r = 4 + rand() * 20, k = N.idx(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, p.y + rand() * 5); if (k < 0 || !N.ok[k] || N.cost[k] > 1) continue; if (Math.abs(N.y[k] - p.y) > 0.8) C.push({ kind: 'climb', x: N.cx(k), z: N.cz(k), y: N.y[k], name: N.sec[k].id }); }
+      const fresh = C.filter((q) => q.kind === 'press' && !been.has(key(q))); // buttons before ledges, as people do
+      for (let i = 0; i < 8 && C.length; i++) {
+        const q = fresh.length && rand() < 0.7 ? fresh.splice((rand() * fresh.length) | 0, 1)[0] : C.splice((rand() * C.length) | 0, 1)[0]; if ((been.get(key(q)) || 0) > 1) continue;
+        const near = q.kind === 'press' ? N.nearest(q.x, q.z, null, q.y) : N.idx(q.x, q.z, q.y); if (near < 0) continue;
+        const way = N.path(p.x, p.z, N.cx(near), N.cz(near), 20000, true, 0.8, p.y, N.y[near]); if (way && way.length < 60) { q.way = way; q.i = way.length > 1 ? 1 : 0; return q; }
+      }
+      return null;
+    };
+    return {
+      log, said, did: (x, z) => done.some((q) => Math.hypot(q[0] - x, q[1] - z) < 0.7),
+      // the controls for this tick, or null to get on with the level
+      go(dt) {
+        const p = G.player;
+        if (!job) { if ((rest -= dt) > 0) return null; job = pick(); rest = 3 + rand() * 7; if (!job) return null; spent = 0; been.set(key(job), (been.get(key(job)) || 0) + 1); }
+        spent += dt; const inp = {}, end = (how) => { log.push([job.kind, job.name, how]); job = null; };
+        if (spent > 16) { end('gave up'); return null; }
+        if (job.i < job.way.length) {
+          const q = job.way[job.i], d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 0.4 && Math.abs(q.y - p.y) < 1.2) { job.i++; return {}; }
+          const off = angDiff(yawTo(q.x - p.x, q.z - p.z), p.yaw); p.yaw += clamp(off, -7 * dt, 7 * dt); p.pitch *= 0.9; inp.fwd = Math.abs(off) < 0.5;
+          if (q.hop && inp.fwd && q.y > p.y + 0.4 && d < 2.2) { job.up = (job.up || 0) + dt; inp.jump = job.up % 0.5 < 0.1; }
+          return inp;
+        }
+        if (job.kind === 'climb') { end(Math.abs(p.y - job.y) < 0.7 ? 'got up' : 'fell short'); return null; }
+        const off = angDiff(yawTo(job.x - p.x, job.z - p.z), p.yaw); p.yaw += clamp(off, -7 * dt, 7 * dt); job.t = (job.t || 0) + dt;
+        if (Math.abs(off) < 0.1 && job.t > 0.3) { if (!job.did) { job.did = true; done.push([job.x, job.z]); inp.use = true; return inp; } if (job.t > 0.6) { if (job.thing.sec && G.doors.includes(job.thing) && job.heard) said.push([job.name, job.heard]); end('pressed'); } }
+        return inp;
+      },
+    };
+  };
+
   const create = (level) => {
     const steps = level.spec && kit(level.spec);
     if (!steps) throw new Error('No route for level ' + level.id + ': only kit maps have one');
     const order = level.spec && level.spec.beats.map((b) => b.id);
     let i = 0, since = 0, stage = 0, wait = 0, tries = 0;
+    let nose = null;
     const next = () => { i++; since = 0; stage = 0; wait = 0; tries = 0; };
     // returns the controls for one tick
     const drive = (dt, bot) => {
@@ -30,7 +71,9 @@ var Routes = (() => {
       while (s && s.until && !s.press && !s.shoot && s.until()) { next(); s = steps[i]; }
       // a chase can carry the bot into the next beat, whose doors shut behind it: do not walk back for a spot already passed, or for a straggler
       while (s && order && s.beat && (!s.until || s.loose) && !s.press && G.cp && order.indexOf(G.cp.id) > order.indexOf(s.beat)) { next(); s = steps[i]; while (s && s.until && !s.press && !s.shoot && s.until()) { next(); s = steps[i]; } }
+      if (nose && s && s.press && !s.until && stage === 0 && nose.did(...s.press)) { next(); return {}; } // it pressed that one already
       if (!s) return bot.input(dt, null);
+      if (bot.persona && bot.persona.nosy && !bot.target && stage === 0 && !p.dirs.length) { bot.watch(dt); if (!bot.target) { nose = nose || errands(); const q = nose.go(dt); if (q) return q; } }
       since += dt;
       const [x, z, y] = s.at, up = y !== undefined && Math.abs(y - p.y) > 1.2, d = Math.hypot(x - p.x, z - p.z) + (up ? 9 : 0), near = s.near || 0.8;
       const fighting = !!bot.target;
@@ -63,7 +106,7 @@ var Routes = (() => {
       }
       return bot.input(dt, { x, z, y, near, hunt: s.hunt && since > 6 ? s.hunt : null });
     };
-    return { drive, steps, get i() { return i; }, get since() { return since; }, get step() { return steps[Math.min(i, steps.length - 1)]; } };
+    return { drive, steps, get nose() { return nose; }, get i() { return i; }, get since() { return since; }, get step() { return steps[Math.min(i, steps.length - 1)]; } };
   };
   return { create };
 })();
