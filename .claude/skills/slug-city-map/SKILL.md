@@ -13,7 +13,7 @@ The aim is exceptional fun and engagement. This file is the order of work. The f
 | `docs/MAP-FORMAT.md` | how to write one: every room, link, action and beat the kit knows |
 | `docs/DESIGN.md` | tone, and difficulty by design |
 
-This is for maps built with the kit. The shipped levels (E1M1 to E1M4) are written by hand in `js/level.js` and `js/e1m*.js`. Edit those in place; only the rules that can be read from a built level apply to them, and the spec lists where they already fail.
+The shipped levels (E1M1 to E1M4) are kit maps in `maps/` and pass every rule. Edit them there, and keep them passing.
 
 ## 1. Idea before geometry
 
@@ -41,7 +41,7 @@ Left alone, a map comes out as boxes in a row with a door between each. Decide t
 
 ## 3. Write the map as data
 
-Copy the nearer example: `maps/carwash.js` (small and plain) or `maps/boilerworks.js` (nearly every feature). A map is one object passed to `MapKit.register`. Its beats decide all pacing; do not put timing or spawn code anywhere else. If the kit lacks something, add it to `js/mapkit.js` as data and to `docs/MAP-FORMAT.md`, not as a special case in the map.
+Copy the nearer example: `maps/carwash.js` (small and plain), `maps/boilerworks.js` (nearly every feature), or a shipped level: `maps/snugharbor.js` for open sky, water and a set piece that moves the player, `maps/bigrichards.js` for a boss. A map is one object passed to `MapKit.register`. Its beats decide all pacing; do not put timing or spawn code anywhere else. If the kit lacks something, add it to `js/mapkit.js` as data and to `docs/MAP-FORMAT.md`, not as a special case in the map.
 
 Things that have gone wrong before:
 
@@ -51,6 +51,11 @@ Things that have gone wrong before:
 - **A step is at most 0.55 m.** Use `stairs` or a `slope`, or keep hand-made steps to 0.5.
 - **Enemies cannot ride lifts.** Do not put anything a fight needs up one.
 - **Every wave needs a `line`**, and every secret a `tell`.
+- **The set piece needs a machine of its own.** The best parts of the shipped levels are props with a moving part (a shaker that topples, a duck that floats up, a boat that leaves, a skin that bursts), worked by an action the player takes. Build that prop first, look at it in the browser, then design the level round it.
+- **Nothing the player presses may undo the set piece.** Pressing Use in a pool once sent the water back down. Floors that move together are now fixed for you; check anything new by pressing Use everywhere near it.
+- **A landmark in the open must be tall and lit from inside.** Give its texture an alpha of 128, or the dark hides it past 30 m.
+- **Do not let the next room see the boss through an open doorway.** A bot killed Big Richard from the kitchen before the fight began.
+- **Cover that breaks still counts, but only some props count as cover.** `node eval/map.js` names the fight that lacks it.
 - Enemies need clear floor: not inside a table. A poster needs its texture `t`. An exit button's side is the wall it is on. Names over 18 characters run off the screen.
 
 ## Sound is part of the map
@@ -107,7 +112,7 @@ Change one thing at a time and compare before and after with the same seeds. `do
 
 ## 9. Ship
 
-Only when asked: add `js/mapkit.js` and then the map to `index.html`, after `js/e1m4.js` and before `js/main.js`. `npm run package` includes whatever `index.html` loads.
+Only when asked: add the map to `index.html` after the other `maps/` lines and before `js/hud.js`. Levels play in that order. `npm run package` includes whatever `index.html` loads.
 
 ## Content
 

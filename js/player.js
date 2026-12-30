@@ -367,7 +367,7 @@ class Player {
       const tx = best.x - this.camX, ty = best.y + (best.useY || best.h / 2) - this.camY, tz = best.z - this.camZ, D = Math.hypot(tx, ty, tz) || 1, q = W.ray(this.camX, this.camY, this.camZ, tx / D, ty / D, tz / D, D, { sector: this.viewSec });
       if (q.prop === best || q.t > D - 0.15 || q.kind === 'prop') return { prop: best, label: best.label };
     }
-    for (const l of G.lifts) if (this.sec === l.sec) return { lift: l, label: 'RIDE LIFT' };
+    for (const l of G.lifts) if (this.sec === l.sec && !l.fixed) return { lift: l, label: 'RIDE LIFT' };
     return null;
   }
   use() { const u = this.usable(); if (!u) return; if (u.prop) u.prop.use(); else if (u.door) u.door.use(); else u.lift.toggle(); }

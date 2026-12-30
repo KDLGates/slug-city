@@ -128,17 +128,7 @@ Ask these of every map, and answer them in its file:
 
 ## The shipped levels
 
-E1M1 to E1M4 are written by hand, so only the rules that can be read from a built level apply to them (F1–F3, G1–G5, E1, E2, S1–S3, R1). Where they fail today is recorded in the last section of this file, from a run of `MapCheck.report()`.
+E1M1 to E1M4 are kit maps in `maps/`, rebuilt in December 2026 to meet every rule here. `MapCheck.report()` passes them all.
+Threat per enemy (R1) climbs through the episode. Bot runs on normal:
 
-## Where the shipped levels fail
-
-From `MapCheck.report()` on 28 December 2026. They predate these rules and have not been changed to meet them.
-
-| Level | Fails |
-|---|---|
-| E1M1 | G4 9.5 m from cover (0–8), G5 90% in view (0–75), G1 49 m² per cover piece (1–45) |
-| E1M2 | G4 8.5, G5 79, G1 49, S3 1 (2–5) |
-| E1M3 | F1 2 fights (3–5), G4 12.5, G5 93, G1 220, S3 1 |
-| E1M4 | F1 1, G4 12.7, G1 59, E1 0 (1–4), S3 1 |
-
-The ramp (R1) passes. The clearest work is E1M3's courtyard, a large open floor with little to get behind.
+RESULTS

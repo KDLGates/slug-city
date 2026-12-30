@@ -29,8 +29,7 @@
   };
   const fittings = ([dx, dz]) => [
     ['crate', 131.4, 4.2], ['cratemetal', 129.6, 11.6], ['crate', 130.8, 11.8], ['sandbags', 128, 7.4, 1], ['lowwall', 126.8, 4.4, 0, { t: 'darkwood', w: 0.8 }], ['sandbags', 124.6, 4.6], ['sandbags', 124.6, 11.4], ['fishrack', 132.6, 12.2], ['barrel', 133.2, 3.7], ['icebox', 138, 3.6], ['crate', 139, 12.2], ['fishrack', 147, 4], ['cratemetal', 146, 11.8], ['meatbin', 145.4, 7.6, 1], ['sandbags', 149.4, 7.9, 1], ['barrel', 143, 12.3], ['propane', 150.6, 4],
-    ['lowwall', 142.6, 7, 1, { t: 'darkwood', w: 0.01 }],
-  ].filter((p) => p[4]?.w !== 0.01).map(([type, x, z, r = 0, o = {}]) => ({ type, at: [x + dx, z + dz], r, ...o }));
+  ].map(([type, x, z, r = 0, o = {}]) => ({ type, at: [x + dx, z + dz], r, ...o }));
   const wheelhouse = (n, [dx, dz]) => [
     { type: 'neon', at: [133.98 + dx, 8 + dz], r: 3, y: 3, w: 3.6, h: 0.7, t: 'signnecklace', c: [1, 0.9, 0.8], lr: 5, tough: true }, { type: 'neon', at: [142.02 + dx, 8 + dz], r: 1, y: 3, w: 2.2, h: 0.96, t: 'signrich', c: [1, 0.55, 0.25], lr: 5, tough: true },
   ];
@@ -96,7 +95,7 @@
       { type: 'counter', at: [8.4, -5], r: 1, w: 1.2, t: 'darkwood' }, { type: 'safe', at: [14.4, -7], r: 3, loot: ['drum', 'grenades', 'rockets'] }, { type: 'camdesk', at: [11, -8.5] }, { type: 'shelf', at: [6.35, -2], r: 1 }, { type: 'cash', at: [14, -8.4] }, { type: 'poster', at: [14.98, -3], r: 3, y: 1, t: 'poster2' },
       // ---- the court
       { type: 'lounger', at: [26.8, 4], r: 1 }, { type: 'lounger', at: [26.8, 7], r: 1 }, { type: 'lounger', at: [43.4, 5], r: 3 }, { type: 'lounger', at: [43.4, 11], r: 3 }, { type: 'umbrella', at: [26.6, 10] }, { type: 'umbrella', at: [43.6, 8] }, { type: 'umbrella', at: [25, 14.6] }, { type: 'umbrella', at: [32, -0.6] }, { type: 'plant', at: [20.6, -5.4] }, { type: 'plant', at: [50.4, 17.8] },
-      ...[[23.4, 12, 1], [23.4, 1, 1], [36, -3.4, 0], [47.6, 2, 1], [47.6, 11.6, 1], [28.6, 14.4, 0], [43.6, 14.6, 0], [28, -3.6, 0]].map(([x, z, r]) => ({ type: 'lowwall', at: [x, z], r, t: 'stucco', w: 1.4 })), { type: 'crate', at: [35, 13.6] }, { type: 'crate', at: [25.4, 17] }, { type: 'cratemetal', at: [50, 14.6] }, { type: 'crate', at: [43.6, -3] }, { type: 'cratemetal', at: [46.4, 6.6] }, { type: 'crate', at: [22, 9.4] }, { type: 'shelf', at: [31.2, 17.9], r: 2 }, { type: 'shelf', at: [46.6, -2.6] }, { type: 'vending', at: [36, 14.1], r: 2 }, { type: 'propane', at: [50.2, -9] }, { type: 'barrel', at: [49.8, 9.6] }, { type: 'icebox', at: [20.6, 13], r: 1 }, { type: 'lowwall', at: [35.5, 1.5], w: 1.4, t: 'pooltile' }, { type: 'lowwall', at: [35.5, 11.1], w: 1.4, t: 'pooltile' }, { type: 'bellcart', at: [45, 17] },
+      ...[[23.4, 12, 1], [23.4, 1, 1], [36, -3.4, 0], [47.6, 2, 1], [47.6, 11.6, 1], [28.6, 14.4, 0], [43.6, 14.6, 0], [28, -3.6, 0]].map(([x, z, r]) => ({ type: 'lowwall', at: [x, z], r, t: 'stucco', w: 1.4 })), { type: 'crate', at: [35, 13.6] }, { type: 'crate', at: [25.4, 17] }, { type: 'cratemetal', at: [50, 14.6] }, { type: 'crate', at: [43.6, -3] }, { type: 'cratemetal', at: [46.4, 6.6] }, { type: 'crate', at: [22, 9.4] }, { type: 'shelf', at: [31.2, 17.9], r: 2 }, { type: 'shelf', at: [46.6, -2.6] }, { type: 'vending', at: [36, 14.1], r: 2 }, { type: 'propane', at: [50.2, -9] }, { type: 'barrel', at: [49.8, 9.6] }, { type: 'icebox', at: [20.6, 13], r: 1 }, { type: 'lowwall', at: [35.5, 1.5], w: 1.4, t: 'pooltile' }, { type: 'lowwall', at: [35.5, 11.1], w: 1.4, t: 'pooltile' },
       ...[22.6, 28, 33, 39].map((x) => ({ type: 'lowwall', at: [x, -6.4], w: 1.3, t: 'planks' })), { type: 'crate', at: [31.2, -9.3] }, { type: 'crate', at: [40.6, -9.3] }, { type: 'plant', at: [38.4, -9.6] },
       { type: 'streetlamp', at: [20.6, 18], r: 2 }, { type: 'streetlamp', at: [41, 18], r: 2 }, { type: 'streetlamp', at: [50.6, 0], r: 3, c: [1, 0.4, 0.7] }, { type: 'neon', at: [36, -9.9], y: 4.9, w: 2.6, h: 0.78, t: 'signsuite', c: [1, 0.4, 0.6], lr: 5, tough: true }, { type: 'neon', at: [50.9, 6.3], r: 3, y: 3.6, w: 5, h: 1.25, t: 'signpier', c: [1, 0.85, 0.5], lr: 6, tough: true }, { type: 'poster', at: [23.4, -9.98], y: 3.7, w: 0.4, h: 0.3, t: 'room2' }, { type: 'poster', at: [30, 18.38], r: 2, y: 1.5, w: 0.4, h: 0.3, t: 'room1' }, { type: 'poster', at: [20.02, 5], r: 1, y: 1.2, w: 3, h: 0.94, t: 'graf3' },
       // ---- rooms
@@ -120,7 +119,7 @@
       { type: 'jukebox', at: [137.4, 9.2], r: 2 }, { type: 'bed', at: [139.9, 8.4], r: 2 },
       { type: 'helm', at: [133.4, 9.8], r: 3, label: 'CAST OFF', do: [{ flag: 'sail' }, { warp: { from: [132, 9.8], to: [132, 71.8] } }, { hold: 'sea' }, { talk: [['PEARL', 'HOLD ON TO SOMETHING, SAILOR.'], ['YOU', 'SUCH AS?'], ['PEARL', 'NOT ME.']] }] }, { type: 'helm', at: [133.4, 71.8], r: 3, label: null, do: [{ say: 'SHE STEERS HERSELF. I LIKE THAT IN A BOAT.' }] },
       { type: 'lighthouse', at: [111, 54], v: -0.62, stop: 98 }, { type: 'buoy', at: [120, 50], v: -6, from: 98, to: 188 }, { type: 'buoy', at: [160, 56], v: -6, from: 98, to: 188 }, { type: 'buoy', at: [140, 90], v: -6, from: 98, to: 188 }, { type: 'buoy', at: [184, 84], v: -6, from: 98, to: 188 },
-    ].filter((p) => p.type !== 'bellcart'),
+    ],
     pickups: [
       ['bullets', -10, 0.8], ['shells', -1, 8], ['snack', 2.8, 16.8],
       ['medkit', 17.4, 2.8], ['shells', 7.4, 11], ['bullets', 15, 14], ['drum', 9.4, 0], ['shells', 13.4, -5.4], ['medkit', 7, -8.2],
@@ -161,8 +160,8 @@
         squads: [[['leech', 'leech', 'leech', 'leech', 'goon', 'goon'], 'POOL IS OPEN. SO ARE THEIR MOUTHS.'], [['bellhop', 'enforcer', 'drone', 'drone'], '"BAGGAGE COMING THROUGH!"'], [['marksman', 'peeper', 'sudser', 'enforcer', 'goon'], '"EVERYBODY WITH A ROOM NUMBER, GET ON THE BALCONY!"'], [['bellhop', 'griller', 'enforcer', 'kegger', 'goon'], '"DID SOMEBODY ORDER A BARBECUE?"']],
         reward: ['snack', 'shells', 'drum'], after: 'POOL IS CLOSED.' },
       { id: 'suite', kind: 'skirmish', room: 'suite', at: [36, -13.4], checkpoint: true, objective: 'GATE KEY: THE HONEYMOON SUITE', before: [['stairs', 48.6, -8], ['walk', 36, -8]], foes: [['masseur', 42, -19], ['bruiser', 38, -19.4], ['peeper', 46, -21, 'W']], say: 'SORRY, GENTS. WRONG ROOM. NO. RIGHT ROOM.' },
-      { id: 'walk', kind: 'skirmish', room: 'boardwalk', at: [54.6, 6.2], before: [['key', 40, -18.6], ['door', 35.8, -8], ['stairs', 48.6, -8]], checkpoint: true, objective: 'RED GATE TO THE PIER', foes: [['goon', 61, 1], ['griller', 61.4, 10], ['peeper', 58, 12]], say: 'SALT AIR. THEY MUST HATE IT HERE.' },
-      { id: 'bait', kind: 'explore', room: 'bait', at: [58, 17.6], objective: 'TRY THE BAIT SHOP' },
+      { id: 'walk', kind: 'skirmish', room: 'boardwalk', at: [54.6, 6.2], before: [['key', 40, -18.6], ['door', 35.8, -8], ['stairs', 48.6, -8]], checkpoint: true, objective: 'RED GATE TO THE PIER', foes: [['goon', 61, 1], ['griller', 61.4, 10], ['peeper', 58, 12], ['enforcer', 62, 4.6], ['goon', 57, -4]], say: 'SALT AIR. THEY MUST HATE IT HERE.' },
+      { id: 'bait', kind: 'explore', room: 'bait', at: [58, 17.6], objective: 'TRY THE BAIT SHOP', foes: [['kegger', 60, 19], ['goon', 57, 22.6]] },
       { id: 'pier', kind: 'skirmish', room: 'pierA', at: [67.4, 5.6], checkpoint: true, objective: 'WALK THE PIER TO THE LIGHTHOUSE', foes: [['goon', 83, 5.6], ['bellhop', 87, 6.4], ['marksman', 89, 1], ['enforcer', 85, 0.6], ['marksman', 98.6, -1], ['goon', 93.4, 0.6], ['drone', 86, 3], ['drone', 92, 1]], say: 'THAT IS ONE LONG PIER. SOMEBODY IS COMPENSATING.' },
       { id: 'light', kind: 'arena', room: 'light', at: [103.4, -0.4], objective: 'CLEAR THE LIGHTHOUSE', seal: ['piergate'], doors: ['steps1', 'steps2', 'steps3'],
         foes: [['enforcer', 118, 8], ['goon', 115, 11], ['goon', 113, -7.6], ['sudser', 118.4, -3.4], ['marksman', 113.6, 1.4]],

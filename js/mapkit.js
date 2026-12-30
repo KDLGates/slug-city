@@ -147,6 +147,8 @@ const MapKit = (() => {
   const foe = ([type, x, z, face = 'W', o], beat) => E(type, x, z, YAW[face], { group: beat.id, ambush: beat.ambush ?? !!beat.seal, post: type === 'marksman', ...o });
 
   const build = (m) => () => {
+    // reserves wait until the player is in the room: one sent out to a fight started from the doorway was left behind the shutter
+    const partOf = (sec, id) => { for (let q = sec, n = 0; q && n < 4; q = G.world.byId[q.in], n++) if (q.id === id || q.of === id) return true; return false; };
     const made = {}, doors = {}, seals = {}, walls = {}, lifts = {}, via = {}, run = { count: {}, hold: null, done: {} };
     for (const l of m.links) {
       const k = LINKS[l.type];
@@ -161,6 +163,8 @@ const MapKit = (() => {
     for (const c of m.closets || []) { doors[c.id] = new Door(c.id, { staff: true, auto: 2.5 }); via[c.id] = closet(c, m.rooms).point; }
     for (const l of m.landings || []) via[l.id] = { x: l.at[0], z: l.at[1] }; // where boarders come over the side
     for (const l of m.lifts || []) lifts[l.id] = new Lift(l.id, l.to, l.speed, l.delay);
+    // floors that move together belong to whatever works them: standing on one part must not send it back alone
+    for (const q of [...(m.props || []), ...(m.triggers || []), ...m.beats.map((b) => ({ do: b.then }))]) for (const a of q.do || []) if (Array.isArray(a.lift)) for (const id of a.lift) lifts[id].fixed = true;
 
     // every scripted thing that can happen, in one place
     const beat = (id) => m.beats.find((b) => b.id === id);
@@ -210,7 +214,7 @@ const MapKit = (() => {
     let boss = null;
     for (const b of m.beats) {
       for (const f of b.foes || []) foe(f, b);
-      if (b.kind === 'arena') G.fight(b.id, [b.id], { doors: b.doors.map((d) => via[d]), squads: b.squads, done: () => finish(b) });
+      if (b.kind === 'arena') G.fight(b.id, [b.id], { inside: (p) => partOf(p.sec, b.room), doors: b.doors.map((d) => via[d]), squads: b.squads, done: () => finish(b) });
       if (b.kind === 'boss') {
         const [type, x, z, face = 'W'] = b.boss;
         boss = b; G.bossE = E(type, x, z, YAW[face], { ambush: true });
@@ -237,6 +241,15 @@ const MapKit = (() => {
     // a room made of parts (of: its id) is entered by any of them, once
     for (const r of [...m.rooms, ...(m.lifts || [])]) if (r.of && enter[r.of]) { const f = enter[r.of]; if (!f.once) { let done = false; enter[r.of] = () => { if (!done) { done = true; f(); } }; enter[r.of].once = true; } enter[r.id] = enter[r.of]; }
     wireLevel(enter);
+    // what rides a belt marked `load`: links and trimmings, all night, as far as the grinder if there is one
+    const belts = m.rooms.filter((r) => r.hazard === 'conveyor' && r.load);
+    if (belts.length) G.onDraw = (b) => {
+      for (const r of belts) {
+        const [x0, z0, x1, z1] = r.rect, [px, pz] = r.push, L = G.world.byId[r.id].lightCur, long = px ? x1 - x0 : z1 - z0, wide = px ? z1 - z0 : x1 - x0, v = px || pz, n = Math.ceil(long / 2.4);
+        const g = m.rooms.find((q) => q.in === r.id && q.hazard === 'grinder'), end = g ? long - Math.abs(px ? g.rect[2] - g.rect[0] : g.rect[3] - g.rect[1]) / 2 : long;
+        for (let i = 0; i < n; i++) { const u = (i * long / n + G.time * Math.abs(v)) % long; if (u > end) continue; const a = v > 0 ? u : long - u, c = wide / 2 + (((i * 7) % 5) - 2) * 0.2; b.tex(i % 3 ? 'fx_gut' : 'fx_rib', px ? x0 + a : x0 + c, r.f || 0, px ? z0 + c : z0 + a, 0.5, 0.28, L); }
+      }
+    };
     if (boss) G.onBossDead = () => { for (const e of G.enemies) if (!e.dead && String(e.group).startsWith('w' + BOSSES[boss.boss[0]])) e.hurt(999, { blast: true, src: 'player', dx: 0, dz: 0 }); Music.cue(G.level.music); finish(boss); };
 
     // things the player does that the map is waiting for

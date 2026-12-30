@@ -2,7 +2,7 @@
 
 A map is one object passed to `MapKit.register(spec)`. The kit (`js/mapkit.js`) validates it and builds it into a level;
 it throws with the list of faults if the spec is wrong. What a good map does is in [SPEC-MAPS.md](SPEC-MAPS.md).
-Worked maps: `maps/carwash.js` (small) and `maps/boilerworks.js` (every feature).
+Worked maps: `maps/carwash.js` (small), `maps/boilerworks.js` (most features) and the four levels the game ships.
 
 Coordinates are metres, +x east, +z south. A rect is `[x0, z0, x1, z1]`. Facings are `'N' 'S' 'E' 'W'`.
 Rooms that share an edge are open to each other along it. For a doorway, leave a 1 m gap between them and put a link in it.
@@ -27,7 +27,7 @@ secret. The kit rejects a map without `music` or a jukebox.
 
 `sounds` places the room's own noises: `{ at: [x, z], sound, every, vol? }`. `sound` is a name from `SFX` in `js/audio.js`,
 `every` the seconds between plays, `vol` how loud at the spot (0.6 if unset). It fades and pans with distance. Good ones
-for a place: `water`, `steam`, `gas`, `buzz`, `static`, `ring`, `ding`, `fire`, `arcade`, `flush`. Give each a
+for a place: `water`, `steam`, `gas`, `buzz`, `static`, `ring`, `ding`, `fire`, `arcade`, `flush`, `wave`, `gull`, `horn`, `tumble`. Give each a
 reason to be there, keep it quieter than a gun, and use one as the tell for a secret where it fits.
 
 ## Ground
@@ -38,9 +38,17 @@ reason to be there, keep it quieter than a gun, and use one as the tell for a se
 | `links` | `{ id, rect, type, f, h, key, msg, auto, from, latch, push, scripted, tex }` | fills a doorway |
 | `stairs` | `{ id, rect, from, to, dir, style, c }` | treads of 0.5 m or less, climbing toward `dir` |
 | `lifts` | `{ id, rect, from, to, speed, style, c }` | the player rides it; enemies cannot |
-| `closets` | `{ id, room, side, at }` | a staff door and a small room behind it, where reserves come from. `at` is metres along that wall from its west or north end |
+| `closets` | `{ id, room, side, at, skin, style }` | a staff door and a small room behind it, where reserves come from. `at` is metres along that wall from its west or north end |
+| `landings` | `{ id, at: [x, z] }` | a spot in the open where reserves turn up, usable wherever a closet id is: a gangplank, a rail they climb |
 
-**Styles:** `lot street lounge tile shed office back factory nest`.
+Any sector field (`ft`, `ct`, `wt`, `loT`, `light`, `c`…) set on a room or lift overrides its style; links take `ft`, `ct`, `wt`, `light` and
+`skin` (the door's texture). `ct: null` is open sky, and `c` is then how high the walls stand. A room given both `poly` and `rect` has the poly's
+outline, and closets measure from the rect. Lifts also take `poly`, `in` and `delay` (seconds before moving).
+
+**A room in parts:** `of: roomId` on a room or lift makes it part of that room. Entering any part counts once, and a fight there covers them all.
+**Belts:** `load: true` on a `conveyor` sends meat along it, as far as its `grinder`.
+
+**Styles:** `lot street lounge tile shed office back factory roof cold kitchen nest`.
 **Hazard floors:** `conveyor` (needs `push: [vx, vz]`), `grinder`, `hot`, `water`.
 **Slope:** `{ dir, rise }`, climbing from `f` toward `dir`.
 
@@ -48,6 +56,7 @@ reason to be there, keep it quieter than a gun, and use one as the tell for a se
 |---|---|
 | `open` | a gap |
 | `window` | shoot through or vault; set `f` to the sill height (about 1.1) |
+| `barred` | a window with bars fitted: see and shoot through, never climb |
 | `swing`, `metal` | ordinary doors |
 | `locked` | with `key` (`'blue'`…) opens to the key; without, only a script opens it (`msg` says why) |
 | `staff` | only script and enemies use it |
@@ -59,7 +68,7 @@ reason to be there, keep it quieter than a gun, and use one as the tell for a se
 
 | Key | Entry |
 |---|---|
-| `props` | `{ type, at: [x, z], r, do: [actions], label, y, … }` (`do` runs when a button, switch or valve is used) |
+| `props` | `{ type, at: [x, z], r, id, do: [actions], label, y, float, … }`. `do` runs when a button, switch, valve, winch or helm is used; `id` lets `topple` and `swap` find it; `float: true` rides the lift it stands on |
 | `pickups` | `[type, x, z, y?]` |
 | `lamps` | `[x, y, z, radius, [r, g, b], strength]` |
 | `npcs` | `{ who, at, face, drop }` |
@@ -76,7 +85,14 @@ Reserves walk out of their closet before doing anything else, so any enemy type 
 `{ key: colour }`, `{ done: beatId }`.
 
 **Actions**, one key each: `say`, `talk` (`[[speaker, line], …]`), `objective` (beat id), `wave`, `wake`, `open`, `close`,
-`unlock`, `blow`, `lift`, `checkpoint`, `reward` (pickup list), `quake`, `stinger`, `count` (a task beat), `hold` (start a holdout).
+`unlock`, `blow`, `lift`, `checkpoint`, `reward` (pickup list), `quake`, `stinger`, `count` (a task beat), `hold` (start a holdout),
+`topple` (prop id: whatever that prop does when it goes), `swap` (`{ id, t, lamp }`, another picture on a sign), `flag` (raises
+`G.flags[name]`, which props can watch), `warp` (`{ from: [x, z], to: [x, z] }`, moves the player by that much without a cut, for two copies of
+the same place). `lift` takes one id or a list. Floors in a list belong to what works them: the player cannot send one back from on top.
+
+**Set-piece props:** `shaker` (topples), `duckhead ducktail duckwing spout`, `lighthouse` and `buoy` (slide by while the `sail` flag is up), `helm`,
+`winch`, `stuffer` and `casing` (fills over `secs` once its `flag` is up; `topple` bursts it), `bigdog` (`topple` lays it out to the south and runs
+its `do`; `dawn: true` brings the morning), `polesign` (a lit sign where walls are low).
 
 ## Beats
 
@@ -98,8 +114,9 @@ Every beat: `{ id, kind, room, at }` plus any of `objective, say, talk, checkpoi
 
 ## Working on a map
 
-The game page does not load maps. In the browser console of a running game, load `tools/dbg.js`, `tools/playtest.js`,
-`tools/mapcheck.js`, `js/mapkit.js` and the map, then:
+`node eval/map.js <map file>` checks and plays a map with no browser. The page loads the maps listed in `index.html`. To try another there,
+in the browser console of a running game load `tools/dbg.js`, `tools/playtest.js`,
+`tools/mapcheck.js` and the map, then:
 
 | Call | Gives |
 |---|---|
@@ -107,5 +124,5 @@ The game page does not load maps. In the browser console of a running game, load
 | `MapCheck.check(i)` | every rule, passed or failed, with where |
 | `MapCheck.plan(i)` | a plan view with cover, sightlines and fights drawn over it (`MapCheck.planOff()` closes it) |
 | `MapCheck.curve(i)` | the pacing table, beat by beat |
-| `PT.routes[i] = MapKit.route(LEVELS[i].spec); PT.batch([[i, difficulty, skill]])` | bot playthroughs (`PT.res`) |
+| `PT.batch([[i, difficulty, skill]])` | bot playthroughs (`PT.res`) |
 | `T.level(i); T.start(); T.sheet([[x, z, yaw], …], cols)` | screenshots to look at |
