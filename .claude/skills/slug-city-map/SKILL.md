@@ -35,6 +35,8 @@ Left alone, a map comes out as boxes in a row with a door between each. Decide t
 - **A landmark** that names the place, seen from three or more beats and reached at the end. From one screenshot a stranger should be able to say where this is.
 - **No two rooms alike:** vary size, outline (use `poly`), ceiling, floor height and light. Outdoors, indoors, tight, tall.
 - **A real second level** in at least one fight that the player can get to, fight from, and be chased off.
+- **Open sky where the place is open.** A lot, a pier or a field walled in by tall brick reads as a courtyard. Low walls, fences, a far skyline.
+- **The landmark is seen before it matters.** In trials the set piece was often hidden until the last beat.
 - **Light to read by.** Dark is mood; black is a fault. Put a lamp where the next way is and where enemies come from.
 
 ## 3. Write the map as data
@@ -70,6 +72,8 @@ node eval/map.js maps/mine.js --diff 0   # Pinch of Salt; --diff 2 Hypertension
 - **Fix every static failure first.** These are what catch layout faults: in planted tests they caught stripped cover, unsealed fights, silent waves, missing supplies, one-kind enemy lists and empty quiet rooms, while the bots' results barely moved. A bot winning is not evidence that the layout is good.
 - **Never bend a check to get a pass.** Do not edit `tools/mapcheck.js` while designing a map. If a rule looks wrong, say so in your report and let the owner decide.
 - **A run that does not win** may be a soft-lock or the bot's fault. The line says where it stopped and what was awake. Check by hand before changing the map, and treat one stall in many seeds as a question.
+
+- **Run at least 8 seeds after any change to a set piece.** A boss that enters through a blown wall once stayed behind it in 11 runs of 24 and passed every static rule.
 
 ## 5. Read the numbers
 
