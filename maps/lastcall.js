@@ -74,7 +74,7 @@ MapKit.register({
   // floors over the fights. Each one meets a floor you already know at its own height
   decks: [
     // 9th: from Val's loft window along the shop fronts, and down to the pavement by the stoop
-    { id: 'balcony', rect: [13, 17.9, 32, 20], y: 3.6, thick: 0.2, t: 'planks', edge: 'rust', under: 'planks', rail: 'N', legs: 'rust' },
+    { id: 'balcony', rect: [21.4, 17.9, 32, 20], y: 3.6, thick: 0.2, t: 'planks', edge: 'rust', under: 'planks', rail: 'N', legs: 'rust' },
     // the Salt Lick: off the VIP gallery, out over the dance floor
     { id: 'catS', rect: [40.1, 12, 42, 18], y: 2.2, thick: 0.12, t: 'metalfloor', edge: 'neonstrip', under: 'black', rail: 'WE' },
     { id: 'catN', rect: [35.9, 10.2, 42, 12], y: 2.2, thick: 0.12, t: 'metalfloor', edge: 'neonstrip', under: 'black', rail: 'NWES' },
@@ -85,7 +85,7 @@ MapKit.register({
     { id: 'gantryW', rect: [2, -24.8, 12.6, -22.8], y: 4.5, t: 'metalfloor', edge: 'hazard', rail: 'NS', legs: 'rust' },
   ],
   steps: [
-    { id: 'balstep', rect: [8, 18.3, 13, 20], from: 0.2, to: 3.6, dir: 'E', t: 'planks', edge: 'rust' },
+    { id: 'balstep', rect: [16.4, 18.3, 21.4, 20], from: 0.2, to: 3.6, dir: 'E', t: 'planks', edge: 'rust' },
     { id: 'catstep', rect: [36, 12, 37.6, 15.4], from: -0.5, to: 2.2, dir: 'N' },
     { id: 'gantstep', rect: [-3.4, -24.8, 2, -22.8], from: 0, to: 4.5, dir: 'E', edge: 'hazard' },
   ],
@@ -122,8 +122,8 @@ MapKit.register({
     { type: 'lcboard', at: [8.6, -0.5], r: 0, y: 5.5 }, { type: 'lcbulbs', at: [3.6, 10], r: 1, y: 7.6 }, { type: 'lcbulbs', at: [17.6, 10], r: 1, y: 7.6 }, { type: 'lcbulbs', at: [28.6, 10], r: 1, y: 7.6 },
     { type: 'lcescape', at: [-1.4, 5], r: 1, y: 4.4 }, { type: 'lcescape', at: [9, 23.4], r: 2, y: 5.6 }, { type: 'lcwashing', at: [20.6, 22], r: 1, y: 8.4, w: 4 },
     { type: 'lowwall', at: [9, 20.4], w: 1.6, t: 'brick' }, { type: 'lowwall', at: [18, 20.4], w: 1.6, t: 'brick' }, { type: 'crate', at: [13.6, 21.4] }, { type: 'bench', at: [16.5, 23.6], r: 2 },
-    { type: 'neon', at: [31.9, 9.5], r: 3, y: 3.5, w: 6, h: 1.9, t: 'signsalt', c: [1, 0.35, 0.75], ly: -0.6, lr: 9, lk: 1.2, tough: true }, { type: 'neon', at: [31.9, 14.4], r: 3, y: 2.4, w: 2.2, h: 3, t: 'lcmartini', c: [0.6, 0.6, 1], lr: 7, tough: true }, { type: 'neon', at: [-1.9, 17], r: 1, y: 3.2, w: 4.6, h: 1.44, t: 'signsausage', c: [1, 0.55, 0.25], lr: 6, tough: true }, { type: 'neon', at: [-1.9, 7.4], r: 1, y: 2.6, w: 2.7, h: 1.58, t: 'signmotel', c: [1, 0.35, 0.7], lr: 6, tough: true }, { type: 'neon', at: [0.6, 19.9], r: 2, y: 3.1, w: 4, h: 1.25, t: 'signlaundry', c: [0.35, 0.8, 1], lr: 6, tough: true }, { type: 'neon', at: [26.7, 19.9], r: 2, y: 5.9, w: 4.6, h: 0.86, t: 'signgarage', c: [0.5, 0.7, 1], lr: 6, tough: true },
-    { type: 'neon', at: [12.5, 23.9], r: 2, y: 4.1, w: 5.6, h: 1.75, t: 'signguns', c: [1, 0.85, 0.5], lr: 7, ly: 0, tough: true },
+    { type: 'neon', at: [31.9, 9.5], r: 3, y: 2.95, w: 6, h: 1.9, t: 'signsalt', c: [1, 0.35, 0.75], ly: -0.6, lr: 9, lk: 1.2, tough: true }, { type: 'neon', at: [31.9, 14.4], r: 3, y: 1.9, w: 2.2, h: 3, t: 'lcmartini', c: [0.6, 0.6, 1], lr: 7, tough: true }, { type: 'neon', at: [-1.9, 17], r: 1, y: 3.2, w: 4.6, h: 1.44, t: 'signsausage', c: [1, 0.55, 0.25], lr: 6, tough: true }, { type: 'neon', at: [-1.9, 7.4], r: 1, y: 2.6, w: 2.7, h: 1.58, t: 'signmotel', c: [1, 0.35, 0.7], lr: 6, tough: true }, { type: 'neon', at: [0.6, 19.9], r: 2, y: 3.1, w: 4, h: 1.25, t: 'signlaundry', c: [0.35, 0.8, 1], lr: 6, tough: true }, { type: 'neon', at: [26.7, 19.9], r: 2, y: 7.7, w: 4.6, h: 0.86, t: 'signgarage', c: [0.5, 0.7, 1], lr: 6, tough: true },
+    { type: 'neon', at: [12.5, 23.9], r: 2, y: 3.72, w: 3.8, h: 1.19, t: 'signguns', c: [1, 0.85, 0.5], lr: 7, ly: 0, tough: true },
     { type: 'glass', at: [32.5, 4], r: 1, y: 1.9, w: 4, h: 1.6 }, { type: 'glass', at: [16.5, 24.5], y: 2.2, w: 4, h: 1.6 },
     { type: 'poster', at: [15.8, 0.02], r: 0, y: 1.1, w: 1.1, h: 1.38, t: 'adstiff' }, { type: 'poster', at: [24.6, 0.02], r: 0, y: 1.1, w: 1.1, h: 1.38, t: 'adbuffet' }, { type: 'poster', at: [31.98, 7], r: 3, y: 0.9, t: 'poster3' }, { type: 'poster', at: [31.98, 12], r: 3, y: 0.9, t: 'poster3' }, { type: 'poster', at: [-1.98, 3.6], r: 1, y: 1.2, w: 2.8, h: 0.9, t: 'graf4' }, { type: 'poster', at: [7.6, 23.98], r: 2, y: 2, w: 1.1, h: 1.38, t: 'adoyster' }, { type: 'poster', at: [20, 23.98], r: 2, y: 1.9, w: 1.1, h: 1.38, t: 'adwood' },
     { type: 'bags', at: [2.6, 19.4], r: 2 }, { type: 'bags', at: [16.6, 0.6], r: 0 }, { type: 'vending', at: [30.6, 0.5], r: 0 }, { type: 'manhole', at: [6.4, 11] },
@@ -137,9 +137,9 @@ MapKit.register({
     // ---- the Salt Lick. The bell is on the island, in the middle of everything
     { type: 'counter', at: [45.5, 9.4], w: 2.4, t: 'darkwood' }, { type: 'counter', at: [45.5, 4.6], w: 2.4, t: 'darkwood' }, { type: 'counter', at: [48.6, 7], r: 1, w: 1.3, t: 'darkwood' },
     { type: 'bell', at: [45.5, 9.4], y: 1.05, label: 'RING LAST CALL', do: [{ hold: 'bar' }, { talk: [['DEE', 'LAST CALL, BOYS! HE IS PAYING.']] }] }, { type: 'register', at: [47, 9.4], y: 1.05 }, { type: 'bottle', at: [44, 9.3], y: 1.05 }, { type: 'bottle', at: [44.5, 9.5], y: 1.05 }, { type: 'bottle', at: [46.2, 4.6], y: 1.05 }, { type: 'bottle', at: [44.6, 4.6], y: 1.05 },
-    { type: 'lcbackbar', at: [45.5, 6.7] }, { type: 'stool', at: [43.4, 10.4] }, { type: 'stool', at: [44.3, 10.4] }, { type: 'stool', at: [46.8, 10.4] }, { type: 'stool', at: [47.7, 10.4] }, { type: 'stool', at: [43.4, 3.6] }, { type: 'stool', at: [44.5, 3.6] }, { type: 'stool', at: [45.6, 3.6] }, { type: 'stool', at: [46.7, 3.6] }, { type: 'stool', at: [47.7, 3.6] }, { type: 'lctap', at: [44.6, 9.1], y: 1.05, r: 2 }, { type: 'lctap', at: [45.4, 4.9], y: 1.05 },
-    { type: 'lcpillar', at: [41, 5], h: 5.4 }, { type: 'lcpillar', at: [50, 12.6], h: 5.4 }, { type: 'lcring', at: [41, 14.4], y: 5.9, w: 9.6, d: 4 }, { type: 'lcdrape', at: [57.97, 6.5], r: 3, y: 0, w: 9.6, h: 5.3 }, { type: 'pooltable', at: [36.6, 3.6], r: 1 }, { type: 'jukebox', at: [38.8, 0.4], r: 0 }, { type: 'arcade', at: [33.5, 14], r: 1 }, { type: 'vending', at: [57.5, 16.8], r: 3 },
-    { type: 'table', at: [38, 8.6] }, { type: 'table', at: [50.4, 16.2], r: 1 }, { type: 'table', at: [53.6, 13.4] }, { type: 'lcbooth', at: [51.6, 8.8], r: 1 }, { type: 'lcbooth', at: [54.6, 0.6], r: 0 }, { type: 'lcbooth', at: [47, 0.6], r: 0 }, { type: 'lcwoofer', at: [41, 14.4], r: 1 },
+    { type: 'lcbackbar', at: [45.5, 6.7] }, { type: 'stool', at: [43.4, 10.4] }, { type: 'stool', at: [44.3, 10.4] }, { type: 'stool', at: [46.8, 10.4] }, { type: 'stool', at: [47.7, 10.4] }, { type: 'stool', at: [43.4, 3.6] }, { type: 'stool', at: [44.5, 3.6] }, { type: 'stool', at: [45.6, 3.6] }, { type: 'stool', at: [46.7, 3.6] }, { type: 'stool', at: [47.7, 3.6] }, { type: 'lctap', at: [48.6, 7.6], y: 1.05, r: 1 }, { type: 'lctap', at: [45.4, 4.9], y: 1.05 },
+    { type: 'lcpillar', at: [41, 5], h: 5.4 }, { type: 'lcpillar', at: [50, 12.6], h: 5.4 }, { type: 'lcring', at: [41, 14.4], y: 5.9, w: 9.6, d: 4 }, { type: 'lcdrape', at: [57.97, 6.5], r: 3, y: 0, w: 9.6, h: 5.3 }, { type: 'pooltable', at: [36.6, 3.6], r: 1 }, { type: 'jukebox', at: [38.8, 0.4], r: 0 }, { type: 'arcade', at: [33.5, 13.2], r: 1 }, { type: 'vending', at: [57.5, 16.8], r: 3 },
+    { type: 'table', at: [38, 8.6] }, { type: 'table', at: [50.4, 16.2], r: 1 }, { type: 'table', at: [53.6, 13.4] }, { type: 'lcbooth', at: [51.6, 8.8], r: 1 }, { type: 'lcbooth', at: [33.6, 3], r: 1 }, { type: 'lcbooth', at: [33.5, 15.3], r: 1 }, { type: 'lcbooth', at: [54.6, 0.6], r: 0 }, { type: 'lcbooth', at: [47, 0.6], r: 0 }, { type: 'lcwoofer', at: [41, 14.4], r: 1 },
     { type: 'disco', at: [41, 14.4], y: 5 }, { type: 'piano', at: [56.8, 5], r: 3 }, { type: 'speaker', at: [56.8, 9.8], r: 3 }, { type: 'speaker', at: [56.8, 2.6], r: 3 }, { type: 'propane', at: [52, 0.6] },
     { type: 'lowwall', at: [44, 18.4], w: 1.5, t: 'darkwood' }, { type: 'lowwall', at: [50, 18.4], w: 1.5, t: 'darkwood' }, { type: 'lowwall', at: [57, 18.4], w: 1.3, t: 'darkwood' }, { type: 'table', at: [47, 20.8] }, { type: 'table', at: [52, 21] }, { type: 'lcbooth', at: [40, 22], r: 2 }, { type: 'lcbooth', at: [48, 22], r: 2 }, { type: 'lcbooth', at: [57.4, 20.4], r: 3 }, { type: 'neon', at: [48, 22.4], r: 2, y: 4, w: 2.4, h: 1, t: 'lcvip', c: [1, 0.45, 0.6], lr: 5, tough: true },
     { type: 'neon', at: [42, 0.05], r: 0, y: 2.8, w: 1.8, h: 0.55, t: 'signkitchen', lr: 3, c: [1, 0.7, 0.5], tough: true }, { type: 'neon', at: [34.1, 0.05], r: 0, y: 2.8, w: 1.4, h: 0.56, t: 'signwc', lr: 2.5, c: [0.5, 0.7, 1], tough: true }, { type: 'neon', at: [57.85, 6.4], r: 3, y: 3, w: 3.2, h: 1, t: 'signsalt', c: [1, 0.35, 0.75], lr: 6, tough: true }, { type: 'poster', at: [50.4, 0.02], r: 0, y: 1.5, t: 'poster3' }, { type: 'switch', at: [33.03, 12], r: 1, y: 1.35, secs: ['bar', 'dance', 'stage', 'gallery'] },
@@ -168,7 +168,7 @@ MapKit.register({
     ['bullets', 8, 12], ['shells', 21.8, 7.4], ['medkit', 30.8, 2.4], ['shells', 12.4, 14.4], ['medkit', 1, 18.6], ['grenades', 26.4, 11.6], ['shells', 8, 22],
     ['launcher', 1.4, -0.8], ['rockets', 0.6, -0.8],
     ['smg', 11, 32.8], ['drum', 14, 33], ['grenades', 38.6, 25], ['drum', 33.4, 24], ['medkit', 30, 24.6], ['shells', 33.8, 34.2], ['shells', 18.8, 26.4], ['vest', 9, 26.4], ['medkit', 19, 31], ['grenades', 22.4, 32], ['drum', 24.6, 28.4], ['medkit', 22.4, 28], ['shells', 24.4, 30.4],
-    ['shells', 34, 1], ['drum', 57, 15.2], ['medkit', 42.4, 1], ['shells', 47.4, 7], ['medkit', 56.8, 21.8], ['drum', 42, 21], ['bullets', 34, 16.6], ['shells', 49.6, 21.6], ['snack', 51.4, 3],
+    ['shells', 34, 1], ['drum', 57, 15.2], ['medkit', 42.4, 1], ['shells', 47.4, 7], ['medkit', 56.8, 21.8], ['drum', 42, 21], ['bullets', 34.8, 16.6], ['shells', 49.6, 21.6], ['snack', 51.4, 3],
     ['medkit', 31.4, -6.6], ['bullets', 34, -10],
     ['shells', 51, -10.2], ['drum', 37, -10], ['medkit', 38, -3.4], ['rockets', 45.4, -13], ['vest', 50.4, -13], ['footlong', 47.2, -16.2], ['drum', 45, -16.4],
     ['keyblue', 60.4, -6], ['shells', 61.6, -5.6], ['drum', 54, -3.4], ['medkit', 61.8, -7.6], ['shells', 41, -14],
@@ -177,7 +177,7 @@ MapKit.register({
     ['medkit', 7.4, -42], ['shells', 11.6, -44.6], ['drum', 18.6, -44.6], ['vest', 23, -41], ['grenades', 8.6, -38],
     ['medkit', 27, -59.9], ['medkit', 3, -59.9], ['shells', 23.8, -49.82], ['drum', 6.2, -49.82], ['rockets', 27.48, -64.38], ['shells', 2.52, -64.38], ['drum', 19.8, -70.3], ['medkit', 15, -69.98], ['rockets', 8.6, -70.3], ['shells', 15, -49.5],
   ],
-  npcs: [{ who: 'marge', at: [10, 32.8], face: 0, drop: [13.6, 29.6] }, { who: 'dee', at: [45.5, 8.2], face: 3.14, drop: [42.6, 7.6] }, { who: 'roxie', at: [54.6, 8], face: 1.57 }, { who: 'val', at: [29.4, 28.8], face: 0.6, drop: [28.6, 29.8] }, { who: 'tess', at: [34.4, 5.4], face: -1.57 }],
+  npcs: [{ who: 'marge', at: [10, 32.8], face: 0, drop: [13.6, 29.6] }, { who: 'dee', at: [46.5, 8.1], face: 3.14, drop: [42.6, 7.6] }, { who: 'roxie', at: [54.6, 8], face: 1.57 }, { who: 'val', at: [29.4, 28.8], face: 0.6, drop: [28.6, 29.8] }, { who: 'tess', at: [34.4, 5.4], face: -1.57 }],
   lamps: [
     [-18, 3.4, 11.5, 6, [1, 0.75, 0.45], 0.7], [13, 4, 21.6, 9, [1, 0.8, 0.5], 0.9], [28.4, 3.6, 18.6, 6, [0.6, 0.75, 1], 0.8], [34.5, 5, 31, 10, [0.86, 0.9, 1], 1], [27.4, 4, 24, 6, [1, 0.8, 0.55], 1], [36, 5.8, 24.6, 6, [1, 0.75, 0.45], 0.8], [12, 3.4, 30, 7, [1, 0.85, 0.6], 0.7], [23.4, 2.6, 30, 5, [1, 0.5, 0.35], 0.9],
     [45.5, 3.4, 7, 7, [1, 0.7, 0.4], 0.9], [36.6, 3, 3.6, 4.6, [0.9, 1, 0.6], 0.9], [48, 4.4, 20.4, 8, [1, 0.6, 0.35], 0.7], [55, 3.6, 6.4, 6, [1, 0.4, 0.8], 0.9],
@@ -205,7 +205,7 @@ MapKit.register({
     { id: 'alley', kind: 'explore', room: 'alley', at: [-15.4, 11.5], objective: 'KICK YOUR WAY OUT OF THE ALLEY', use: [[-13.4, 11.5, 'kick', -14.5, 11.5]], talk: [['DEE', 'YOU THE EXTERMINATOR? SLUGS IN THE BAR. BIG ONES.'], ['YOU', 'HOW BIG?'], ['DEE', 'THEY TIP.']] },
     { id: 'lane', kind: 'skirmish', room: 'lane', at: [-10, 11.5], foes: [['goon', -7.2, 8, 'E'], ['goon', -4.8, 8.4, 'W'], ['goon', -5, 15.4, 'W']], checkpoint: true, objective: 'GET TO THE SALT LICK' },
     { id: 'street', kind: 'arena', room: 'street', at: [3.6, 11.5], objective: 'CLEAR 9TH STREET TO GET INTO THE BAR', shut: 'BARRED. THEY WILL NOT OPEN UP UNTIL 9TH STREET IS CLEAR.', seal: ['bardoor', 'shopdoor'], doors: ['streetN', 'garE', 'stoopE'],
-      foes: [['goon', 20, 4], ['goon', 21, 12], ['goon', 28, 13], ['goon', 17, 18.9, 'N', { on: 'balcony' }], ['marksman', 30.8, 22, 'N', { post: false }]],
+      foes: [['goon', 20, 4], ['goon', 21, 12], ['goon', 28, 13], ['goon', 23.4, 18.9, 'N', { on: 'balcony' }], ['marksman', 30.8, 22, 'N', { post: false }]],
       squads: [[['leech', 'leech', 'leech', 'leech', 'leech'], 'SOMETHING WET IS COMING UP THE GUTTER.'], [['goon', 'goon', 'kegger'], '"DOOR SERVICE!"'], [['goon', 'goon', 'goon', 'kegger', 'leech', 'leech'], '"EVERYBODY OUT! THE BAR IS THAT WAY, HE IS THIS WAY!"']],
       reward: ['medkit', 'shells'], after: 'STREET IS CLEAN. THE SALT LICK IS OPEN.' },
     { id: 'shop', kind: 'explore', room: 'shop', at: [14, 30], checkpoint: true, objective: 'STOCK UP AT THE GUN SHOP, THEN GO TO THE SALT LICK', say: 'GUNS AND BAIT. ONE STOP ROMANCE.' },
@@ -222,7 +222,7 @@ MapKit.register({
     { id: 'roof', kind: 'task', room: 'roof', at: [23.6, -11.6], objective: 'CUT THE SHAKER LOOSE', need: 2, count: true, checkpoint: true, before: [['key', 60.4, -6], ['back door', 39.5, -10], ['stairs', 38, -13.5]], foes: [['goon', 20, -7, 'S'], ['goon', 9, -10, 'S'], ['marksman', 6, -7, 'E']],
       use: [[20.4, -4.4, 'use', 21.4, -4.4], [8, -5.4, 'use', 9, -5.4]], talk: [['YOU', 'THAT IS A LOT OF SALT.'], ['DEE', 'TWO WINCHES. AND THE DON SLEEPS RIGHT BEHIND THAT YARD.']], then: [{ topple: 'shaker' }, { say: 'TIMBER.' }] },
     { id: 'yard', kind: 'arena', room: 'yard', at: [30, -24], objective: 'CLEAR THE YARD', needs: 'roof', early: 'NOT WITHOUT THAT SALT. BACK UP THE FIRE ESCAPE AND CUT IT LOOSE.', doors: ['yardE', 'yardN', 'dockW', 'yardM'], before: [['fire escape', 25, -18]],
-      foes: [['goon', 6, -25, 'E'], ['goon', 0, -24, 'E'], ['enforcer', 24, -31], ['enforcer', 12, -32, 'S'], ['goon', -9, -29, 'E']],
+      foes: [['goon', 6, -25, 'E'], ['goon', 0, -27, 'E'], ['enforcer', 24, -31], ['enforcer', 12, -32, 'S'], ['goon', -9, -29, 'E']],
       squads: [[['kegger', 'kegger', 'leech', 'leech', 'leech', 'leech'], '"IT IS RAINING SALT! GET HIM!"'], [['shellback', 'goon', 'goon', 'enforcer'], '"SHIELD UP! MOVE UP!"'], [['drone', 'drone', 'drone', 'enforcer'], '"SEND THE BIRDS!"'], [['shellback', 'enforcer', 'kegger', 'goon', 'goon'], '"PROTECT THE DON!"']],
       reward: ['medkit', 'rockets', 'drum'], after: 'WALL IS GOING.', then: [{ quake: 0.8 }, { blow: 'breach' }] },
     { id: 'cellar', kind: 'explore', room: 'cellar', at: [15, -41], checkpoint: true, objective: 'GO THROUGH THE WALL', say: 'A WINE CELLAR. FOR BRINE.', talk: [['DEE', 'HE HANGS SALT IN THERE TO SCARE THE STAFF.'], ['YOU', 'SHOOT THE HOPPERS. GOT IT.']] },
