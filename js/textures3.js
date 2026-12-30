@@ -37,6 +37,12 @@ function landmarkTextures() {
   tex('lighthouse', 128, 128, 'stone', (p) => p.each((x, y) => [...shade((y + (x >> 1)) % 64 < 32 ? [176, 36, 48] : [186, 178, 178], 0.76 + hash2(x >> 2, y >> 2, 11) * 0.18 - (x % 64 < 1 ? 0.2 : 0)).slice(0, 3), 128]));
   tex('beam', 128, 16, 'glass', (p) => p.each((x, y) => { const k = (1 - x / 128) * (1 - Math.abs(y - 7.5) / 9); return hash2(x, y, 13) < k * 0.55 ? [255, 246, 196, 128] : [0, 0, 0, 0]; }));
   tex('beam2', 128, 16, 'glass', (p) => p.each((x, y) => { const k = (x / 128) * (1 - Math.abs(y - 7.5) / 9); return hash2(x, y, 13) < k * 0.55 ? [255, 246, 196, 128] : [0, 0, 0, 0]; }));
+  // the great foot long, lit from inside, and what comes out of the stuffer
+  tex('dogskin', 64, 64, 'soft', (p) => p.each((x, y) => [...shade([206, 74, 44], 0.72 + 0.3 * Math.sin((x / 64) * TAU) + hash2(x >> 1, y >> 1, 5) * 0.12 - (y % 21 < 2 ? 0.25 : 0)).slice(0, 3), 128]));
+  tex('dogbun', 64, 32, 'soft', (p) => p.each((x, y) => [...shade([228, 168, 88], 0.74 + 0.22 * Math.sin((x / 64) * TAU) + hash2(x >> 1, y >> 1, 6) * 0.1 - (hash2(x >> 2, y >> 1, 9) > 0.93 ? -0.2 : 0)).slice(0, 3), 128]));
+  tex('dogmustard', 8, 8, 'soft', (p) => p.each(() => [255, 214, 40, 128]));
+  tex('casing', 64, 64, 'soft', (p) => p.each((x, y) => shade([222, 118, 108], 0.72 + 0.3 * Math.sin((x / 64) * TAU * 2) + (hash2(x >> 2, y >> 2, 8) > 0.86 ? 0.22 : 0) + (y % 32 < 2 ? -0.3 : 0))));
+  tex('signstuffer', 96, 32, 'glass', (p) => { p.each(() => [30, 12, 12]); p.ctext('THE STUFFER', 5, [255, 150, 80], 1, 128); p.ctext('DO NOT OVERFILL', 18, [255, 230, 120], 1, 128); });
   tex('signlight', 96, 32, 'wood', (p) => { p.each((x, y) => shade([40, 70, 96], 0.86 + hash2(x >> 1, y >> 1, 12) * 0.16)); p.ctext('OLD STIFFY LIGHT', 6, [255, 240, 200]); p.ctext('UP ALL NIGHT', 18, [255, 200, 110]); });
   tex('signnecklace', 128, 24, 'wood', (p) => { p.each((x, y) => shade([236, 232, 220], 0.86 + hash2(x >> 1, y >> 1, 15) * 0.14)); p.ctext('PEARL NECKLACE', 8, [30, 50, 90]); for (let x = 6; x < 124; x += 6) p.disc(x, 21, 1.5, [190, 200, 214]); });
   tex('hull', 64, 32, 'metal', (p) => p.each((x, y) => shade(y > 22 ? [150, 40, 36] : y > 19 ? [240, 236, 220] : [36, 62, 96], 0.84 + hash2(x >> 1, y >> 1, 16) * 0.16 - (x % 32 < 1 ? 0.2 : 0))));

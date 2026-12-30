@@ -101,4 +101,52 @@ Object.assign(TYPES, {
   buoy(p, o) { p.hw = p.hd = 0.5; p.h = 2; p.mat = 'metal'; p.solid = false; const L = FX.lamp(p.x, p.y + 2.2, p.z, 5, [1, 0.3, 0.2], 1), y = p.y; p.build = (b) => { b.cyl(0, 0, -0.3, 0.6, 0.8, 'redpaint', 'rust', 9, 0.7); b.cyl(0, 0, 0.6, 1.8, 0.4, 'rust', null, 6, 0.1); b.box(-0.12, 1.8, -0.12, 0.12, 2, 0.12, 'neonstrip'); }; p.tick = (dt) => { if (G.flags.sail) { p.x += (o.v || -5) * dt; if (p.x < o.from) p.x = o.to; p.bounds(); } if (p.mesh) p.mesh.position.set(p.x, y + Math.sin(G.time * 1.3 + p.z) * 0.15, p.z); L.x = p.x; L.k = Math.sin(G.time * 4 + p.z) > 0.2 ? 1 : 0.1; }; },
   // the wheel and throttle of a boat: one go
   helm(p, o) { p.hw = 0.5; p.hd = 0.35; p.h = 1.3; p.mat = 'wood'; p.label = o.label || 'CAST OFF'; p.build = (b) => { b.box(-0.35, 0, -0.25, 0.35, 0.95, 0.25, 'darkwood'); b.box(-0.45, 0.95, -0.35, 0.45, 1.05, 0.35, 'planks'); b.cyl(0, -0.3, 0.75, 0.8, 0.1, 'gold', 'gold', 8); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; b.box(-0.5 * Math.cos(a) - 0.04, 1.02 - 0.45 * Math.sin(a), 0.36, 0.5 * Math.cos(a) + 0.04, 1.1 + 0.45 * Math.sin(a), 0.42, 'planks'); } }; p.use = () => { if (p.done) return; p.done = true; p.label = null; Snd.play('horn', p, 1.6); o.act(p); }; },
+  // ---- Big Richard's
+  // the sign over the works: a foot long the length of a bus, turning on a pole. topple() lays it out to the south
+  bigdog(p, o) {
+    p.hw = p.hd = 1.3; p.h = 15; p.mat = 'metal'; p.label = 'ADMIRE'; const x0 = p.x, y0 = p.y, z0 = p.z, H = 15.4, L = FX.lamp(x0, y0 + 5, z0 + 3, 13, [1, 0.6, 0.3], 1);
+    p.build = (b) => { if (p.down) return; b.cyl(0, 0, 0, 1.2, 1.5, 'concrete', 'concrete', 10, 1.4, { wrap: 3 }); b.cyl(0, 0, 1.2, 14.6, 0.55, 'hazard', null, 9, 0.4, { wrap: 2 }); for (const [nx, nz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) b.sign(nx * 0.75, 6.4, nz * 0.75, nx, nz, 4.6, 2, 'signrich', 0, 0.01); };
+    p.use = () => G.say(pick(['FIFTY FEET OF PORK ON A STICK. HE OWNS NO MIRRORS.', 'IT TURNS. OF COURSE IT TURNS.', 'HE CALLS IT A FOOT LONG. THAT IS SOME FOOT.']));
+    p.topple = () => { if (p.fallT === undefined) { p.fallT = 0; p.label = null; Snd.play('lift', p, 1.6); Snd.play('crash', p, 1.4); G.player.shake += 0.6; } };
+    p.tick = (dt) => {
+      if (!p.dog) {
+        const b = new GeoB(p.sec.idx), m = new THREE.Group(), roll = (x, z, l, r, t) => { b.cyl(x, z, -l, l, r, t, null, 10, r, { wrap: 2 }); b.cyl(x, z, l, l + r * 0.8, r, t, t, 10, r * 0.4, { wrap: 2 }); b.cyl(x, z, -l - r * 0.8, -l, r * 0.4, t, null, 10, r, { wrap: 2 }); b.cyl(x, z, -l - r * 0.8 - 0.02, -l - r * 0.8, r * 0.4, t, t, 10); };
+        roll(0.75, 0, 7.6, 1.25, 'dogskin'); roll(-0.5, 1.2, 5.4, 0.95, 'dogbun'); roll(-0.5, -1.2, 5.4, 0.95, 'dogbun'); for (let i = 0; i < 16; i++) b.box(1.9, -6.4 + i * 0.8, i & 1 ? -0.1 : -0.7, 2.12, -5.5 + i * 0.8, i & 1 ? 0.7 : 0.1, 'dogmustard');
+        const q = b.mesh(); q.rotation.z = Math.PI / 2; m.add(q); p.dog = m; R.scene.add(m);
+      }
+      if (p.down) return; const d = p.dog;
+      if (p.fallT === undefined) { d.position.set(x0, y0 + H, z0); d.rotation.set(0, G.time * 0.5, 0); return; }
+      p.fallT += dt / 1.7; const a = Math.min(1, p.fallT) ** 2.4 * (Math.PI / 2 - 0.1); if (p.mesh) { p.mesh.rotation.set(a, 0, 0); p.mesh.position.set(x0, y0, z0); }
+      d.rotation.set(a, d.rotation.y - angDiff(d.rotation.y, 0) * Math.min(1, dt * 4), 0); d.position.set(x0, y0 + H * Math.cos(a), z0 + H * Math.sin(a));
+      if (p.fallT < 1) return;
+      // down: it lies where it fell, and the pole is somebody else's problem
+      p.down = true; p.x = x0; p.z = z0 + H; p.hw = 7.4; p.hd = 1.7; p.h = 2; p.sec = G.world.find(p.x, p.z) || p.sec; p.y = G.world.fl(p.sec, p.x, p.z); p.bounds(); p.rebuild(); d.rotation.set(0, 0, 0); d.position.set(p.x, p.y + 1.1, p.z); L.z = p.z - 2.6; L.y = p.y + 2;
+      const u = G.player; if (u.x > p.x0 - 0.4 && u.x < p.x1 + 0.4 && u.z > p.z0 - 0.4 && u.z < p.z1 + 0.4) { u.z = p.z0 - 0.8; u.sec = G.world.find(u.x, u.z, u.sec) || u.sec; }
+      for (let i = 0; i < 40; i++) FX.smoke(rnd(p.x0, p.x1), p.y + rnd(2), p.z + rnd(-3, 3), p.sec, rnd(1, 2), rnd(1.5, 3.4), 'fx_dust'); for (let i = 0; i < 26; i++) Gore.chunk(pick(['fx_gut', 'fx_rib']), rnd(p.x0, p.x1), p.y + 1.5, p.z, p.sec, 0, -0.4, 7);
+      Snd.play('bigboom', p, 1.4); Snd.play('squish', p, 2); G.quake(1.6); if (o.dawn) { G.flags.dawn = true; for (const q of G.world.sectors) if (q.sky && !q.hot) q.lightBase = q.lightBase.map((v, i) => v * [2, 1.55, 1.25][i]); } if (o.act) o.act(p); G.navDirty(p.x0 - 1, p.z0 - 1, p.x1 + 1, p.z1 + 1);
+    };
+  },
+  // the machine that fills the casing: its ram works while the flag is up
+  stuffer(p, o) {
+    p.hw = p.hd = 1.5; p.h = 4.4; p.mat = 'metal'; p.label = 'READ LABEL'; FX.lamp(p.x + p.fx * 2.4, p.y + 2.6, p.z + p.fz * 2.4, 6, [1, 0.45, 0.25], 1);
+    p.build = (b) => { b.box(-1.5, 0, -1.5, 1.5, 0.5, 1.5, 'hazard'); b.cyl(0, 0, 0.5, 2, 1.1, 'steel', null, 12, 1.4, { wrap: 3 }); b.cyl(0, 0, 2, 3.6, 1.4, 'steel', 'sausage', 12, 1.5, { wrap: 3 }); b.sign(0, 1.6, 1.46, 0, 1, 2.4, 0.8, 'signstuffer', 0, 0.02); };
+    p.use = () => G.say('"DO NOT OVERFILL." WORDS HE NEVER LIVED BY.');
+    p.tick = () => { if (!p.ram) { const b = new GeoB(p.sec.idx); b.cyl(0, 0, 0, 0.3, 1.2, 'black', 'metal', 12, 1.2, { wrap: 2 }); b.cyl(0, 0, 0.3, 3, 0.35, 'chrome', 'chrome', 8); p.ram = b.mesh(); R.scene.add(p.ram); } p.ram.position.set(p.x, p.y + 3.4 + (G.flags[o.flag] && !G.flags.burst ? Math.abs(Math.sin(G.time * 2.2)) * 0.9 : 0.7), p.z); };
+  },
+  // a sausage skin lying north to south, filling for `secs` once the flag is up. topple() is the end of it
+  casing(p, o) {
+    const len = o.len || 10, y0 = p.y; p.hw = 1; p.hd = len / 2; p.h = 2; p.mat = 'soft'; p.label = 'POKE IT'; const L = FX.lamp(p.x + 2.6, p.y + 2, p.z, 9, [1, 0.5, 0.45], 0.8); let was = 0;
+    p.build = (b) => { const h = len / 2; b.cyl(0, 0, -h + 1, h - 1, 1, 'casing', null, 14, 1, { wrap: 2 }); b.cyl(0, 0, h - 1, h, 1, 'casing', 'casing', 14, 0.25, { wrap: 2 }); b.cyl(0, 0, -h, -h + 1, 0.25, 'casing', null, 14, 1, { wrap: 2 }); b.cyl(0, 0, -h - 0.02, -h, 0.25, 'casing', 'casing', 14); };
+    p.use = () => G.say(G.flags[o.flag] ? 'IT IS WARM. AND IT IS GETTING BIGGER.' : pick(['LIMP. THAT WILL CHANGE.', 'SOMEBODY SHOULD PUT SOMETHING IN THAT.']));
+    p.tick = (dt) => {
+      if (!p.mesh || !p.alive) return; if (G.flags[o.flag]) p.u = Math.min(1, (p.u || 0) + dt / (o.secs || 50));
+      const u = p.u || 0, r = 0.55 + 1.75 * u + (u ? Math.sin(G.time * (4 + u * 16)) * 0.035 * (0.3 + u) : 0); p.mesh.rotation.set(Math.PI / 2, 0, 0); p.mesh.scale.set(r, 1, r * (1 - 0.2 * (1 - u))); p.mesh.position.set(p.x, y0 + r * 0.95, p.z); L.k = 0.6 + u * 0.8;
+      if (Math.floor(u * 12) > was) { was = Math.floor(u * 12); Snd.play('stretch', p, 0.6 + u); if (r + 0.1 > p.hw) { p.hw = Math.max(1, r * 0.85); p.h = r * 1.9; p.bounds(); } }
+    };
+    p.topple = () => {
+      if (!p.alive) return; G.flags.burst = true; for (let i = 0; i < 90; i++) Gore.chunk(pick(['fx_gut', 'fx_rib', 'fx_gut']), p.x, p.y + rnd(0.5, 3.6), p.z + rnd(-len / 2, len / 2), p.sec, 0.5, 0, 11);
+      for (let i = 0; i < 7; i++) Gore.paint(p.x + 1, p.y + 2, p.z + rnd(-len / 2, len / 2), p.sec, 8, 9); FX.burst(['fx_goo', 'fx_blood', 'fx_gut'], 60, p.x + 1, p.y + 2, p.z, 12, { size: 0.4, life: 1.6, sec: p.sec, up: 5 });
+      p.alive = p.solid = false; p.label = null; if (p.mesh) p.mesh.visible = false; L.k = 0; Snd.play('bigboom', p, 1.4); Snd.play('squish', p, 2.4); G.quake(1.8); G.navDirty(p.x0 - 1, p.z0 - 1, p.x1 + 1, p.z1 + 1);
+    };
+  },
 });

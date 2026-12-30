@@ -77,7 +77,7 @@ function tick(dt, inp) {
 function drawWorld() {
   const p = G.player, W = G.world, menu = G.mode === 'menu';
   for (const s of R.dirty) R.buildSector(s); R.dirty.clear();
-  R.shared.time.value = G.time; R.dawn.value = p.sec.id === 'dawn' ? 1 : 0; R.updateSectorLights();
+  R.shared.time.value = G.time; R.dawn.value = p.sec.id === 'dawn' || G.flags.dawn ? Math.min(1, R.dawn.value + 0.01) : 0; R.updateSectorLights();
   let ex = p.camX, ey = p.camY, ez = p.camZ, yaw = p.yaw + p.recY, pitch = p.pitch + p.recP, roll = p.roll;
   if (menu) { const t = performance.now() / 1000; ex = 1.5 + Math.sin(t * 0.1) * 2; ez = 9.4; ey = 2.1; yaw = -1.05 + Math.sin(t * 0.13) * 0.28; pitch = 0.06; roll = 0; }
   if (p.shake > 0 && !menu) { const s = p.shake * p.shake * 0.03; yaw += rnd(-s, s); pitch += rnd(-s, s); roll += rnd(-s, s) * 1.5; ey += rnd(-s, s); }

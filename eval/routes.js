@@ -47,6 +47,7 @@ var Routes = (() => {
   const create = (level) => {
     const steps = level.spec ? kit(level.spec) : HAND[level.id];
     if (!steps) throw new Error('No route for level ' + level.id + ': add one to eval/routes.js');
+    const order = level.spec && level.spec.beats.map((b) => b.id);
     let i = 0, since = 0, stage = 0, wait = 0, tries = 0;
     const next = () => { i++; since = 0; stage = 0; wait = 0; tries = 0; };
     // returns the controls for one tick
@@ -54,6 +55,8 @@ var Routes = (() => {
       const p = G.player;
       let s = steps[i];
       while (s && s.until && !s.press && !s.shoot && s.until()) { next(); s = steps[i]; }
+      // a chase can carry the bot into the next beat, whose doors shut behind it: do not walk back for a spot already passed
+      while (s && order && s.beat && !s.until && !s.press && G.cp && order.indexOf(G.cp.id) > order.indexOf(s.beat)) { next(); s = steps[i]; while (s && s.until && !s.press && !s.shoot && s.until()) { next(); s = steps[i]; } }
       if (!s) return bot.input(dt, null);
       since += dt;
       const [x, z] = s.at, d = Math.hypot(x - p.x, z - p.z), near = s.near || 0.8;
