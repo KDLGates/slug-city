@@ -46,6 +46,12 @@ reason to be there, keep it quieter than a gun, and use one as the tell for a se
 Dirt suits the floor's texture; `grime: 'street' | 'bar' | 'wet' | 'shop'` picks another, `grime: false` none. A map's own textures and props
 live in `js/art/<map>.js`; a prop there sets `p.shelter = true` if it is cover and `p.toy = true` if it is a toy, so the checks count it.
 
+Walls get trim from what they are made of: skirting, cornice, door frames, and in tall sheds and factories beams and pipes. Facades get sills,
+lintels, air conditioners and window boxes. `trim: { ... }` on a room adds to that or overrides it, `trim: false` has none: `skirt`, `rail`,
+`cornice`, `ledge` are `{ t, h, d, y }` (a strip of texture `t`, `h` tall, standing `d` out), `posts` `{ t, w, d, every, h }`, `pipes`
+`[{ t, y, r }]` (a negative `y` counts down from the ceiling), `frame` `{ t, w, d }`, `beams` `{ t, w, h, every, dir: 'EW' | 'NS' }`, `sills`
+`{ t }`. It is only to look at and stops nothing, so keep it under 0.2 m deep where people walk.
+
 Any sector field (`ft`, `ct`, `wt`, `loT`, `light`, `c`…) set on a room or lift overrides its style; links take `ft`, `ct`, `wt`, `light` and
 `skin` (the door's texture). `ct: null` is open sky, and `c` is then how high the walls stand. A room given both `poly` and `rect` has the poly's
 outline, and closets measure from the rect. Lifts also take `poly`, `in` and `delay` (seconds before moving).
