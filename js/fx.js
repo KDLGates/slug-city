@@ -21,7 +21,7 @@ const FX = {
       this.part({ tex: Array.isArray(tex) ? pick(tex) : tex, x, y, z, vx: Math.cos(a) * s + (o.nx || 0) * sp * 0.6, vy: e * s + (o.up || 0), vz: Math.sin(a) * s + (o.nz || 0) * sp * 0.6, g: 11, life: rnd(0.4, 1), size: 0.09, bounce: 0.35, ...o, nx: undefined, nz: undefined, up: undefined });
     }
   },
-  tracer(a, b, c = [1, 0.85, 0.4]) { this.tracers.push({ a, b, c, t: 0.05 }); if (this.tracers.length > 190) this.tracers.shift(); },
+  tracer(a, b, c = [1, 0.85, 0.4]) { this.tracers.push({ a, b, c, t: 0.09 }); if (this.tracers.length > 190) this.tracers.shift(); },
   impact(h, big = 1) {
     const x = h.x + h.nx * 0.03, y = h.y + h.ny * 0.03, z = h.z + h.nz * 0.03, m = h.mat, s = h.sector, o = { nx: h.nx, nz: h.nz, up: h.ny * 2, sec: s };
     if (h.kind === 'sky' || h.kind === 'none') return;

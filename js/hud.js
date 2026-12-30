@@ -3,7 +3,7 @@
 // HUD: bitmap font on a canvas the same size as the game's framebuffer
 // ================================================================
 const HUD = {
-  glyphs: {}, msgs: [], goo: [], barks: [], quip: null, hintT: 0, hintS: '', mark: 0, markHead: false, map: false,
+  glyphs: {}, msgs: [], goo: [], barks: [], quip: null, hintT: 0, hintS: '', mark: 0, markHead: false, markKill: 0, map: false,
   init(cv) { this.cv = cv; this.c = cv.getContext('2d'); },
   resize(w, h) { this.cv.width = w; this.cv.height = h; this.k = h >= 520 ? 2 : 1; this.c.imageSmoothingEnabled = false; },
   sheet(col) {
@@ -40,7 +40,8 @@ const HUD = {
       const px = clamp((A.spreadNow(p) / Math.tan((R.vfov || 1) / 2)) * (H / 2), 2, H * 0.3);
       const col = p.blind ? '#ffb040' : p.braced ? '#80ffa0' : '#f4f0e0'; c.fillStyle = col;
       if (p.ads < 0.6 || A.cur === 'launcher') { const g = Math.round(px) + 1, l = 4 * k; c.fillRect(cx - g - l, cy, l, k); c.fillRect(cx + g + 1, cy, l, k); c.fillRect(cx, cy - g - l, k, l); c.fillRect(cx, cy + g + 1, k, l); if (A.cur === 'shotgun') { for (let i = 0; i < 28; i++) { const a = (i / 28) * TAU; c.fillRect(Math.round(cx + Math.cos(a) * px), Math.round(cy + Math.sin(a) * px), 1, 1); } } } else c.fillRect(cx, cy, k, k);
-      if (this.mark > 0) { this.mark -= dt; c.fillStyle = this.markHead ? '#ff5040' : '#ffffff'; const m = this.markHead ? 6 : 4; for (let i = 3; i < 3 + m; i++) for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) c.fillRect(cx + sx * i * k, cy + sy * i * k, k, k); }
+      if (this.markKill > 0) this.markKill -= dt;
+      if (this.mark > 0) { this.mark -= dt; c.fillStyle = this.markKill > 0 ? '#ffe07a' : this.markHead ? '#ff5040' : '#ffffff'; const m = this.markKill > 0 ? 7 : this.markHead ? 6 : 5; for (let i = 3; i < 3 + m; i++) for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) c.fillRect(cx + sx * i * k, cy + sy * i * k, k, k); }
     }
     // ---- active reload bar
     if (A.reloadT >= 0 && !d.perShell) {

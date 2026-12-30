@@ -14,7 +14,17 @@ Object.assign(G, {
   // a conversation on the radio, or with someone in the room: [[who, line], ...]
   talk(lines) { G.talkQ = lines.slice(); G.talkT = 0; },
   checkpoint(id) { const p = G.player; if (!p.dead) G.cp = { x: p.x, z: p.z, yaw: p.yaw, id, falls: G.cp && G.cp.id === id ? G.cp.falls || 0 : 0 }; },
-  onPlayerHit(zone) { if (zone === 'tank') zone = 'head'; if (zone === 'shield') { HUD.mark = 0.05; HUD.markHead = false; return; } G.hitThisShot = true; HUD.mark = 0.12; HUD.markHead = zone === 'head'; Snd.play('hitmark'); if (zone === 'head') G.hitStop = 0.035; },
+  onPlayerHit(zone, e) {
+    if (zone === 'tank') zone = 'head';
+    if (zone === 'shield') { HUD.mark = Math.max(HUD.mark, 0.06); HUD.markHead = false; return; }
+    const head = zone === 'head', kill = !!(e && e.dead);
+    G.hitThisShot = true;
+    HUD.mark = Math.max(HUD.mark, kill ? 0.22 : head ? 0.2 : 0.15);
+    HUD.markHead = HUD.markHead || head;
+    if (kill) HUD.markKill = 0.24;
+    if (!G.hitSndT || G.time - G.hitSndT > 0.035) { Snd.play(kill ? 'killmark' : head ? 'headmark' : 'hitmark'); G.hitSndT = G.time; }
+    G.hitStop = Math.max(G.hitStop, kill ? (head ? 0.05 : 0.028) : head ? 0.042 : 0.018);
+  },
   win() {
     if (G.mode === 'win') return; G.mode = 'win'; document.exitPointerLock && document.exitPointerLock(); const s = G.stats, acc = s.shots ? Math.round((s.hits / s.shots) * 100) : 0, m = Math.floor(s.time / 60), ss = String(Math.floor(s.time % 60)).padStart(2, '0');
     $('tally').innerHTML = [['Time', m + ':' + ss], ['Par', G.level.par], ['Pests controlled', Math.min(s.kills, s.total) + ' / ' + s.total], ['Secrets', s.secrets + ' / ' + s.secretTotal], ['Accuracy', acc + '%'], ['Headshots', s.heads], ['Finishers', s.execs || 0], ['Longest chain', Rush.best], ['Deaths', s.deaths], ['Invoice total', '$' + G.player.score.toLocaleString('en-US')]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
@@ -35,7 +45,7 @@ function newGame(i = G.levelI || 0, kit = LEVELS[i].kit) {
   R.sectorMeshes = []; for (const d of G.doors || []) d.dispose(); for (const p of G.world ? G.world.props : []) { if (p.mesh) R.scene.remove(p.mesh); if (p.glass) R.scene.remove(p.glass); if (p.screen) R.scene.remove(p.screen); }
   for (const k in R.sheets) { R.sheets[k].batch.begin(); R.sheets[k].batch.end(); }
   const P = R.decals.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, -99); P.needsUpdate = true; R.decalOwner.fill(null);
-  FX.reset(); Rush.reset(); Object.assign(G, { chains: [], zones: [], slowT: 0, fightT: 0, enemies: [], pickups: [], projectiles: [], doors: [], lifts: [], breakwalls: [], mirrors: [], flags: {}, keys: {}, tokens: new Set(), navQ: [], nadeCool: 10, aiBudget: 1, objective: null, bossE: null, camdesk: null, time: 0, quakeT: 0, cp: null, hitStop: 0 });
+  FX.reset(); Rush.reset(); Object.assign(G, { chains: [], zones: [], slowT: 0, fightT: 0, enemies: [], pickups: [], projectiles: [], doors: [], lifts: [], breakwalls: [], mirrors: [], flags: {}, keys: {}, tokens: new Set(), navQ: [], nadeCool: 10, aiBudget: 1, objective: null, bossE: null, camdesk: null, time: 0, quakeT: 0, cp: null, hitStop: 0, hitSndT: 0 }); HUD.mark = 0; HUD.markKill = 0; HUD.markHead = false;
   G.stats = { kills: 0, total: 0, secrets: 0, secretTotal: 0, shots: 0, hits: 0, heads: 0, time: 0, deaths: 0 }; HUD.msgs = []; HUD.goo = []; HUD.quip = null; HUD.hintT = 0; Music.level(G.level.music);
   G.world = new World(G.level.sectors.map((s) => ({ ...s })));
   for (const s of G.world.sectors) R.buildSector(s);
@@ -123,7 +133,7 @@ function drawViewmodel(p) {
   A.hideK = damp(A.hideK || 0, hide && !p.blind ? 1 : 0, 10, 1 / 60); A.blindK = damp(A.blindK || 0, p.blind && (A.flashT > 0 || A.cool > -0.15) ? 1 : 0, 16, 1 / 60);
   A.sway[0] = damp(A.sway[0], clamp((IN.mdx || 0) * -0.0009, -0.05, 0.05), 9, 1 / 60); A.sway[1] = damp(A.sway[1], clamp((IN.mdy || 0) * 0.0009, -0.05, 0.05), 9, 1 / 60);
   const V = VM[A.cur]; let x = lerp(V[0], 0, a), y = lerp(V[1], -m.sight - V[4], a), z = lerp(V[2], V[3], a), rx = lerp(0.03, 0, a), ry = lerp(0.09, 0, a), rz = 0;
-  x += Math.sin(bob) * 0.016 * bk + A.sway[0]; y += -Math.abs(Math.cos(bob)) * 0.014 * bk + A.sway[1] - p.landK * 0.25; z += A.kickZ; rx += A.kickR * lerp(1, 0.35, a); y += A.kickZ * 0.12 * (1 - a);
+  x += Math.sin(bob) * 0.016 * bk + A.sway[0] + (A.kickX || 0); y += -Math.abs(Math.cos(bob)) * 0.014 * bk + A.sway[1] - p.landK * 0.25; z += A.kickZ; rx += A.kickR * lerp(1, 0.35, a); y += A.kickZ * 0.22 * (1 - a);
   rx -= sprint * 0.35; ry += sprint * 0.55; y -= sprint * 0.05; // gun down while running
   y -= A.swap * 0.3; rx -= A.swap * 0.7;
   rx += A.hideK * 0.55; ry += A.hideK * 0.2; y -= A.hideK * 0.02; // muzzle up, tucked in
@@ -136,7 +146,7 @@ function drawViewmodel(p) {
   if (p.vault) { y -= 0.12; rz += 0.5; }
   if (A.cook >= 0 || A.tossT > 0) { y -= 0.2; } R.vmNade.visible = A.cook >= 0; if (A.cook >= 0) { R.vmNade.position.set(-0.13, -0.1, -0.34); R.vmNade.rotation.set(0.3 + Math.min(0.4, A.cook), 0.3, 0); }
   const b = A.boot; R.vmBoot.visible = b > 0; if (b > 0) { const t = 1 - b / 0.42, e = Math.sin(Math.min(1, t * 1.25) * Math.PI); R.vmBoot.position.set(0.05, -0.62 + e * 0.4, -0.55 - e * 0.45); R.vmBoot.rotation.x = 0.7 - e * 0.5; x += e * 0.08; y -= e * 0.05; rz -= e * 0.2; }
-  m.g.position.set(x, y, z); m.g.rotation.set(rx, ry, rz); m.flash.visible = A.flashT > 0; m.flash.rotation.z = rnd(TAU); m.flash.scale.setScalar(rnd(0.8, 1.3) * lerp(1, 0.7, a));
+  m.g.position.set(x, y, z); m.g.rotation.set(rx, ry, rz); m.flash.visible = A.flashT > 0; m.flash.rotation.z = rnd(TAU); m.flash.scale.setScalar(rnd(0.9, 1.45) * lerp(1, 0.7, a) * (A.cur === 'shotgun' ? 1.25 : A.cur === 'launcher' ? 1.15 : 1));
 }
 
 // ---------------------------------------------------------------- input

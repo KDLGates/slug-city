@@ -5,7 +5,7 @@
 // Long jobs yield, so they can be polled: PT.job(() => PT.play(1)), then read PT.out.
 window.PT = Object.assign(window.PT || {}, { out: null });
 PT.job = async (f) => { if (PT.busy) { PT.stop = true; while (PT.busy) await new Promise((r) => setTimeout(r, 50)); } PT.stop = false; PT.busy = true; PT.out = null; PT.err = null; try { PT.out = await f(); } catch (e) { PT.err = String(e.stack).slice(0, 900); } PT.busy = false; };
-PT.breathe = (() => { const c = new MessageChannel(); let r = null; c.port1.onmessage = () => { const f = r; r = null; f && f(); }; return () => new Promise((f) => { r = f; c.port2.postMessage(0); }); })();
+PT.breathe = (() => { const c = new MessageChannel(); let r = null; c.port1.onmessage = () => { const f = r; r = null; f && f(); }; return () => (G.headless ? Promise.resolve() : new Promise((f) => { r = f; c.port2.postMessage(0); })); })();
 var r1 = (v) => Math.round(v * 10) / 10;
 
 // ---------------------------------------------------------------- recording
@@ -25,7 +25,7 @@ PT.info = (e) => { const m = PT.rec.enemies; let q = m.get(e); if (!q) m.set(e, 
 var MOVERS = new Set(['run', 'advance', 'chase', 'swarm', 'bomb', 'reloc', 'ride', 'stalk', 'press', 'grill', 'rub', 'lob', 'fly']);
 PT.before = () => { for (const e of G.enemies) { e._x = e.x; e._z = e.z; } return 0; };
 PT.after = (dt) => {
-  if ((PT.drawN = (PT.drawN || 0) + 1) % 45 === 0) { drawWorld(); HUD.draw(1 / 60); } // rendering can fail too
+  if (!G.headless && (PT.drawN = (PT.drawN || 0) + 1) % 45 === 0) { drawWorld(); HUD.draw(1 / 60); } // rendering can fail too
   const R = PT.rec, p = G.player; R.t += dt; if (p.dead) return; let on = 0, fire = 0; R.secT[p.sec.id] = (R.secT[p.sec.id] || 0) + dt; if (p.hp < 30) R.lowhp += dt;
   for (const e of G.enemies) {
     if (e.dead) { const q = R.enemies.get(e); if (q && !q.died) { q.died = R.t; } continue; } if (!e.awake) { PT.info(e); continue; } const q = PT.info(e); if (!q.wake) q.wake = R.t; on++;
@@ -72,10 +72,15 @@ var pUse = (k, x, z) => { const p = G.player; if (x !== undefined) p.yaw = yawTo
 var chainOver = (id) => () => G.chains.find((c) => c.id === id).over;
 var nearProp = (type, x, z) => G.world.props.filter((p) => p.type === type).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
 PT.play = async (i, o = {}) => {
-  T.level(i, o.diff ?? 1); G.god = false; PT.o = { skill: o.skill ?? 0.5 }; if (o.begin) o.begin(); PT.record(); const log = [], t0 = performance.now(); PT.log = log;
+  if (!o.keep) T.level(i, o.diff ?? 1); else { G.manual = true; G.mode = 'play'; }
+  G.god = false; PT.o = { skill: o.skill ?? 0.5 }; if (o.begin) o.begin(); PT.record(); const log = [], t0 = performance.now(); PT.log = log;
   const w = (n, s) => log.push(r1(PT.rec.t) + 's ' + n + ' ' + s), g = async (n, x, z, q) => { const s = await PT.to(x, z, q); w(n, s + ' hp' + Math.round(G.player.hp) + '/' + Math.round(G.player.armor)); };
   await MapKit.route(LEVELS[i].spec)(g, w); if (G.mode !== 'win') T.act('use', EAST, 0); const out = { level: G.level.id, mode: G.mode, wall: r1((performance.now() - t0) / 1000), log, ...PT.report() }; PT.rec = null; return out;
 };
+PT.here = (o = {}) => PT.play(G.levelI, { ...o, keep: true });
+PT.warp = (secs) => { G.manual = true; const n = Math.round(secs * 60); for (let i = 0; i < n; i++) tick(1 / 60, {}); return { t: G.time, sec: G.player.sec.id, hp: G.player.hp }; };
+PT.save = () => (typeof State !== 'undefined' ? State.save() : { level: G.level.id, x: G.player.x, z: G.player.z, hp: G.player.hp });
+PT.load = (snap) => { if (typeof State === 'undefined') throw new Error('Load eval/state.js first'); return State.load(snap); };
 
 
 // a batch of runs, one line each: PT.batch([[level, difficulty, skill], ...]), then PT.wait(seconds)

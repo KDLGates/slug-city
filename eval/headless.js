@@ -36,8 +36,9 @@ function load(opts = {}) {
   const ctx = vm.createContext({
     console, document: doc, navigator: {}, location: { search: '' }, localStorage: { getItem: () => null, setItem: noop },
     addEventListener: noop, removeEventListener: noop, requestAnimationFrame: noop, setTimeout: noop, clearTimeout: noop,
-    setInterval: noop, performance: { now: () => 0 }, THREE: stub(), MessageChannel: class { constructor() { this.port1 = {}; this.port2 = { postMessage: noop }; } },
-    innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1,
+    setInterval: noop, performance: { now: () => Number(process.hrtime.bigint()) / 1e6 }, THREE: stub(),
+    MessageChannel: class { constructor() { const a = { onmessage: null }, b = { onmessage: null }; a.postMessage = (d) => queueMicrotask(() => b.onmessage && b.onmessage({ data: d })); b.postMessage = (d) => queueMicrotask(() => a.onmessage && a.onmessage({ data: d })); this.port1 = a; this.port2 = b; } },
+    innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, queueMicrotask,
   });
   ctx.window = ctx;
   // one seeded stream for the whole game, whose position can be read and put back
@@ -52,7 +53,7 @@ function load(opts = {}) {
     Object.setPrototypeOf(Tex, new Proxy({}, { get: () => ({ w: 64, h: 64, x: 0, y: 0 }) }));
     Grime.update = () => {}; Grime.build = () => {};
     R.decal = () => {}; Snd.play = () => {}; drawWorld = () => {};
-    G.manual = true;
+    G.manual = true; G.headless = true;
   `, ctx);
   for (const m of [...mapFiles(), ...(opts.maps || [])]) {
     const file = path.isAbsolute(m) ? path.relative(ROOT, m) : m;

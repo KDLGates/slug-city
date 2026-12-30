@@ -69,13 +69,13 @@ const Snd = {
     if (b) fn(b, this, arg);
   },
 };
-const SFX_GAP = { impact: 0.03, flesh: 0.04, casing: 0.06, glass: 0.05, step: 0.1, squish: 0.05, ball: 0.03, whiz: 0.07, creak: 0.3 };
+const SFX_GAP = { impact: 0.03, flesh: 0.045, head: 0.05, casing: 0.06, glass: 0.05, step: 0.1, squish: 0.05, ball: 0.03, whiz: 0.07, creak: 0.3, hitmark: 0.03, headmark: 0.04, killmark: 0.05 };
 const SFX = {
-  pistol(b, s) { s.noise(b, { dur: 0.16, vol: 0.9, f0: 6500, f1: 500 }); s.tone(b, { dur: 0.13, vol: 0.9, f0: 190, f1: 48 }); s.noise(b, { dur: 0.03, vol: 0.7, type: 'highpass', f0: 3000 }); s.noise(b, { t: 0.05, dur: 0.25, vol: 0.2, f0: 1400, f1: 200 }); },
-  shotgun(b, s) { s.noise(b, { dur: 0.34, vol: 1.3, f0: 5200, f1: 220 }); s.tone(b, { dur: 0.24, vol: 1.3, f0: 140, f1: 32 }); s.noise(b, { dur: 0.05, vol: 0.9, type: 'highpass', f0: 2200 }); s.noise(b, { t: 0.08, dur: 0.5, vol: 0.3, f0: 900, f1: 120 }); },
-  smg(b, s) { s.noise(b, { dur: 0.1, vol: 0.75, f0: 5200, f1: 700 }); s.tone(b, { dur: 0.08, vol: 0.8, type: 'triangle', f0: 230, f1: 60 }); s.noise(b, { dur: 0.02, vol: 0.5, type: 'highpass', f0: 4200 }); },
+  pistol(b, s) { s.noise(b, { dur: 0.14, vol: 1.05, f0: 7200, f1: 420 }); s.tone(b, { dur: 0.16, vol: 1.15, f0: 210, f1: 42 }); s.tone(b, { dur: 0.05, vol: 0.45, type: 'square', f0: 980, f1: 220 }); s.noise(b, { dur: 0.028, vol: 0.85, type: 'highpass', f0: 3400 }); s.noise(b, { t: 0.04, dur: 0.28, vol: 0.28, f0: 1400, f1: 180 }); },
+  shotgun(b, s) { s.noise(b, { dur: 0.38, vol: 1.55, f0: 4800, f1: 160 }); s.tone(b, { dur: 0.3, vol: 1.55, f0: 120, f1: 26 }); s.tone(b, { dur: 0.08, vol: 0.55, type: 'square', f0: 180, f1: 50 }); s.noise(b, { dur: 0.055, vol: 1.05, type: 'highpass', f0: 2000 }); s.noise(b, { t: 0.07, dur: 0.55, vol: 0.38, f0: 800, f1: 90 }); },
+  smg(b, s) { s.noise(b, { dur: 0.09, vol: 0.88, f0: 5600, f1: 620 }); s.tone(b, { dur: 0.07, vol: 0.95, type: 'triangle', f0: 260, f1: 55 }); s.noise(b, { dur: 0.018, vol: 0.62, type: 'highpass', f0: 4600 }); s.tone(b, { dur: 0.04, vol: 0.28, type: 'square', f0: 720, f1: 180 }); },
   tommy(b, s) { s.noise(b, { dur: 0.12, vol: 0.7, f0: 3400, f1: 400 }); s.tone(b, { dur: 0.09, vol: 0.7, type: 'square', f0: 150, f1: 50 }); },
-  launch(b, s) { s.noise(b, { dur: 0.6, vol: 0.9, type: 'bandpass', f0: 500, f1: 2200, q: 1.2, att: 0.02 }); s.tone(b, { dur: 0.3, vol: 1, f0: 100, f1: 40 }); },
+  launch(b, s) { s.noise(b, { dur: 0.62, vol: 1.15, type: 'bandpass', f0: 420, f1: 2400, q: 1.1, att: 0.015 }); s.tone(b, { dur: 0.36, vol: 1.25, f0: 90, f1: 32 }); s.noise(b, { dur: 0.08, vol: 0.7, type: 'highpass', f0: 1800 }); },
   boom(b, s) { s.noise(b, { dur: 1.1, vol: 1.9, f0: 2600, f1: 60 }); s.tone(b, { dur: 0.7, vol: 1.8, f0: 90, f1: 22 }); s.noise(b, { dur: 0.12, vol: 1.1, f0: 9000, f1: 900 }); s.noise(b, { t: 0.2, dur: 1.3, vol: 0.4, type: 'bandpass', f0: 500, f1: 90, q: 0.8 }); },
   bigboom(b, s) { SFX.boom(b, s); s.tone(b, { t: 0.15, dur: 1.8, vol: 1.8, f0: 60, f1: 18 }); s.noise(b, { t: 0.25, dur: 2.4, vol: 0.9, f0: 900, f1: 50 }); for (let i = 0; i < 9; i++) s.noise(b, { t: 0.5 + i * 0.16 + Math.random() * 0.1, dur: 0.2, vol: 0.45, f0: 900 + Math.random() * 900, f1: 100 }); },
   dry(b, s) { s.noise(b, { dur: 0.03, vol: 0.5, type: 'highpass', f0: 2500 }); s.tone(b, { dur: 0.03, vol: 0.2, type: 'square', f0: 900, f1: 500 }); },
@@ -91,7 +91,7 @@ const SFX = {
   wood(b, s) { s.noise(b, { dur: 0.1, vol: 0.7, type: 'bandpass', f0: 700, f1: 260, q: 1.5 }); s.tone(b, { dur: 0.07, vol: 0.5, type: 'triangle', f0: 240, f1: 100 }); },
   crash(b, s) { for (let i = 0; i < 5; i++) s.noise(b, { t: i * 0.045 * Math.random() * 2, dur: 0.14, vol: 0.6, type: 'bandpass', f0: 500 + Math.random() * 1200, f1: 200, q: 1.2 }); s.tone(b, { dur: 0.15, vol: 0.7, f0: 120, f1: 50 }); },
   glass(b, s) { for (let i = 0; i < 8; i++) s.tone(b, { t: Math.random() * 0.16, dur: 0.1 + Math.random() * 0.2, vol: 0.14, f0: 2200 + Math.random() * 5200 }); s.noise(b, { dur: 0.22, vol: 0.55, type: 'highpass', f0: 3600 }); },
-  flesh(b, s) { s.noise(b, { dur: 0.09, vol: 0.8, f0: 1400, f1: 250 }); s.tone(b, { dur: 0.08, vol: 0.4, f0: 200, f1: 70 }); },
+  flesh(b, s) { s.noise(b, { dur: 0.1, vol: 0.95, f0: 1500, f1: 220 }); s.tone(b, { dur: 0.09, vol: 0.5, f0: 190, f1: 62 }); s.noise(b, { dur: 0.03, vol: 0.35, type: 'highpass', f0: 2800 }); },
   head(b, s) { s.noise(b, { dur: 0.2, vol: 1, f0: 2600, f1: 200 }); s.tone(b, { dur: 0.16, vol: 0.6, type: 'triangle', f0: 420, f1: 90 }); s.tone(b, { dur: 0.2, vol: 0.18, f0: 1500, f1: 1450 }); },
   squish(b, s) { s.noise(b, { dur: 0.25, vol: 0.9, type: 'bandpass', f0: 900, f1: 180, q: 2.2 }); s.tone(b, { t: 0.03, dur: 0.2, vol: 0.4, f0: 320, f1: 70 }); },
   gib(b, s) { SFX.squish(b, s); for (let i = 0; i < 4; i++) s.noise(b, { t: 0.1 + i * 0.09, dur: 0.12, vol: 0.5, type: 'bandpass', f0: 600 + Math.random() * 500, f1: 180, q: 2 }); },
@@ -132,9 +132,11 @@ const SFX = {
   static(b, s) { s.noise(b, { dur: 0.3, vol: 0.3, type: 'highpass', f0: 1500 }); },
   ring(b, s) { for (let i = 0; i < 10; i++) s.tone(b, { t: i * 0.05, dur: 0.05, vol: 0.18, type: 'square', f0: i & 1 ? 1200 : 960 }); },
   fire(b, s) { s.noise(b, { dur: 0.5, vol: 0.25, type: 'bandpass', f0: 700, f1: 400, q: 0.6, att: 0.1 }); },
-  hitmark(b, s) { s.noise(b, { dur: 0.025, vol: 0.32, type: 'bandpass', f0: 3400, q: 2 }); },
+  hitmark(b, s) { s.noise(b, { dur: 0.03, vol: 0.42, type: 'bandpass', f0: 3600, q: 2.2 }); s.tone(b, { dur: 0.04, vol: 0.18, type: 'square', f0: 1480, f1: 900 }); },
+  headmark(b, s) { s.noise(b, { dur: 0.04, vol: 0.5, type: 'bandpass', f0: 4200, q: 2 }); s.tone(b, { dur: 0.07, vol: 0.28, type: 'square', f0: 1760, f1: 880 }); s.tone(b, { t: 0.03, dur: 0.08, vol: 0.2, f0: 2200, f1: 1400 }); },
+  killmark(b, s) { SFX.headmark(b, s); s.tone(b, { t: 0.04, dur: 0.12, vol: 0.22, type: 'triangle', f0: 660, f1: 990 }); },
   uikill(b, s) { s.tone(b, { dur: 0.07, vol: 0.2, type: 'square', f0: 300, f1: 200 }); },
-  flame(b, s) { s.noise(b, { dur: 0.16, vol: 0.4, type: 'bandpass', f0: 900, f1: 380, q: 0.6, att: 0.02 }); s.noise(b, { dur: 0.1, vol: 0.12, type: 'highpass', f0: 3500 }); },
+  flame(b, s) { s.noise(b, { dur: 0.18, vol: 0.52, type: 'bandpass', f0: 820, f1: 320, q: 0.55, att: 0.015 }); s.noise(b, { dur: 0.12, vol: 0.18, type: 'highpass', f0: 3200 }); s.tone(b, { dur: 0.1, vol: 0.16, type: 'sawtooth', f0: 70, f1: 42 }); },
   seal(b, s) { SFX.squish(b, s); s.tone(b, { dur: 0.7, vol: 0.9, type: 'sawtooth', f0: 90, f1: 34 }); s.noise(b, { t: 0.1, dur: 0.6, vol: 0.9, type: 'bandpass', f0: 500, f1: 120, q: 1.6 }); },
   splash(b, s) { s.noise(b, { dur: 0.7, vol: 0.9, type: 'bandpass', f0: 1200, f1: 400, q: 0.7, att: 0.02 }); s.tone(b, { dur: 0.25, vol: 0.5, f0: 160, f1: 60 }); },
   steam(b, s) { s.noise(b, { dur: 1.5, vol: 0.4, type: 'highpass', f0: 2600, f1: 4200, att: 0.05 }); },

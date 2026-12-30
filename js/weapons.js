@@ -3,12 +3,12 @@
 // Weapons, bullets (with penetration), projectiles, pickups
 // ================================================================
 const WEAPONS = {
-  pistol: { slot: 1, name: 'NOTARY .45', dmg: 26, rpm: 400, mag: 12, ammo: 'cal', spread: 0.009, bloom: 0.011, kick: [0.02, 0.006], reload: 1.25, head: 2.4, zoom: 0.78, snd: 'pistol', pen: 0.6, casing: 'fx_casing' },
-  shotgun: { slot: 2, name: 'SALT SHAKER', dmg: 11, pellets: 9, rpm: 72, mag: 6, ammo: 'shells', spread: 0.052, adsSpread: 0.62, bloom: 0.02, kick: [0.062, 0.014], reload: 0.46, perShell: true, head: 1.6, zoom: 0.84, snd: 'shotgun', pen: 0.35, casing: 'fx_shell', pump: true },
-  smg: { slot: 3, name: 'RIPSAW', dmg: 15, rpm: 720, auto: true, mag: 40, ammo: 'drum', spread: 0.014, bloom: 0.0055, kick: [0.0105, 0.0085], reload: 1.9, head: 1.9, zoom: 0.74, snd: 'smg', pen: 0.55, casing: 'fx_casing' },
-  launcher: { slot: 4, name: 'EVICTION NOTICE', dmg: 190, rpm: 60, mag: 1, ammo: 'rockets', spread: 0.004, bloom: 0, kick: [0.05, 0.01], reload: 1.7, head: 1, zoom: 0.8, snd: 'launch', rocket: true },
+  pistol: { slot: 1, name: 'NOTARY .45', dmg: 26, rpm: 400, mag: 12, ammo: 'cal', spread: 0.009, bloom: 0.011, kick: [0.028, 0.005], hold: 0.055, recov: 16, pat: 'snap', flash: 0.06, shake: 0.08, knock: 2.8, punch: 1.2, reload: 1.25, head: 2.4, zoom: 0.78, snd: 'pistol', pen: 0.6, casing: 'fx_casing' },
+  shotgun: { slot: 2, name: 'SALT SHAKER', dmg: 11, pellets: 9, rpm: 72, mag: 6, ammo: 'shells', spread: 0.058, adsSpread: 0.46, bloom: 0.022, kick: [0.082, 0.01], hold: 0.1, recov: 9, pat: 'up', flash: 0.095, shake: 0.3, knock: 7.2, punch: 1.85, reload: 0.46, perShell: true, head: 1.6, zoom: 0.84, snd: 'shotgun', pen: 0.35, casing: 'fx_shell', pump: true },
+  smg: { slot: 3, name: 'RIPSAW', dmg: 15, rpm: 720, auto: true, mag: 40, ammo: 'drum', spread: 0.014, bloom: 0.006, kick: [0.015, 0.01], hold: 0.028, recov: 12, pat: 'weave', climb: 0.075, flash: 0.038, shake: 0.04, knock: 1.5, punch: 0.95, reload: 1.9, head: 1.9, zoom: 0.74, snd: 'smg', pen: 0.55, casing: 'fx_casing' },
+  launcher: { slot: 4, name: 'EVICTION NOTICE', dmg: 190, rpm: 60, mag: 1, ammo: 'rockets', spread: 0.004, bloom: 0, kick: [0.072, 0.008], hold: 0.12, recov: 8, pat: 'up', flash: 0.11, shake: 0.42, knock: 4, punch: 1.55, reload: 1.7, head: 1, zoom: 0.8, snd: 'launch', rocket: true },
 };
-WEAPONS.burner = { slot: 5, name: 'THE DEGREASER', dmg: 9, rpm: 760, auto: true, mag: 50, ammo: 'fuel', spread: 0.03, bloom: 0, kick: [0.003, 0.003], reload: 1.7, head: 1, zoom: 0.92, snd: 'flame', flame: true };
+WEAPONS.burner = { slot: 5, name: 'THE DEGREASER', dmg: 9, rpm: 760, auto: true, mag: 50, ammo: 'fuel', spread: 0.03, bloom: 0, kick: [0.006, 0.004], hold: 0.02, recov: 14, pat: 'spray', flash: 0.1, shake: 0.025, knock: 0.45, punch: 0.45, reload: 1.7, head: 1, zoom: 0.92, snd: 'flame', flame: true };
 const WLIST = ['pistol', 'shotgun', 'smg', 'launcher', 'burner'];
 const AMMO_MAX = { cal: 120, shells: 48, drum: 200, rockets: 12, fuel: 200 };
 // active-reload sweet spot, as a fraction of the reload
@@ -34,12 +34,12 @@ function fireBullet(ox, oy, oz, dx, dy, dz, o) {
       }
       if (best) {
         const x = ox + dx * bt, y = oy + dy * bt, z = oz + dz * bt, mul = best.r.zone === 'head' ? o.head || 2 : best.r.zone === 'leg' ? 0.7 : best.r.zone === 'armor' ? 0.12 : 1;
-        best.e.hurt(dmg * mul, { x, y, z, dx, dz, zone: best.r.zone, src: 'player', weapon: o.weapon, dist: bt });
+        best.e.hurt(dmg * mul, { x, y, z, dx, dz, zone: best.r.zone, src: 'player', weapon: o.weapon, dist: bt, knock: o.knock });
         end = [x, y, z];
         G.onPlayerHit(best.r.zone, best.e);
         if (best.r.zone === 'armor') { FX.burst('fx_spark', 4, x, y, z, 4, { life: 0.3 }); Snd.play('clang', { x, z }, 0.6); }
         else if (best.r.zone === 'shield') { FX.burst('fx_spark', 5, x, y, z, 5, { life: 0.3 }); Snd.play('shield', { x, z }, 0.8); }
-        else { FX.goo(x, y, z, best.r.zone === 'head' ? 10 : 5, dx, dz, best.e.sec); splatBehind(x, y, z, dx, dy, dz, best.e.sec); }
+        else { FX.goo(x, y, z, best.r.zone === 'head' ? 12 : 6, dx, dz, best.e.sec); Snd.play(best.r.zone === 'head' ? 'head' : 'flesh', { x, z }, best.r.zone === 'head' ? 0.85 : 0.7); splatBehind(x, y, z, dx, dy, dz, best.e.sec); }
         break;
       }
     } else {
@@ -75,7 +75,7 @@ class Arsenal {
     this.own = { pistol: true }; this.mag = { pistol: 12, shotgun: 6, smg: 40, launcher: 1, burner: 50 };
     this.res = { cal: 48, shells: 0, drum: 0, rockets: 0, fuel: 0 }; this.nades = 2;
     this.cur = 'pistol'; this.next = null; this.swap = 0; this.cool = 0; this.bloom = 0; this.reloadT = -1; this.tried = false; this.boost = 0;
-    this.kickZ = 0; this.kickR = 0; this.pumpT = 1; this.flashT = 0; this.boot = 0; this.cook = -1; this.tossT = 0; this.sway = [0, 0];
+    this.kickZ = 0; this.kickR = 0; this.kickX = 0; this.pumpT = 1; this.flashT = 0; this.boot = 0; this.cook = -1; this.tossT = 0; this.sway = [0, 0]; this.burstN = 0;
   }
   get d() { return WEAPONS[this.cur]; }
   has(w) { return this.own[w]; }
@@ -113,7 +113,8 @@ class Arsenal {
   }
   update(dt, inp, p) {
     const d = this.d;
-    this.cool -= dt; this.bloom = damp(this.bloom, 0, 6, dt); this.flashT -= dt; this.kickZ = damp(this.kickZ, 0, 14, dt); this.kickR = damp(this.kickR, 0, 12, dt); this.pumpT = Math.min(1, this.pumpT + dt * 2.4 * Rush.rate());
+    this.cool -= dt; this.bloom = damp(this.bloom, 0, 6, dt); this.flashT -= dt; this.kickZ = damp(this.kickZ, 0, d.kickZ || 11, dt); this.kickR = damp(this.kickR, 0, d.kickR || 9, dt); this.kickX = damp(this.kickX, 0, 10, dt); this.pumpT = Math.min(1, this.pumpT + dt * 2.4 * Rush.rate());
+    if (!inp.fire) this.burstN = 0;
     if (this.boot > 0) { const was = this.boot; this.boot -= dt; if (was > 0.3 && this.boot <= 0.3) p.kickHit(); }
     if (inp.kick && this.boot <= 0) { this.boot = 0.42; Snd.play('kick'); p.lunge(); }
     // grenades: hold to cook, release to throw
@@ -140,6 +141,7 @@ class Arsenal {
   }
   fire(p) {
     const d = this.d; this.runK = 0; this.cool = 60 / d.rpm / Rush.rate(); if (Rush.on <= 0) this.mag[this.cur]--; G.stats.shots++;
+    this.burstN = (this.burstN || 0) + 1;
     const eye = p.muzzleOrigin(), spread = this.spreadNow(p), boosted = this.boost > 0; if (boosted) this.boost--;
     const m = R.vm[this.cur].muzzle, f = p.dir(0, 0), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw), side = lerp(0.17, 0, p.ads), dn = lerp(0.13, 0.05, p.ads);
     const mz = [eye.x + f[0] * 0.75 + rx * side, eye.y + f[1] * 0.75 - dn, eye.z + f[2] * 0.75 + rz * side];
@@ -149,16 +151,25 @@ class Arsenal {
       const v = p.dir(rnd(-spread, spread), rnd(-spread, spread)); G.projectiles.push(new Projectile('flame', mz[0], mz[1], mz[2], v[0] * 15 + p.vx * 0.6, v[1] * 15, v[2] * 15 + p.vz * 0.6, 'player', d.dmg * Rush.dmg(), 0.62));
     } else {
       const n = d.pellets || 1; let hitAny = false; G.hitThisShot = false;
-      for (let i = 0; i < n; i++) { const a = rnd(TAU), r = Math.sqrt(Math.random()) * spread, v = p.dir(Math.cos(a) * r, Math.sin(a) * r); fireBullet(eye.x, eye.y, eye.z, v[0], v[1], v[2], { dmg: d.dmg * (boosted ? 1.25 : 1) * Rush.dmg(), src: 'player', head: d.head, pen: d.pen, muzzle: mz, weapon: this.cur, sector: p.viewSec, skip: eye.skip, color: Rush.on > 0 ? [1, 0.95, 0.7] : boosted ? [0.6, 1, 0.6] : undefined }); }
+      for (let i = 0; i < n; i++) { const a = rnd(TAU), r = Math.sqrt(Math.random()) * spread, v = p.dir(Math.cos(a) * r, Math.sin(a) * r); fireBullet(eye.x, eye.y, eye.z, v[0], v[1], v[2], { dmg: d.dmg * (boosted ? 1.25 : 1) * Rush.dmg(), src: 'player', head: d.head, pen: d.pen, knock: d.knock, muzzle: mz, weapon: this.cur, sector: p.viewSec, skip: eye.skip, trace: n === 1 || i % 2 === 0, color: Rush.on > 0 ? [1, 0.95, 0.7] : boosted ? [0.6, 1, 0.6] : d.pellets ? [1, 0.72, 0.28] : undefined }); }
       hitAny = G.hitThisShot; if (hitAny) G.stats.hits++;
     }
     const brace = p.braced ? 0.6 : 1, k = lerp(1, 0.72, p.ads) * brace;
-    p.kickView(d.kick[0] * k, rnd(-1, 1) * d.kick[1] * k);
-    this.bloom = Math.min(0.09, this.bloom + d.bloom); this.kickZ = Math.min(0.12, this.kickZ + d.kick[0] * 1.6); this.kickR = Math.min(0.5, this.kickR + d.kick[0] * 3.2); this.flashT = 0.045;
+    const climb = 1 + (d.climb || 0) * Math.min(this.burstN - 1, 10);
+    let yawK;
+    if (d.pat === 'weave') yawK = Math.sin(this.burstN * 1.45) * d.kick[1];
+    else if (d.pat === 'up') yawK = rnd(-0.35, 0.35) * d.kick[1];
+    else if (d.pat === 'spray') yawK = rnd(-1, 1) * d.kick[1];
+    else yawK = rnd(-1, 1) * d.kick[1];
+    p.kickView(d.kick[0] * climb * k, yawK * k, d.hold, d.recov);
+    const punch = d.punch || 1;
+    this.bloom = Math.min(0.1, this.bloom + d.bloom); this.kickZ = Math.min(0.36, this.kickZ + d.kick[0] * 2.6 * punch); this.kickR = Math.min(1.05, this.kickR + d.kick[0] * 5.4 * punch); this.kickX = Math.min(0.06, this.kickX + yawK * 1.8); this.flashT = d.flash || 0.055;
+    p.shake = Math.min(1.2, p.shake + (d.shake || 0.04) * k);
     if (d.pump) { this.pumpT = -0.25; FX.after(0.24, () => Snd.play('pump')); }
-    FX.light(mz[0], mz[1], mz[2], 7, [1.1, 0.8, 0.4], 0.07, 1); Snd.play(d.snd);
+    FX.light(mz[0], mz[1], mz[2], d.pellets ? 10 : d.rocket ? 9 : 7.5, [1.15, 0.82, 0.38], d.flash || 0.07, d.pellets ? 1.35 : 1.1); Snd.play(d.snd);
+    if (!d.flame) FX.smoke(mz[0], mz[1], mz[2], p.sec, d.pellets ? 0.26 : d.rocket ? 0.22 : 0.12, d.pellets ? 0.42 : 0.28);
     if (!d.flame) FX.after(d.pump ? 0.35 : 0, () => { FX.part({ tex: d.casing || 'fx_casing', x: p.camX + f[0] * 0.4 + rx * 0.2, y: p.camY - 0.15, z: p.camZ + f[2] * 0.4 + rz * 0.2, vx: rx * rnd(1.5, 2.6), vy: rnd(1.5, 2.6), vz: rz * rnd(1.5, 2.6), g: 11, life: 1.6, size: 0.05, bounce: 0.45, snd: 'casing', sec: p.sec }); });
-    G.noise(p.x, p.z, 26);
+    G.noise(p.x, p.z, d.pellets || d.rocket ? 32 : 26);
   }
   throwNade(p) {
     this.nades--; this.tossT = 0.45; const c = this.cook; this.cook = -1; const o = p.muzzleOrigin(), v = p.dir(0, 0.12);
@@ -175,7 +186,7 @@ class Projectile {
   // a lick of fire: passes through bodies, dies on walls
   flame(dt) {
     if (this.fuse <= 0) return false; const f = Math.exp(-1.6 * dt); this.vx *= f; this.vy = this.vy * f + 1.2 * dt; this.vz *= f; const rad = 0.3 + this.t * 0.8;
-    if (this.src === 'player') { for (const e of G.enemies) if (!e.dead && !this.hits.has(e) && Math.hypot(e.x - this.x, e.z - this.z) < e.r + rad && this.y > e.y - 0.3 && this.y < e.y + e.h + 0.4) { this.hits.add(e); const v = Math.hypot(this.vx, this.vz) || 1; e.ignite(); e.hurt(this.dmg, { src: 'player', dx: this.vx / v, dz: this.vz / v, knock: 0.4, zone: 'body', weapon: 'burner', dist: 4, fire: true }); G.hitThisShot = true; HUD.mark = 0.06; HUD.markHead = false; } }
+    if (this.src === 'player') { for (const e of G.enemies) if (!e.dead && !this.hits.has(e) && Math.hypot(e.x - this.x, e.z - this.z) < e.r + rad && this.y > e.y - 0.3 && this.y < e.y + e.h + 0.4) { this.hits.add(e); const v = Math.hypot(this.vx, this.vz) || 1; e.ignite(); e.hurt(this.dmg, { src: 'player', dx: this.vx / v, dz: this.vz / v, knock: 0.45, zone: 'body', weapon: 'burner', dist: 4, fire: true }); G.onPlayerHit('body', e); } }
     else { const p = G.player; for (const e of G.enemies) if (!e.dead && e !== this.by && e.type !== 'griller' && !e.T.boss && !this.hits.has(e) && this.t > 0.12 && Math.hypot(e.x - this.x, e.z - this.z) < e.r + rad * 0.7 && this.y > e.y && this.y < e.y + e.h) { this.hits.add(e); e.ignite(); e.hurt(this.dmg * 0.6, { src: 'friend', fire: true, zone: 'body' }); } if (!this.hits.has(p) && Math.hypot(p.camX - this.x, p.camZ - this.z) < 0.25 + rad && this.y > p.y - 0.2 && this.y < p.camY + 0.5) { const k = G.world.shield(this.x, this.y, this.z, p.camX, clamp(this.y, p.y + 0.2, p.camY), p.camZ, this.sec); if (k > 0) { this.hits.add(p); p.hurt(this.dmg * k, { x: this.x - this.vx, z: this.z - this.vz }, 'fire'); } } }
     const sp = Math.hypot(this.vx, this.vy, this.vz) || 0.01, st = sp * dt, h = G.world.ray(this.x, this.y, this.z, this.vx / sp, this.vy / sp, this.vz / sp, st + 0.1, { sector: this.sec });
     if (h.kind !== 'none' && h.t < st + 0.1 && !(h.prop && h.prop.thru)) { if (h.prop) h.prop.hit(this.src === 'player' ? 5 : 2, h, 'bullet'); return false; }
