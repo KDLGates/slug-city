@@ -23,6 +23,13 @@ is the wall behind it (0 north, 1 west, 2 south, 3 east). Using it moves to the 
 the next map. Where a jukebox does not suit the place, hide it somewhere that does: a break room, a manager's office, a
 secret. The kit rejects a map without `music` or a jukebox.
 
+## Sound
+
+`sounds` places the room's own noises: `{ at: [x, z], sound, every, vol? }`. `sound` is a name from `SFX` in `js/audio.js`,
+`every` the seconds between plays, `vol` how loud at the spot (0.6 if unset). It fades and pans with distance. Good ones
+for a place: `water`, `steam`, `gas`, `buzz`, `static`, `ring`, `ding`, `fire`, `arcade`, `flush`. Give each a
+reason to be there, keep it quieter than a gun, and use one as the tell for a secret where it fits.
+
 ## Ground
 
 | Key | Entry | Notes |

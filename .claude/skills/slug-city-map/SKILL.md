@@ -43,67 +43,53 @@ Things that have gone wrong before:
 
 ## Sound is part of the map
 
-A level's assets and its own sound sources are map work, not someone else's job. For each room, ask what you would hear standing in it (a dryer drum, a dripping pipe, a jukebox through a wall) and whether that sound can point the player somewhere or give a secret away. The kit cannot place a sound source yet, so add it to `js/mapkit.js` as data when a map needs one. Rain stays under everything (`docs/SPEC-SOUND.md`): leave `rain` unset unless the place calls for less, and listen to it with gunfire.
+A level's assets and its own sound sources are map work, not someone else's job. For each room, ask what you would hear standing in it (a dryer drum, a dripping pipe, a jukebox through a wall) and whether that sound can point the player somewhere or give a secret away. Place them with `sounds` in the map (`docs/MAP-FORMAT.md`, Sound). Every map also needs a default `music` track and a jukebox the player can reach, hidden where it would not belong. Rain stays under everything (`docs/SPEC-SOUND.md`): leave `rain` unset unless the place calls for less, and listen to it with gunfire.
 
-## 3. Load it
+## 3. Check and play it
 
-The game page does not load maps. Serve the repository (`slug-city` in `.claude/launch.json`), open the game, and run this in the page:
+Needs Node only. One command runs the static rules, three bots at several seeds, a table for each beat and a picture:
 
-```js
-for (const f of ['tools/dbg.js', 'tools/playtest.js', 'tools/mapcheck.js', 'js/mapkit.js', 'maps/boilerworks.js']) {
-  const s = document.createElement('script'); s.textContent = await (await fetch(f, { cache: 'no-store' })).text(); document.body.append(s);
-}
-window.i = LEVELS.findIndex((l) => l.id === 'X2'); // your map's file and id
+```sh
+node eval/map.js maps/mine.js            # or a level id: X2, E1M1
+node eval/map.js maps/mine.js --views    # also what the player sees at each beat (needs Playwright)
+node eval/map.js maps/mine.js --diff 0   # Pinch of Salt; --diff 2 Hypertension
 ```
 
-Reload the page before loading an edited map or tool. `register` throws with a list if the map itself is faulty.
+`register` throws with a list if the map itself is faulty. Run it after every change that you mean to keep.
 
-## 4. Check it
+- **Fix every static failure first.** These are what catch layout faults: in planted tests they caught stripped cover, unsealed fights, silent waves, missing supplies, one-kind enemy lists and empty quiet rooms, while the bots' results barely moved. A bot winning is not evidence that the layout is good.
+- **Never bend a check to get a pass.** If a rule is wrong, change `docs/SPEC-MAPS.md` and `tools/mapcheck.js` openly and say why.
+- **A run that does not win** may be a soft-lock or the bot's fault. The line says where it stopped and what was awake. Check by hand before changing the map, and treat one stall in many seeds as a question.
 
-```js
-MapCheck.check(i).rules.filter((r) => !r.ok); // empty when every rule passes
-MapCheck.curve(i);                            // pacing, beat by beat
-MapCheck.plan(i);                             // the map from above; MapCheck.planOff() closes it
-```
+## 4. Read the numbers
 
-On the plan, red floor sees much of its fight, blue is cover, orange is a toy, purple is where an arena's squads come in (holdout and boss doors are not marked), and a yellow outline is a secret. Look for red with no blue near it, and for fights that all read the same.
+Compare with the outcome table in the spec, which is for the regular bot. The veteran and rookie show who the map is too easy or too hard for.
 
-Fix failures by changing the map. If a rule is wrong, change `docs/SPEC-MAPS.md` and the check openly and say why; never bend a check to get a pass. A passing map can still be dull.
+- **Length.** Bots know the way, so a person takes longer. A level under 4 minutes for the bot is still short: add a beat or a second job to a room, not more hit points.
+- **Close calls and damage.** A level where the regular bot averages under one close call never frightens anyone. Press from two sides, take the easy spot away mid-fight (a shutter, a lob, a floor that turns on), and place the healing where it has to be run for.
+- **Beat table.** Damage should climb and fall from beat to beat. A long `lull` inside a fight means the next squad is late. A quiet beat far longer than the others is a walk with nothing in it. All the deaths in one beat means one spike.
 
-## 5. Play it with bots
+## 5. Read the picture
 
-```js
-PT.routes[i] = MapKit.route(LEVELS[i].spec);
-PT.batch([[i, 0, 0.5], [i, 1, 0.5], [i, 2, 0.5], [i, 0, 0.5], [i, 1, 0.5], [i, 2, 0.5]]); // [level, difficulty 0-2, skill 0-1]
-```
+`eval/runs/map/<id>.png` is the map from above. Red floor is seen from much of its fight, blue is solid cover, cyan is where bots fired from, X is a death, STUCK where a run gave up.
 
-```js
-await PT.wait(25); // again, until it says FINISHED; every result so far is in PT.res
-```
-
-- Compare with the outcome table in the spec, which is for skill 0.5. Then add a low-skill and a high-skill run to see who it is too hard or too easy for.
-- Every run should say `win`. `TIMEOUT`, `BLOCKED` or `NO PATH` later in the map may be a soft-lock; treat it as one until shown otherwise.
-- `BLOCKED` in a closet (a room ending `_room`) can be the bot catching on the doorway's corner. The player can open that door from inside, so check by hand before changing the map.
-- `play` with no such note usually means the bot reached the exit and missed the button.
-- `under fire` and `lulls` show whether the pressure rose and fell. The places listed after `deaths` show whether one fight does all the killing.
-- Runs are not seeded, so they differ each time. Do several before and after a change, and do not read much into one.
+- Red with no blue near it is a shooting gallery.
+- Cyan in one blob means one spot answers the fight. Give a reason to leave it, and another spot worth reaching.
+- Xs piled at a doorway mean the player is hit before they can read the room.
+- Rectangles strung in a line with one door each make a corridor, however they are dressed. Loop back, look down on where you have been or are going, and stack heights.
 
 ## 6. Look at it
 
-```js
-T.level(i); T.quiet(); HUD.card.t = 0; T.sheet([[2, 6, -Math.PI / 2], [21, 6, -Math.PI / 2]], 2); // [x, z, yaw]: 0 north, -PI/2 east, PI south, PI/2 west
-```
-
-`HUD.card.t = 0` takes the title card off the picture. Take one view from each room's entrance, then a screenshot. Ask: can I see where to go, where to hide and what to shoot? Is it worth looking at? Is anything floating, buried or cut off? `T.off()` removes the sheet.
+Open the `--views` sheet. For each beat ask: can I see where to go, where to hide and what to shoot? Is there one thing here worth looking at that no other room has? Is anything floating, buried, cut off or filling the screen? A view that is a blank wall or an enemy's back at arm's length is a fault to fix.
 
 ## 7. Judge and report
 
-Give two verdicts, each citing moments from the runs and pictures:
+Give two verdicts, each citing numbers, beats and pictures:
 
 - **Engagement:** tension and release, variety, decisions, surprise, dull stretches.
 - **Balance:** was each death explained and avoidable, and does one spot or weapon make the rest pointless?
 
-Change one thing at a time and compare before and after. `docs/SUPERVISOR.md` describes tapes and a rubric for a closer reading; its `score` and `versus` commands cost money, so ask first. Say what bots cannot tell you: a person has to play it.
+Change one thing at a time and compare before and after with the same seeds. `docs/SUPERVISOR.md` describes tapes and a rubric for a closer reading; its `score` and `versus` commands cost money, so ask first. Say what bots cannot tell you: a person has to play it.
 
 ## 8. Ship
 

@@ -78,6 +78,11 @@ MapKit.register({
     { on: { done: 'taps' }, do: [{ talk: [['DEE', 'PRESSURE IS UP. GO SEE TO THE BOILER.'], ['YOU', 'I ALWAYS SEE TO IT PERSONALLY.']] }] },
     { on: { kill: 'boil2' }, do: [{ say: 'WARM IN HERE.' }] },
   ],
+  // the works you can hear: taps dripping, the boiler breathing, the break room's vending machine
+  sounds: [
+    { at: [43, 1], sound: 'water', every: 2.9, vol: 0.35 }, { at: [57, 0], sound: 'steam', every: 5.3, vol: 0.4 }, { at: [64, 12], sound: 'steam', every: 6.1, vol: 0.4 },
+    { at: [81, 2], sound: 'buzz', every: 4.1, vol: 0.25 }, { at: [75, 16], sound: 'water', every: 1.7, vol: 0.45 },
+  ],
   beats: [
     { id: 'dock', kind: 'explore', room: 'dock', at: [8, 6], objective: 'REACH THE BOILERS', say: 'THE PIPES ARE KNOCKING.' },
     { id: 'porch', kind: 'skirmish', room: 'porch', at: [13, 6], foes: [['goon', 15, 8], ['goon', 15, 3]] },
