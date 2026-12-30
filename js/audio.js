@@ -3,6 +3,8 @@
 // Everything you hear is synthesised: layered noise + oscillators,
 // positioned by distance and yaw, The music is in music.js.
 // ================================================================
+// A level that sets no `rain` gets Level 1's loudness (docs/SPEC-SOUND.md).
+const RAIN = 0.2;
 const Snd = {
   ctx: null, out: null, last: {},
   init() {
@@ -26,7 +28,7 @@ const Snd = {
     } catch (e) { this.ctx = null; }
   },
   setVol() { if (this.ctx) { this.master.gain.value = G.opts.vol; this.mus.gain.value = G.opts.music * 0.55; } },
-  setRain() { if (this.rain) { const s = G.mode === 'play' && G.player.sec, v = !s ? 0 : (s.sky ? 0.11 : 0.035) * (G.level.rain ?? 1); this.rain.gain.value += (v - this.rain.gain.value) * 0.08; } },
+  setRain() { if (this.rain) { const s = G.mode === 'play' && G.player.sec, v = !s ? 0 : (s.sky ? 0.11 : 0.035) * (G.level.rain ?? RAIN); this.rain.gain.value += (v - this.rain.gain.value) * 0.08; } },
   // Returns an input node panned/attenuated for a world position (or straight to the bus)
   bus(pos, gain = 1, wet = 0.5) {
     const c = this.ctx, g = c.createGain(), p = G.player;

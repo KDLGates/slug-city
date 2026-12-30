@@ -1,0 +1,38 @@
+# Slug City's playtesting framework
+
+The game runs headless in Node, bots play it, and a batch of runs is checked against `docs/SPEC-MAPS.md`. It needs Node only: no browser, no network, no install.
+
+```sh
+node eval/run.js check --warps X1,E1M1        # runs repeat, going back works, signals move
+node eval/run.js play mybatch --bots regular,veteran --warps E1M1,X2 --seeds 5
+node eval/run.js report mybatch               # table, design rules, the runs worth a look
+node eval/run.js compare before after         # only differences bigger than luck
+```
+
+A warp is a level id, with `-easy` or `-hard` for the other difficulties. Maps that are not in `maps/` load through `SLUG_MAPS=path.js`. `judge` and `live` in the kit call a model and cost money, so ask first.
+
+## Parts
+
+| File | What it does |
+|---|---|
+| `headless.js` | loads the game's own scripts into a Node context with stand-ins for the page and the renderer, and seeded randomness |
+| `bot.js` | the players: rookie, regular, veteran, careful, rusher, camper. They see only what is in view, heard or hurting them |
+| `routes.js` | the way through each level. Kit maps get theirs from their beats; E1M1 to E1M4 are written out by hand |
+| `telemetry.js` | plays a run and records health, pressure, choice, events and per-beat numbers |
+| `framework.js` | ties these to the kit |
+| `rules.js` | what a batch must show. Rules marked proposed have not been agreed by the owner |
+| `rubric.md` | what a model judge is asked |
+| `kit/` | Fun Lab's kit (KDLGates/fun-lab), copied unchanged |
+
+Changing a level changes its route: after editing E1M1 to E1M4, check the matching steps in `routes.js`.
+
+## What it cannot tell you
+
+A bot knows the way, never explores and is never bored. It cannot say whether a room is readable, funny or worth looking at. A stuck run may be the bot's fault and not the map's, so read the bot's state before changing the map. A person has to play it.
+
+## Traps already met
+
+- Every enemy has `ghost()`, so a bot that skips "invisible" enemies never fires.
+- The old dodge helper would not cross a conveyor, which looked like a stuck room.
+- A pickup the bot cannot take will hold it on the spot.
+- A button on a wall needs the bot standing off the wall, facing it.
