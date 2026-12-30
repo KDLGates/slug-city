@@ -3,13 +3,11 @@
 // A step: { id, at: [x, z], near, until, hunt, press: [x, z, how], direct, seconds }
 'use strict';
 var Routes = (() => {
-  const go = (id, x, z, more) => ({ id, at: [x, z], ...more });
-
   const kit = (m) => m.beats.flatMap((b) => {
     const steps = [];
-    for (const [k, x, z] of b.before || []) steps.push(go(b.id + ' ' + k, x, z));
-    steps.push(go(b.id, b.at[0], b.at[1], { beat: b.id }));
-    for (const [x, z, how = 'use', sx = x, sz = z] of b.use || []) steps.push({ id: b.id + ' ' + how, at: [sx, sz], near: 0.45, press: [x, z, how] });
+    for (const [k, x, z, y] of b.before || []) steps.push({ id: b.id + ' ' + k, at: [x, z, y] }); // y: which storey, where there are two
+    steps.push({ id: b.id, at: b.at, beat: b.id });
+    for (const [x, z, how = 'use', sx = x, sz = z, sy] of b.use || []) steps.push({ id: b.id + ' ' + how, at: [sx, sz, sy], near: 0.45, press: [x, z, how] });
     const done = () => !!G.flags['done_' + b.id];
     if (b.kind === 'arena' || b.kind === 'holdout' || b.kind === 'task') steps.push({ id: b.id + ' fight', at: b.at, near: 4, until: done, hunt: b.id, fight: true, beat: b.id });
     else if (b.kind === 'boss') steps.push({ id: b.id + ' fight', at: b.at, near: 4, until: () => G.bossE.gone || G.bossE.dead, hunt: b.id, fight: true, beat: b.id });
@@ -34,7 +32,7 @@ var Routes = (() => {
       while (s && order && s.beat && (!s.until || s.loose) && !s.press && G.cp && order.indexOf(G.cp.id) > order.indexOf(s.beat)) { next(); s = steps[i]; while (s && s.until && !s.press && !s.shoot && s.until()) { next(); s = steps[i]; } }
       if (!s) return bot.input(dt, null);
       since += dt;
-      const [x, z] = s.at, d = Math.hypot(x - p.x, z - p.z), near = s.near || 0.8;
+      const [x, z, y] = s.at, up = y !== undefined && Math.abs(y - p.y) > 1.2, d = Math.hypot(x - p.x, z - p.z) + (up ? 9 : 0), near = s.near || 0.8;
       const fighting = !!bot.target;
       if (stage === 1) { // at the spot: face the thing and work it
         const [tx, tz, how] = s.press, yaw = yawTo(tx - p.x, tz - p.z), off = angDiff(yaw, p.yaw);
@@ -63,7 +61,7 @@ var Routes = (() => {
         if (s.press) { stage = 1; return {}; }
         if (!s.until) { next(); return {}; }
       }
-      return bot.input(dt, { x, z, near, hunt: s.hunt && since > 6 ? s.hunt : null });
+      return bot.input(dt, { x, z, y, near, hunt: s.hunt && since > 6 ? s.hunt : null });
     };
     return { drive, steps, get i() { return i; }, get since() { return since; }, get step() { return steps[Math.min(i, steps.length - 1)]; } };
   };
