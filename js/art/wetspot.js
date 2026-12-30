@@ -52,6 +52,8 @@ ART.push(() => {
   arch('wetarch'); arch('wetarchwho', true);
   // the fire door of a furnace: iron, rivets, and the heat behind the grate
   tex('wetfire', 64, 64, 'metal', (p) => { p.each((x, y) => { const f = x > 11 && x < 52 && y > 14 && y < 46; if (f && x % 7 > 2) { const h = vnoise(x / 7, y / 9, 16, 71) + (y - 14) / 44; return h > 1.05 ? [255, 226, 130, 128] : h > 0.7 ? [255, 140, 44, 128] : [206, 58, 26, 128]; } return shade([74, 66, 70], 0.7 + vnoise(x / 5, y / 5, 16, 72) * 0.4); }); for (let i = 5; i < 64; i += 9) for (const e of [4, 59]) p.disc(i, e, 1.5, [140, 128, 126]).disc(e, i, 1.5, [140, 128, 126]); p.ctext('HOT WASH', 50, [255, 200, 110]); });
+  // the plate behind the hot tap, white so that the red wheel stands out on it
+  tex('wethot', 48, 48, 'metal', (p) => { p.each((x, y) => { const e = Math.min(x, y, 47 - x, 47 - y), r = Math.hypot(x - 23.5, y - 22); return e < 2 ? [150, 34, 30] : r < 15 && r > 13 ? [40, 110, 120] : shade([236, 230, 214], 0.86 + hash2(x, y, 9) * 0.12); }); p.ctext('HOT', 39, [200, 30, 30]); });
   card('wetbertha', 96, 40, [150, 34, 30], [240, 210, 120], [['BIG BERTHA', 7, CREAM], ['DO NOT SLAP', 18, [255, 210, 120]], ['SHE SLAPS BACK', 28, [255, 210, 120]]]);
 });
 
