@@ -19,6 +19,31 @@ node eval/run.js compare before after         # only differences bigger than luc
 
 A warp is a level id, with `-easy` or `-hard` for the other difficulties. Maps that are not in `maps/` load through `SLUG_MAPS=path.js`. `judge` and `live` in the kit call a model and cost money, so ask first.
 
+## Headless play, time warp and state warp
+
+`node eval/play.js` runs the game as fast as the CPU can: no vsync, no real-time waits, no audio, no drawing. Complete player runs still start from the level. Time warp skips game time by simulating ticks. State warp is for anything that is not a complete run from the start.
+
+```sh
+node eval/play.js E1M1 --bot regular --seconds 900     # one level, full run
+node eval/play.js episode --bot regular                 # E1M1 to E1M4, kit carried over
+node eval/play.js E1M1 --seconds 20 --save eval/runs/moment.json
+node eval/play.js load eval/runs/moment.json --bot veteran --seconds 10
+node eval/play.js E1M1 --beat street --kit shotgun --seconds 15
+node eval/play.js E1M1 --at 3.6,11.5 --room street --seconds 12
+node eval/play.js compare --levels E1M1,X1 --kits pistol,shotgun --diffs 1 --seconds 10
+```
+
+`--beat`, `--at`, `--room`, `--kit`, `load` and `compare` jump to a state. They do not pretend to be a full run from the start. `compare` puts the same setup (kit, optional foes as offsets from the player) on each level, kit and difficulty, then prints health, kills and time.
+
+In the page console, after `tools/dbg.js`:
+
+- `T.warp(seconds)` skips that much game time
+- `T.save()` / `T.load(snap)` / `T.state({level, at, kit, beat, foes})` save, restore or apply a setup
+- `T.bot('regular', {seconds: 10})` attaches an eval bot to the current game (`eval/bot.js`, `routes.js`, `state.js`, `telemetry.js` must be loaded)
+- `PT.here()`, `PT.warp(seconds)`, `PT.save()`, `PT.load(snap)` do the same for the older playtest bot
+
+Kits: `pistol`, `shotgun`, `smg`, `full`. A save holds level, difficulty, player, weapons, enemies, doors, pickups, flags, keys and the random seed. It is enough to replay a moment or compare a setup; it is not a pixel-perfect recording of every particle.
+
 ## Parts
 
 | File | What it does |
@@ -27,6 +52,8 @@ A warp is a level id, with `-easy` or `-hard` for the other difficulties. Maps t
 | `bot.js` | the players: rookie, regular, veteran, careful, rusher, camper, and nosy, who leaves the plan to climb and press things. They see only what is in view, heard or hurting them |
 | `routes.js` | the way through each level. It comes from the map's beats |
 | `telemetry.js` | plays a run and records health, pressure, choice, events and per-beat numbers |
+| `state.js` | save, load and apply a game state for replays and setup tests |
+| `play.js` | headless full runs, time warp, state warp and setup comparison |
 | `framework.js` | ties these to the kit |
 | `rules.js` | what a batch must show. Rules marked proposed have not been agreed by the owner |
 | `rubric.md` | what a model judge is asked |

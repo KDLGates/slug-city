@@ -70,6 +70,7 @@ Hints appear when they can be used, one at a time, most of them once.
 |---|---|
 | `SPEC-COVER.md` | getting into cover, and what cover stops |
 | `SPEC-MOVEMENT.md` | sprint, crouch, fire, and the opening hint |
+| `SPEC-WEAPONS.md` | how a shot feels: kick, recoil, hits, and each gun's identity |
 | `SPEC-DOORS.md` | hinged and other doors |
 | `SPEC-FENCES.md` | chain link and vent grates |
 | `SPEC-SOUND.md` | ambient sound |

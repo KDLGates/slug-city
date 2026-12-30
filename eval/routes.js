@@ -106,7 +106,20 @@ var Routes = (() => {
       }
       return bot.input(dt, { x, z, y, near, hunt: s.hunt && since > 6 ? s.hunt : null });
     };
-    return { drive, steps, get nose() { return nose; }, get i() { return i; }, get since() { return since; }, get step() { return steps[Math.min(i, steps.length - 1)]; } };
+    // jump the plan to a beat, or catch up with flags and the checkpoint after a state warp
+    const seek = (beat) => {
+      if (beat) { const n = steps.findIndex((s) => s.beat === beat || s.id === beat); if (n >= 0) i = n; }
+      let s = steps[i];
+      while (s && s.until && !s.press && !s.shoot && s.until()) { next(); s = steps[i]; }
+      while (s && order && s.beat && (!s.until || s.loose) && !s.press && G.cp && order.indexOf(G.cp.id) > order.indexOf(s.beat)) { next(); s = steps[i]; while (s && s.until && !s.press && !s.shoot && s.until()) { next(); s = steps[i]; } }
+      while (s && s.beat && G.flags['done_' + s.beat] && !s.press) { next(); s = steps[i]; }
+      if (!beat && G.player) {
+        const p = G.player; let best = i, bd = 1e9;
+        for (let n = i; n < steps.length; n++) { const q = steps[n]; if (!q.at) continue; const d = Math.hypot(q.at[0] - p.x, q.at[1] - p.z); if (d < bd) { bd = d; best = n; } }
+        if (bd < 8) i = best;
+      }
+    };
+    return { drive, steps, seek, get nose() { return nose; }, get i() { return i; }, get since() { return since; }, get step() { return steps[Math.min(i, steps.length - 1)]; } };
   };
   return { create };
 })();

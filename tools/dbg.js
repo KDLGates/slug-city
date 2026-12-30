@@ -106,6 +106,45 @@ T.fullscreen=()=>{ const d=document, r=d.documentElement, btn=d.querySelector('.
  try{ ok(!btn.hidden&&!d.querySelector('.fsopt').hidden,'controls hidden'); btn.click(); ok(box.checked&&btn.textContent==='Exit full screen','button did not turn on'); btn.click(); ok(!box.checked&&btn.textContent==='Full screen','button did not turn off');
   box.click(); ok(el===r&&btn.textContent==='Exit full screen','setting did not turn on'); flip(null); ok(!box.checked&&btn.textContent==='Full screen','Esc not reflected'); ok(asked.join()==='on,off,on','asked: '+asked); ok(localStorage.getItem('slugcity.opts')===saved,'saved');
  } finally { delete d.fullscreenElement; delete r.requestFullscreen; delete d.exitFullscreen; flip(null); } return bad.length?'FAIL '+bad.join('; '):'full screen ok'; };
+// docs/SPEC-WEAPONS.md: kick, recoil, hits, and each gun's identity
+T.guns=()=>{ T.range(); G.god=true; G.opts.difficulty=1; const p=G.player, A=p.arms, bad=[], ok=(c,m)=>{ if(!c)bad.push(m); };
+  const kit=()=>{ for(const w of WLIST){ A.own[w]=true; A.mag[w]=WEAPONS[w].mag; } A.res={cal:120,shells:48,drum:200,rockets:12,fuel:200}; A.cur='pistol'; A.next=null; A.swap=0; A.reloadT=-1; A.cool=0; A.bloom=0; A.burstN=0; };
+  const rest=()=>{ p.recP=p.recY=0; p.recHold=0; p.ads=0; p.shake=0; A.cool=0; A.kickZ=A.kickR=A.kickX=0; A.flashT=0; A.burstN=0; };
+  const shot=(w,ads)=>{ kit(); A.cur=w; rest(); T.put(0,9,EAST,0); if(ads)T.step(24,{aim:true}); p.ads=ads?1:0; T.step(1,{fire:true,firePressed:true,aim:!!ads}); return { recP:p.recP, recY:p.recY, recHold:p.recHold, kickZ:A.kickZ, flash:A.flashT, mag:A.mag[w], shots:G.stats.shots }; };
+  kit();
+  const kicks={}; for(const w of WLIST){ const s=shot(w); kicks[w]=s; }
+  ok(kicks.pistol.recP>=0.018,'pistol kick '+kicks.pistol.recP.toFixed(3));
+  ok(kicks.shotgun.recP>=0.055,'shotgun kick '+kicks.shotgun.recP.toFixed(3));
+  ok(kicks.smg.recP>=0.012,'smg kick '+kicks.smg.recP.toFixed(3));
+  ok(kicks.launcher.recP>=0.055,'launcher kick '+kicks.launcher.recP.toFixed(3));
+  ok(kicks.burner.recP>=0.003,'burner kick '+kicks.burner.recP.toFixed(3));
+  const hip=shot('pistol',0), aimed=shot('pistol',1); ok(aimed.recP>=hip.recP*0.6&&aimed.recP<=hip.recP*0.8,'ads kick '+aimed.recP.toFixed(3)+' vs hip '+hip.recP.toFixed(3));
+  shot('pistol'); const held=p.recP; T.step(1); ok(p.recHold>0&&p.recP>=held*0.85,'hold '+p.recP.toFixed(4)+' from '+held.toFixed(4));
+  T.step(15); ok(Math.abs(p.recP)<0.008,'recover '+p.recP.toFixed(4));
+  kit(); A.cur='smg'; rest(); T.put(0,9,EAST,0); const yaws=[], pitches=[];
+  for(let n=0;n<8;n++){ T.step(1,{fire:true,firePressed:n===0}); yaws.push(p.recY); pitches.push(p.recP); let g=0; while(A.cool>0&&g++<12) T.step(1,{fire:true}); }
+  ok(pitches[7]>pitches[0],'smg climb '+pitches[0].toFixed(3)+' -> '+pitches[7].toFixed(3));
+  ok(yaws.some((y)=>y>0.002)&&yaws.some((y)=>y<-0.002),'smg weave '+yaws.map((y)=>y.toFixed(3)).join(','));
+  const dummy=(hp)=>{ G.enemies=G.enemies.filter((e)=>e.T.boss); const e=new Enemy('goon',3.2,9,{yaw:WEST,group:'dbg'}); e.hp=e.hpMax=hp||999; e.ambush=true; G.enemies.push(e); return e; };
+  const ready=()=>{ A.cool=0; A.reloadT=-1; };
+  kit(); A.cur='pistol'; rest(); T.put(0,9,EAST,-0.08); HUD.mark=0; HUD.markHead=false; HUD.markKill=0; G.hitStop=0;
+  let e=dummy(); T.step(1,{fire:true,firePressed:true}); T.step(2);
+  ok(HUD.mark>0&&!HUD.markKill,'body marker'); ok(e.flash>0.08,'flash '+e.flash); ok(G.hitStop>=0.012&&G.hitStop<=0.03,'body stop '+G.hitStop);
+  const bodyStop=G.hitStop; e=dummy(); ready(); T.put(0,9,EAST,-0.02); G.hitStop=0; HUD.markHead=false; T.step(1,{fire:true,firePressed:true}); T.step(2);
+  ok(HUD.markHead,'head marker'); ok(G.hitStop>=0.03&&G.hitStop<=0.055,'head stop '+G.hitStop+' body was '+bodyStop);
+  e=dummy(10); ready(); T.put(0,9,EAST,-0.08); HUD.markKill=0; T.step(1,{fire:true,firePressed:true}); T.step(2); ok(e.dead&&HUD.markKill>0,'kill marker');
+  const shove=(w)=>{ kit(); A.cur=w; rest(); T.put(0,9,EAST,-0.08); const q=dummy(); q.kx=q.kz=0; T.step(1,{fire:true,firePressed:true}); T.step(1); return Math.hypot(q.kx,q.kz); };
+  const ks=shove('shotgun'), kp=shove('pistol'), km=shove('smg'); ok(ks>kp&&kp>km,'knock sg/p/smg '+[ks,kp,km].map((n)=>n.toFixed(2)).join('/'));
+  ok(WEAPONS.shotgun.flash>WEAPONS.pistol.flash&&WEAPONS.smg.flash<WEAPONS.pistol.flash,'flash times');
+  ok(new Set(WLIST.map((w)=>WEAPONS[w].snd)).size===5,'distinct fire sounds');
+  ok(kicks.shotgun.kickZ>kicks.pistol.kickZ&&kicks.shotgun.kickZ>kicks.launcher.kickZ,'view punch sg '+kicks.shotgun.kickZ.toFixed(3));
+  p.ads=0; A.cur='shotgun'; const hipS=A.spreadNow(p); p.ads=1; const adsS=A.spreadNow(p); p.ads=0; ok(hipS>=adsS*2,'shotgun spread hip/ads '+hipS.toFixed(3)+'/'+adsS.toFixed(3));
+  kit(); A.cur='pistol'; rest(); T.put(0,9,EAST,0); const mag0=A.mag.pistol; T.step(1,{fire:true,firePressed:true}); T.step(20,{fire:true}); ok(A.mag.pistol===mag0-1,'pistol semi '+A.mag.pistol);
+  kit(); A.cur='smg'; rest(); const magS=A.mag.smg; T.step(1,{fire:true,firePressed:true}); T.step(20,{fire:true}); ok(A.mag.smg<=magS-3,'smg auto '+A.mag.smg);
+  kit(); A.cur='shotgun'; rest(); T.step(1,{fire:true,firePressed:true}); const magG=A.mag.shotgun; T.step(34); T.step(1,{fire:true,firePressed:true}); let wait=0; while(A.mag.shotgun===magG&&wait++<40) T.step(1,{fire:true}); ok(A.mag.shotgun===magG-1,'shotgun queue '+A.mag.shotgun);
+  kit(); A.cur='pistol'; A.mag.pistol=0; A.res.cal=12; rest(); T.step(1,{fire:true,firePressed:true}); ok(A.reloadT>=0,'reload on empty');
+  kit(); A.cur='pistol'; A.mag.pistol=0; A.res.cal=0; A.reloadT=-1; rest(); T.step(1,{fire:true,firePressed:true}); ok(A.mag.pistol===0&&A.reloadT<0,'dry fire');
+  return bad.length?'FAIL '+bad.join('; '):'guns ok'; };
 // docs/SPEC-SOUND.md: where the rain settles, out and in, on each level
 T.rain=()=>{ const keep=[Snd.rain,G.level,G.mode,G.player.sec], out=[]; Snd.rain={gain:{value:0}}; G.mode='play';
  try{ for(const L of LEVELS){ G.level=L; const v=[true,false].map((sky)=>{ G.player.sec={sky}; for(let i=0;i<200;i++)Snd.setRain(); return +Snd.rain.gain.value.toFixed(4); }); out.push([L.id,...v]); } } finally { [Snd.rain,G.level,G.mode,G.player.sec]=keep; }
@@ -114,3 +153,9 @@ T.rain=()=>{ const keep=[Snd.rain,G.level,G.mode,G.player.sec], out=[]; Snd.rain
 T.menu=()=>{ show('menu'); const m=document.getElementById('menu'), h=m.querySelector('h1').getBoundingClientRect(), b=m.querySelector('.fsbtn').getBoundingClientRect(), low=Math.max(...[...m.querySelectorAll('.col *')].map((e)=>e.getBoundingClientRect().bottom)), zoom=+m.firstElementChild.style.zoom||1, bad=[];
  if(m.scrollHeight>m.clientHeight+1||low>innerHeight)bad.push('below the fold '+Math.round(low)); const mid=(b.top+b.bottom)/2; if(mid<h.top||mid>h.bottom)bad.push('not on the title row'); if(b.left<h.right||b.right>innerWidth||innerWidth-b.right>80)bad.push('not top right');
  return (bad.length?'FAIL '+bad.join('; '):'menu ok')+' '+innerWidth+'x'+innerHeight+' zoom '+zoom.toFixed(2); };
+// bots, time warp and state warp, from the current game. Load eval/bot.js, eval/routes.js, eval/state.js and eval/telemetry.js first for the eval bots.
+T.warp=(secs,draw)=>{ G.manual=true; const n=Math.round(secs*60); for(let i=0;i<n;i++){ tick(1/60,{}); if(draw&&i%8===0){ drawWorld(); HUD.draw(1/60);} } return {t:G.time,sec:G.player.sec.id,hp:G.player.hp}; };
+T.save=()=>typeof State!=='undefined'?State.save():{level:G.level.id,x:G.player.x,z:G.player.z,yaw:G.player.yaw,hp:G.player.hp,armor:G.player.armor};
+T.load=(snap)=>{ if(typeof State==='undefined') throw new Error('Load eval/state.js first'); G.manual=true; return State.load(snap); };
+T.state=(spec)=>{ if(typeof State==='undefined') throw new Error('Load eval/state.js first'); G.manual=true; return State.apply(spec); };
+T.bot=(name,o={})=>{ if(typeof Telemetry==='undefined') throw new Error('Load eval/bot.js, routes.js, state.js and telemetry.js first'); G.manual=true; Telemetry.open({id:G.level.id,diff:G.opts.difficulty,bot:name||'regular',keep:true,...o}); const secs=o.seconds??0; if(secs) Telemetry.warp(secs); return Telemetry.stats(); };

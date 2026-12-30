@@ -56,7 +56,7 @@ class Enemy {
     }
     if (this.type === 'kegger' && i.weapon === 'boot' && !i.exec) { this.alert(true); this.state = 'punt'; this.t = 0.85; this.thrown = 0.85; this.kx = i.dx * 17; this.kz = i.dz * 17; Snd.play('clang', this); if (!G.flags.punt) { G.flags.punt = true; G.say('RETURN THE KEG FOR A DEPOSIT.'); } return; }
     if (i.src === 'friend') { bark(this, 'oi', 0.8); if (!G.flags.ff) { G.flags.ff = true; G.say('THEY ARE DOING MY JOB FOR ME.'); } }
-    this.hp -= d; this.flash = 0.07; if (!this.awake) { if (i.src === 'player') { d *= 1.5; this.hp -= d / 3; } this.alert(false, i.src === 'player' ? { x: G.player.x + rnd(-2, 2), z: G.player.z + rnd(-2, 2), y: G.player.y } : undefined); }
+    this.hp -= d; this.flash = i.src === 'player' ? 0.13 : 0.07; if (!this.awake) { if (i.src === 'player') { d *= 1.5; this.hp -= d / 3; } this.alert(false, i.src === 'player' ? { x: G.player.x + rnd(-2, 2), z: G.player.z + rnd(-2, 2), y: G.player.y } : undefined); }
     if (i.src === 'player' && !i.fire && !this.canSee) { this.last = { x: G.player.x + rnd(-2, 2), z: G.player.z + rnd(-2, 2), y: G.player.y }; this.lostT = Math.min(this.lostT, 1); }
     const heavy = i.stagger || d > 34;
     if (i.dx !== undefined && !this.T.boss) { const k = (i.knock || Math.min(5, d * 0.09)) * (this.type === 'bruiser' ? 0.35 : this.state === 'ram' ? 0 : 1); this.kx += i.dx * k; this.kz += i.dz * k; }

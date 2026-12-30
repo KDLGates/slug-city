@@ -19,7 +19,7 @@ const BOTS = {
 const extra = () => (process.env.SLUG_MAPS ? process.env.SLUG_MAPS.split(path.delimiter).filter(Boolean) : []);
 const boot = () => {
   const g = load({ maps: extra() });
-  for (const f of ['tools/playtest.js', 'eval/bot.js', 'eval/routes.js', 'eval/telemetry.js']) g.file(f);
+  for (const f of ['tools/playtest.js', 'eval/bot.js', 'eval/routes.js', 'eval/state.js', 'eval/telemetry.js']) g.file(f);
   return g;
 };
 const levels = boot().run('LEVELS.map((l) => [l.id, l.size || "level"])');
@@ -30,21 +30,23 @@ const warps = {};
 for (const id of Object.keys(sizes)) for (const d of Object.keys(DIFF)) warps[id + (d ? '-' + d : '')] = `${id} from the start, difficulty ${DIFF[d]}`;
 const parse = (warp) => { const [id, d = ''] = warp.split('-'); return { id, diff: DIFF[d] }; };
 
-const open = async ({ warp, seed = 1, bot = 'regular' }, spoiler = null) => {
-  const g = boot(), { id, diff } = parse(warp);
+const open = async ({ warp, seed = 1, bot = 'regular', ...rest }, spoiler = null) => {
+  const g = boot(), parsed = warp === 'EPISODE' ? { id: 'E1M1', diff: 1, episode: true } : parse(warp);
   g.seed(seed * 7919 + 17);
-  g.ctx.__open = { id, diff, bot, spoiler };
+  g.ctx.__open = { ...parsed, bot, spoiler, ...rest };
   g.run('Telemetry.open(__open)');
   return {
     now: () => g.run('Telemetry.now()'),
     over: () => g.run('Telemetry.over()'),
     step: (seconds) => g.run(`Telemetry.step(${Math.round(seconds / DT)})`),
+    warp: (seconds) => g.run(`Telemetry.warp(${seconds})`),
     look: () => g.run('Telemetry.look()'),
     text: () => g.run('Telemetry.text()'),
     act: (c) => { g.ctx.__act = c; return g.run('Telemetry.act(__act)'); },
     bot: (name) => { g.ctx.__bot = name; return g.run('Telemetry.bot(__bot)'); },
     stats: () => g.run('Telemetry.stats()'),
     help: () => (g.run('Telemetry.helped()') ? 1 : 0),
+    save: () => g.run('Telemetry.save()'),
     game: g,
   };
 };

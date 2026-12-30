@@ -18,14 +18,14 @@ class Player {
     Object.assign(this, { x, z, yaw, pitch: 0, r: 0.32, h: 1.72, vx: 0, vy: 0, vz: 0, hp: 100, armor: 0, ground: true, crouch: false, eye: EYE, sec: G.world.find(x, z) });
     this.y = G.world.fl(this.sec, x, z);
     this.arms = new Arsenal();
-    Object.assign(this, { ads: 0, lean: 0, rise: 0, recP: 0, recY: 0, shake: 0, bob: 0, bobA: 0, roll: 0, suppress: 0, cover: null, near: null, edge: 0, blind: false, braced: false, slideT: 0, vault: null, dead: false, score: 0, awayT: 0, hurtT: 0, sinceHurt: 9, gotFlash: 0, dirs: [], coverT: 0, coverBuf: 0, pushed: false, breakOut: false, shotT: 0, soapT: 0, stepD: 0, landK: 0, healT: 0, iframe: 0, lungeT: 0, lx: 0, lz: 0, beatT: 0, target: null });
+    Object.assign(this, { ads: 0, lean: 0, rise: 0, recP: 0, recY: 0, recHold: 0, recov: 14, shake: 0, bob: 0, bobA: 0, roll: 0, suppress: 0, cover: null, near: null, edge: 0, blind: false, braced: false, slideT: 0, vault: null, dead: false, score: 0, awayT: 0, hurtT: 0, sinceHurt: 9, gotFlash: 0, dirs: [], coverT: 0, coverBuf: 0, pushed: false, breakOut: false, shotT: 0, soapT: 0, stepD: 0, landK: 0, healT: 0, iframe: 0, lungeT: 0, lx: 0, lz: 0, beatT: 0, target: null });
     this.camX = x; this.camY = this.y + EYE; this.camZ = z; this.viewSec = this.sec;
   }
   dir(ax, ay) { // view direction with small angular offsets
     const p = this.pitch + this.recP + ay, y = this.yaw + this.recY - ax, c = Math.cos(p);
     return [fwdX(y) * c, Math.sin(p), fwdZ(y) * c];
   }
-  kickView(p, y) { this.recP += p; this.recY += y; }
+  kickView(p, y, hold, recov) { this.recP += p; this.recY += y; this.recHold = Math.max(this.recHold || 0, hold || 0.05); if (recov) this.recov = recov; }
   look(dx, dy) {
     const k = 0.0022 * G.opts.sens * lerp(1, WEAPONS[this.arms.cur].zoom * 0.75, this.ads);
     this.yaw -= dx * k; this.pitch -= dy * k * (G.opts.invert ? -1 : 1);
@@ -224,7 +224,9 @@ class Player {
     for (const d of this.dirs) d.t -= dt; this.dirs = this.dirs.filter((d) => d.t > 0);
     this.iframe -= dt; if (inp.rush) Rush.fire();
     if (this.hp < 30 && !this.dead && (this.beatT -= dt) <= 0) { this.beatT = 0.45 + this.hp * 0.015; Snd.play('heart'); }
-    this.recP = damp(this.recP, 0, 9, dt); this.recY = damp(this.recY, 0, 9, dt);
+    this.recHold = Math.max(0, (this.recHold || 0) - dt);
+    const recK = this.recHold > 0 ? 3.2 : (this.recov || 14);
+    this.recP = damp(this.recP, 0, recK, dt); this.recY = damp(this.recY, 0, recK, dt);
     if (this.dead) { this.deadT += dt; this.eye = damp(this.eye, 0.25, 5, dt); this.roll = damp(this.roll, 0.5, 4, dt); this.ads = 0; this.camera(dt); return; }
     // a second wind, not a health bar: only tops up to 30
     if (this.hp < 30 && this.sinceHurt > 4) this.hp = Math.min(30, this.hp + dt * 6);
