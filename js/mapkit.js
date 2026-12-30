@@ -64,10 +64,28 @@ const MapKit = (() => {
   };
   // dirt suits the floor it lands on, unless a room names its own (`grime: 'bar'`) or wants none (`grime: false`)
   const DIRT = { asphalt: 'street', sidewalk: 'street', blades: 'street', concrete: 'shop', carpet: 'bar', shag: 'bar', dance: 'bar', stagewood: 'shop', planks: 'shop', metalfloor: 'shop', factfloor: 'shop', floortile: 'wet', kitchentile: 'wet', lino: 'wet', pooltile: 'wet', walltile: 'wet' };
+  // What stands out from the walls, by what they are made of: see R.trim. A room adds to it or overrides it with `trim: { ... }`, or
+  // has none with `trim: false`. Only to look at: it takes no room and stops nothing.
+  const wood = { skirt: { t: 'darkwood', h: 0.16, d: 0.04 }, cornice: { t: 'darkwood', h: 0.14, d: 0.1, step: true }, frame: { t: 'darkwood', w: 0.14, d: 0.06 } };
+  const stone = { skirt: { t: 'concrete', h: 0.3, d: 0.06 }, cornice: { t: 'concrete', h: 0.2, d: 0.18, step: true }, frame: { t: 'concrete', w: 0.18, d: 0.08 } };
+  const tiles = { skirt: { t: 'concrete', h: 0.12, d: 0.04 }, cornice: { t: 'concrete', h: 0.1, d: 0.05 }, frame: { t: 'metal', w: 0.1, d: 0.05 } };
+  const iron = { skirt: { t: 'metal', h: 0.14, d: 0.05 }, frame: { t: 'metal', w: 0.14, d: 0.07 }, beams: { t: 'metal', w: 0.22, h: 0.3, every: 4 }, pipes: [{ t: 'metal', y: -0.55, r: 0.07 }] };
+  const TRIM = {
+    brick: stone, brickd: stone, stucco: { ...stone, frame: wood.frame }, concrete: { skirt: tiles.skirt, frame: iron.frame }, wainscot: wood, darkwood: wood, wpmotel: wood, curtain: { cornice: wood.cornice, frame: wood.frame },
+    walltile: tiles, bathtile: tiles, pooltile: tiles, meatwall: tiles, corr: iron, metal: iron, factory: { ...iron, beams: { t: 'metal', w: 0.3, h: 0.45, every: 5 }, pipes: [{ t: 'metal', y: -0.8, r: 0.11 }, { t: 'rust', y: -1.1, r: 0.06 }] },
+  };
+  const trimOf = (out, own) => {
+    if (own === false || out.drown || out.in) return undefined;
+    const t = { ...(TRIM[out.wt] || {}), ...(own || {}) }, tall = (out.c || 0) - out.f; if (!own && tall < 2.4) return undefined;
+    if (out.band && /^facade/.test(out.band[1])) { if (t.sills === undefined) t.sills = { t: 'concrete' }; if (t.ledge === undefined) t.ledge = { t: 'concrete', y: out.band[0] - out.f - 0.2, h: 0.24, d: 0.14 }; }
+    if (tall < 3.2 && !(own && own.beams)) delete t.beams; if (tall < 3.2 && !(own && own.pipes)) delete t.pipes; if (!out.ct && !(own && own.pipes)) delete t.pipes;
+    return t;
+  };
   const room = ({ style, hazard, slope, ...r }) => {
     const base = STYLES[style] || {}, f = r.f || 0, out = { ...base, ...(HAZARDS[hazard] || {}), ...r, f };
     if (r.c === undefined && base.c !== undefined) out.c = f + base.c;
     if (out.grime === undefined && !hazard) { const g = DIRT[out.ft]; if (g) out.grime = g === 'shop' && !out.ct ? 'street' : g; }
+    out.trim = trimOf(out, r.trim);
     if (r.poly) delete out.rect; // given both, the poly is the outline and rect its bounds, which closets are measured from
     // slope: { dir, rise } climbs from f at one end to f + rise at the other
     if (slope) {
