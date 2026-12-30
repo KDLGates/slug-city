@@ -62,9 +62,12 @@ const MapKit = (() => {
     const door = box(edge, edge + out, 0.7), room = box(edge + out, edge + out * 4, 2);
     return { sectors: [linkSector({ id: c.id, rect: door, type: 'staff', f, skin: c.skin }), { id: c.id + '_room', rect: room, ...STYLES.back, ...(c.style ? STYLES[c.style] : {}), f, c: f + STYLES.back.c }], point: { x: (room[0] + room[2]) / 2, z: (room[1] + room[3]) / 2 } };
   };
+  // dirt suits the floor it lands on, unless a room names its own (`grime: 'bar'`) or wants none (`grime: false`)
+  const DIRT = { asphalt: 'street', sidewalk: 'street', blades: 'street', concrete: 'shop', carpet: 'bar', shag: 'bar', dance: 'bar', stagewood: 'shop', planks: 'shop', metalfloor: 'shop', factfloor: 'shop', floortile: 'wet', kitchentile: 'wet', lino: 'wet', pooltile: 'wet', walltile: 'wet' };
   const room = ({ style, hazard, slope, ...r }) => {
     const base = STYLES[style] || {}, f = r.f || 0, out = { ...base, ...(HAZARDS[hazard] || {}), ...r, f };
     if (r.c === undefined && base.c !== undefined) out.c = f + base.c;
+    if (out.grime === undefined && !hazard) { const g = DIRT[out.ft]; if (g) out.grime = g === 'shop' && !out.ct ? 'street' : g; }
     if (r.poly) delete out.rect; // given both, the poly is the outline and rect its bounds, which closets are measured from
     // slope: { dir, rise } climbs from f at one end to f + rise at the other
     if (slope) {

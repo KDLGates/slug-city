@@ -10,7 +10,7 @@ Object.assign(WEAR, {
 });
 
 function episodeTextures({ graf, ad, rag }) {
-  landmarkTextures();
+  landmarkTextures(); for (const f of ART) f();
   // --- arena membrane, water, skyline
   tex('membrane', 64, 64, 'goo', (p) => p.each((x, y) => { const v = Math.abs(vnoise(x / 8, y / 8, 8, 91) - 0.5), n = vnoise(x / 4, y / 4, 16, 92); return v < 0.05 ? [230, 255, 120, 128] : n > 0.6 ? [150, 210, 60, 128] : shade([104, 60, 96], 0.7 + n * 0.6); }));
   tex('water', 64, 64, 'goo', (p) => p.each((x, y) => { const n = vnoise(x / 8, y / 8, 8, 94) * 0.6 + vnoise(x / 4, y / 4, 16, 95) * 0.4; return n > 0.66 ? [196, 236, 244] : n > 0.56 ? [96, 170, 196] : shade([38, 98, 132], 0.8 + n * 0.4); }));

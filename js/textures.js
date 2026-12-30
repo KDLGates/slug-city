@@ -3,7 +3,7 @@
 // All art is generated. 32 texels per metre, packed into one atlas.
 // Alpha is a material flag: 0 = hole, 128 = fullbright, 255 = shaded.
 // ================================================================
-const ATLAS = 2048, PPM = 32;
+const ATLAS = 4096, PPM = 32;
 const Tex = {};
 const atlasData = new Uint8Array(ATLAS * ATLAS * 4);
 const matOf = (t) => (t && Tex[t] ? Tex[t].mat : 'stone');

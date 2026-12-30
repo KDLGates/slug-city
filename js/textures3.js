@@ -3,6 +3,7 @@
 // Art for the landmarks: the one thing in each level you can see from
 // half the map. Same rules as textures.js.
 // ================================================================
+const ART = []; // each map's own art: ART.push(() => { tex(...); }) in js/art/<map>.js
 function landmarkTextures() {
   // Last Call: the salt shaker on the roof, three parts full, and the number 9 bus
   tex('saltjar', 128, 128, 'glass', (p) => p.each((x, y) => {
