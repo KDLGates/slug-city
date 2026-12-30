@@ -316,7 +316,7 @@ class Nav {
   // the cell one step away (d: 1, -1, nx, -nx) that can be walked onto from k, on whichever storey; -1 if none
   next(k, d) {
     const b = k % this.n1, q = b + d; if (q < 0 || q >= this.n1 || (Math.abs(d) === 1 && ((q / this.nx) | 0) !== ((b / this.nx) | 0))) return -1;
-    for (const c of k < this.n1 ? [q, q + this.n1] : [q + this.n1, q]) if (this.ok[c]) { const up = this.y[c] - this.y[k]; if (up <= STEP_H && up >= -1.4) return c; }
+    for (const c of [q + this.n1, q]) if (this.ok[c]) { const up = this.y[c] - this.y[k]; if (up <= STEP_H && up >= -1.4) return c; }
     return -1;
   }
   cx(i) { return this.x0 + ((i % this.nx) + 0.5) * this.c; }
@@ -340,6 +340,7 @@ class Nav {
           const u = k + this.n1; let y = -99; for (const p of this.decks) if (p.alive && x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) y = Math.max(y, p.y1);
           this.y[u] = y; this.ok[u] = 0; if (y === -99) continue; this.sec[u] = s; this.cost[u] = 1;
           this.ok[u] = this.w.fits(x, z, y, 0.33, 1.7) ? 1 : 0; this.tight[u] = this.ok[u] && !this.w.fits(x, z, y, 0.5, 1.7) ? 1 : 0; this.top[u] = this.ok[u] ? y : this.obstacle(s, x, z, y);
+          if (this.ok[u] && y - f <= STEP_H) this.ok[k] = 0; // the bottom tread: you stand on it, not in it
         }
       }
     for (const [s, c] of saved) s.c = c;
@@ -414,7 +415,7 @@ class Nav {
         if ((!dx && !dz) || x + dx < 0 || x + dx >= nx) continue;
         let q = (k % n1) + dx + dz * nx;
         if (q < 0 || q >= n1) continue;
-        if (two) { if (k >= n1 ? this.ok[q + n1] && Math.abs(this.y[q + n1] - this.y[k]) <= STEP_H : !this.ok[q] || Math.abs(this.y[q] - this.y[k]) > STEP_H) q += n1; }
+        if (two && this.ok[q + n1] && Math.abs(this.y[q + n1] - this.y[k]) <= STEP_H) q += n1; // onto the tread, not the floor under it
         if (!this.ok[q] || this.closed[q] === gen) continue;
         const up = this.y[q] - this.y[k];
         if (up > STEP_H || up < -1.4) continue;
