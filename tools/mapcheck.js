@@ -167,8 +167,8 @@ window.MapCheck = (() => {
 
   const check = (i) => {
     const L = LEVELS[i], Z = SIZE[L.size || 'level'], out = [];
-    // new means not met in the shipped levels before this one; a kit map comes after all four
-    const seen = before(L.spec ? 4 : i), s = stats(i), ar = s.fights;
+    // new means not met in the shipped levels before this one; a map that is not one of the four comes after them all
+    const seen = before(Math.min(i, 4)), s = stats(i), ar = s.fights;
     if (L.spec) beatRules(out, L, Z);
     // the built map itself: needs tools/dbg.js and tools/playtest.js loaded
     if (L.spec && window.T && window.PT) {
@@ -189,7 +189,7 @@ window.MapCheck = (() => {
     rule(out, 'G1', 'most floor (m2) per cover piece in a fight', Math.max(...ar.map((a) => a.per ?? 999)), 1, 45);
     rule(out, 'G2', 'fights with a toy or hazard in reach', ar.filter((a) => a.toys).length, ar.length);
     rule(out, 'G3', 'fights with a second height', ar.filter((a) => a.heights > 1).length, 1);
-    rule(out, 'E1', 'enemy types new to the player', Object.keys(s.types).filter((t) => !seen.has(t)).length, ...(!L.spec && i === 0 ? [4, 8] : Z.E1));
+    rule(out, 'E1', 'enemy types new to the player', Object.keys(s.types).filter((t) => !seen.has(t)).length, ...(i === 0 ? [4, 8] : Z.E1));
     rule(out, 'E2', 'enemies in all', s.enemies, ...Z.E2);
     rule(out, 'S1', 'placed ammunition / enemy health', s.ammoRatio, 0.8);
     rule(out, 'S2', 'threat per healing item', s.threatPerHeal, 5, 30);

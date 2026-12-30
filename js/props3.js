@@ -1,0 +1,64 @@
+'use strict';
+// ================================================================
+// Landmarks and set pieces: the thing in each level that a player tells
+// a friend about. A prop with topple() can be brought down by the story.
+// ================================================================
+// a load of salt landing at (x, z): white cloud, and any slug under it is cooked. The bosses are only stunned
+const saltDump = (x, z, sec, rad, dmg) => {
+  const y = G.world.fl(sec, x, z);
+  for (let i = 0; i < rad * 16; i++) { const a = rnd(TAU), d = rnd(rad); FX.part({ tex: 'fx_dust', x: x + Math.cos(a) * d, y: y + rnd(0.2, 3), z: z + Math.sin(a) * d, vx: Math.cos(a) * 2, vz: Math.sin(a) * 2, vy: rnd(0, 3), g: 7, life: rnd(0.8, 2), size: rnd(0.2, 0.7), sec }); }
+  for (const e of G.enemies) if (!e.dead && Math.hypot(e.x - x, e.z - z) < rad + e.r) {
+    e.hurt(e.T.boss ? 260 : dmg, { blast: true, src: 'player', dx: 0, dz: 0 });
+    if (e.T.boss && !e.dead && e.phase !== 'intro') { e.phase = 'stun'; e.pt = 4; e.taken = 0; G.flash('SALTED! HIT HIM NOW', 'good'); }
+  }
+  G.noise(x, z, 18);
+};
+
+Object.assign(TYPES, {
+  // the giant shaker on the roof of the Salt Lick. topple() tips it north over the edge into the yard, o.drop metres down
+  shaker(p, o) {
+    p.hw = p.hd = 1.7; p.h = 11; p.mat = 'metal'; p.label = 'ADMIRE'; const L = [FX.lamp(p.x, p.y + 5, p.z + 3.4, 13, [1, 0.45, 0.8], 1), FX.lamp(p.x, p.y + 5, p.z - 3.4, 13, [0.55, 0.85, 1], 1)];
+    p.build = (b) => {
+      if (!p.down) for (const [x, z] of [[-1.35, -1.35], [1.15, -1.35], [-1.35, 1.15], [1.15, 1.15]]) b.box(x, 0, z, x + 0.2, 1.3, z + 0.2, 'rust');
+      b.cyl(0, 0, 1.2, 1.5, 1.7, 'chrome', 'chrome', 12); b.cyl(0, 0, 1.5, 8.4, 1.3, 'saltjar', null, 12, 1.62, { wrap: 4 });
+      b.cyl(0, 0, 8.4, 10.2, 1.7, 'shakercap', null, 12, 1.5, { wrap: 4 }); b.cyl(0, 0, 10.2, 11, 1.5, 'shakercap', 'shakertop', 12, 0.9, { wrap: 4 });
+      for (const [nx, nz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) b.sign(nx * 1.78, 5, nz * 1.78, nx, nz, 1.75, 5.6, 'signshaker', 0, 0.01);
+    };
+    p.use = () => G.say(pick(['ELEVEN METRES. SHE TOLD ME SIZE DOES NOT MATTER.', 'IF THAT EVER TIPS, I WANT TO BE WATCHING.']));
+    p.topple = () => { if (p.fallT === undefined && !p.down) { p.fallT = 0; p.label = null; Snd.play('lift', p, 1.6); Snd.play('crash', p, 1.2); G.player.shake += 0.5; } };
+    const x0 = p.x, y0 = p.y, z0 = p.z, drop = o.drop || 4.5, edge = z0 - 1.7;
+    p.tick = (dt) => {
+      if (p.fallT === undefined || p.down) return;
+      p.fallT += dt / 1.5; const a = Math.min(1, p.fallT) ** 2.2 * (Math.PI / 2), k = clamp((p.fallT - 1) * 3, 0, 1) ** 2;
+      if (p.mesh) { p.mesh.rotation.set(-a, 0, 0); p.mesh.position.set(x0, y0 + 1.7 * Math.sin(a) - drop * k, edge + 1.7 * Math.cos(a) - k); }
+      if (Math.random() < dt * 30) FX.part({ tex: 'fx_dust', x: x0 + rnd(-1, 1), y: y0 + 9 * Math.cos(a), z: edge - 9 * Math.sin(a), vy: -1, g: 9, life: 1.5, size: 0.35, sec: p.sec });
+      if (p.fallT < 1.34) return;
+      // down: a wall of its own across the yard, and salt everywhere
+      p.down = true; const N = edge - 1; p.z = N - 5.5; p.y = y0 - drop; p.hw = 1.7; p.hd = 5.5; p.h = 3.3; p.sec = G.world.find(p.x, p.z) || p.sec;
+      p.place = () => { if (p.mesh) { p.mesh.position.set(x0, p.y + 1.65, N + 1.2); p.mesh.rotation.set(-Math.PI / 2, 0, 0); } };
+      p.bounds(); p.rebuild(); for (const l of L) { l.y = p.y + 2.6; l.z += -9; }
+      const u = G.player; if (u.x > p.x0 - 0.4 && u.x < p.x1 + 0.4 && u.z > p.z0 - 0.4 && u.z < p.z1 + 0.4 && u.y < p.y1) { u.x = p.x1 + 0.8; u.sec = G.world.find(u.x, u.z, u.sec) || u.sec; }
+      for (const dz of [0, 3, 6, 9, 11]) saltDump(p.x, N - dz, p.sec, 3.4, 400);
+      for (let i = 0; i < 30; i++) FX.smoke(p.x + rnd(-4, 4), p.y + rnd(3), rnd(p.z0, p.z1), p.sec, rnd(1, 2), rnd(1.5, 3.4), 'fx_dust');
+      Snd.play('bigboom', p, 1.2); Snd.play('glass', p, 1.4); G.quake(1.4); G.navDirty(p.x0 - 1, p.z0 - 1, p.x1 + 1, p.z1 + 1); if (o.act) o.act();
+    };
+  },
+  // a winch holding a guy wire: work it once
+  winch(p, o) {
+    p.hw = 0.5; p.hd = 0.4; p.h = 1.05; p.mat = 'metal'; p.label = o.label || 'RELEASE CABLE'; const L = FX.lamp(p.x, p.y + 1.5, p.z, 4, [1, 0.3, 0.2], 1);
+    p.build = (b) => { b.box(-0.5, 0, -0.4, 0.5, 0.35, 0.4, 'hazard'); b.cyl(0, 0, 0.35, 0.9, 0.3, p.done ? 'black' : 'rust', 'chrome', 9); b.box(-0.45, 0.85, -0.05, 0.45, 0.95, 0.05, 'redpaint'); b.box(0.35, 0.85, -0.05, 0.45, 1.05, 0.05, 'redpaint'); };
+    p.use = () => { if (p.done) return; p.done = true; p.label = null; L.c = [0.3, 1, 0.4]; p.rebuild(); Snd.play('clang', p, 1.3); Snd.play('lift', p); G.player.shake += 0.2; o.act(p); };
+  },
+  // a bus: too tall to shoot over, too long to ignore
+  bus(p) {
+    p.hw = 4.5; p.hd = 1.25; p.h = 3; p.mat = 'metal'; FX.lamp(p.x, p.y + 2, p.z + (p.r & 1 ? 0 : 1.9), 6, [1, 0.85, 0.5], 0.8); FX.lamp(p.x, p.y + 2, p.z - (p.r & 1 ? 0 : 1.9), 6, [1, 0.85, 0.5], 0.8);
+    p.build = (b) => { b.box(-4.5, 0.3, -1.25, 4.5, 3, 1.25, { front: 'busside', back: 'busside', left: 'busend', right: 'busend', top: 'gold', bottom: 'black' }, { fit: true }); for (const x of [-3.2, 2.4]) for (const z of [-1.2, 0.95]) b.box(x, 0, z, x + 0.9, 0.8, z + 0.25, 'black'); };
+    p.label = 'CHECK TIMETABLE'; p.use = () => G.say(pick(['LAST BUS LEFT AN HOUR AGO. IT DID NOT GET FAR.', 'NOT IN SERVICE. WE HAVE THAT IN COMMON.']));
+  },
+  // a salt hopper on a rope. One shot drops the lot on whatever stands below it
+  hopper(p) {
+    p.hw = p.hd = 0.8; p.h = 1.7; p.mat = 'metal'; p.solid = false; p.hp = 12; const top = p.sec.c, fl = G.world.fl(p.sec, p.x, p.z), L = FX.lamp(p.x, fl + 2.4, p.z, 5, [0.85, 0.92, 1], 0.9);
+    p.build = (b) => { b.cyl(0, 0, 0.5, 1.7, 0.8, 'cratemetal', p.empty ? 'black' : 'saltpile', 8, 0.95, { wrap: 4 }); b.cyl(0, 0, 0, 0.5, 0.3, 'hazard', 'black', 8, 0.8, { wrap: 2 }); b.box(-0.03, 1.7, -0.03, 0.03, top - p.y, 0.03, 'chrome'); if (p.empty) b.cyl(0, 0, fl - p.y, fl - p.y + 0.3, 1.5, 'saltpile', 'saltpile', 9, 0.3); else b.cyl(0, 0, fl - p.y, fl - p.y + 0.06, 0.6, 'saltpile', 'saltpile', 8, 0.4); };
+    p.destroy = () => { if (p.empty) return; p.empty = true; p.hp = Infinity; p.shootable = false; L.k = 0.3; p.rebuild(); Snd.play('clang', p); Snd.play('gas', p, 1.2); FX.after(0.25, () => { saltDump(p.x, p.z, p.sec, 3, 300); Snd.play('crash', p); }); if (!G.flags.hopper) { G.flags.hopper = true; G.say('SEASON TO TASTE.'); } };
+  },
+});

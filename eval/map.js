@@ -102,9 +102,10 @@ if (!isMainThread) {
     const { chromium } = require('playwright'), root = path.join(__dirname, '..');
     const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+    p.on('pageerror', (e) => console.log('page error: ' + e.message));
     await p.route(/^https?:/, (r) => r.abort()); // the game falls back to vendor/
     await p.goto('file://' + path.join(root, 'index.html'));
-    await p.waitForFunction(() => typeof G !== 'undefined' && typeof LEVELS !== 'undefined' && typeof R !== 'undefined', null, { timeout: 90000 });
+    await p.waitForFunction(() => typeof G !== 'undefined' && typeof LEVELS !== 'undefined' && typeof R !== 'undefined' && !!R.decals, null, { timeout: 90000 });
     const mapFile = process.env.SLUG_MAPS || null, have = await p.evaluate((x) => LEVELS.some((l) => l.id === x), id);
     for (const f of ['tools/dbg.js', ...(have ? [] : ['js/mapkit.js', ...(mapFile ? [mapFile] : fs.readdirSync(path.join(root, 'maps')).map((n) => 'maps/' + n))])]) await p.addScriptTag({ content: fs.readFileSync(path.resolve(root, f), 'utf8') });
     await p.evaluate(([x, s]) => { T.level(LEVELS.findIndex((l) => l.id === x)); T.quiet(); HUD.card.t = 0; T.sheet(s, 3); }, [id, spots]);

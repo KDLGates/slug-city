@@ -17,6 +17,9 @@ const MapKit = (() => {
     office: { c: 3.2, ft: 'planks', ct: 'ceil', wt: 'darkwood', light: [0.8, 0.72, 0.6] },
     back: { c: 2.9, ft: 'concrete', ct: 'ceildark', wt: 'corr', light: [0.55, 0.5, 0.45] },
     factory: { c: 7.5, ft: 'metalfloor', ct: 'ceildark', wt: 'factory', light: [0.64, 0.5, 0.42] },
+    roof: { c: 1.3, ft: 'concrete', ct: null, wt: 'brick', loT: 'brick', light: [0.44, 0.42, 0.58] },
+    cold: { c: 3.2, ft: 'frost', ct: 'frost', wt: 'frost', light: [0.56, 0.68, 0.82] },
+    kitchen: { c: 3.6, ft: 'kitchentile', ct: 'ceil', wt: 'walltile', light: [0.88, 0.82, 0.72] },
     nest: { c: 8, ft: 'nestfloor', ct: 'nest', wt: 'nest', light: [0.45, 0.6, 0.34] },
   };
   // floors that bite or move you. They override the room's style
@@ -38,13 +41,14 @@ const MapKit = (() => {
   const YAW = { N: 0, S: Math.PI, W: Math.PI / 2, E: -Math.PI / 2 }, SIDE = { N: 0, E: 3, S: 2, W: 1 };
   const KINDS = ['explore', 'skirmish', 'task', 'arena', 'holdout', 'boss', 'exit'];
   const FIGHT = ['arena', 'holdout', 'boss'];
-  const VERBS = ['say', 'talk', 'objective', 'wave', 'wake', 'open', 'close', 'unlock', 'blow', 'checkpoint', 'reward', 'quake', 'stinger', 'count', 'lift', 'hold'];
+  const VERBS = ['say', 'talk', 'objective', 'wave', 'wake', 'open', 'close', 'unlock', 'blow', 'checkpoint', 'reward', 'quake', 'stinger', 'count', 'lift', 'hold', 'swap', 'topple'];
   const BOSSES = { boss: 'arena', richard: 'rich' }; // the names each boss calls its help by
 
   const linkSector = (l) => {
     const k = LINKS[l.type], f = l.f || 0, h = l.h || k.h;
     const base = { id: l.id, rect: l.rect, f, ft: k.ft || 'concrete', ct: k.ct || 'ceildark', wt: k.wt || 'concrete', light: [0.55, 0.52, 0.52] };
-    if (k.door) return { ...base, c: f, openC: f + h, upT: k.door };
+    for (const o of ['ft', 'ct', 'wt', 'light']) if (l[o] !== undefined) base[o] = l[o];
+    if (k.door) return { ...base, c: f, openC: f + h, upT: l.skin || k.door };
     if (k.crack) return { ...base, c: f, openC: f + h, upT: l.tex || k.crack };
     return { ...base, c: f + h };
   };
@@ -55,11 +59,12 @@ const MapKit = (() => {
     const u = (ns ? x0 : z0) + c.at, edge = ns ? (out < 0 ? z0 : z1) : (out < 0 ? x0 : x1);
     const box = (a, b, half) => (ns ? [u - half, Math.min(a, b), u + half, Math.max(a, b)] : [Math.min(a, b), u - half, Math.max(a, b), u + half]);
     const door = box(edge, edge + out, 0.7), room = box(edge + out, edge + out * 4, 2);
-    return { sectors: [linkSector({ id: c.id, rect: door, type: 'staff', f }), { id: c.id + '_room', rect: room, ...STYLES.back, f, c: f + STYLES.back.c }], point: { x: (room[0] + room[2]) / 2, z: (room[1] + room[3]) / 2 } };
+    return { sectors: [linkSector({ id: c.id, rect: door, type: 'staff', f, skin: c.skin }), { id: c.id + '_room', rect: room, ...STYLES.back, ...(c.style ? STYLES[c.style] : {}), f, c: f + STYLES.back.c }], point: { x: (room[0] + room[2]) / 2, z: (room[1] + room[3]) / 2 } };
   };
   const room = ({ style, hazard, slope, ...r }) => {
     const base = STYLES[style] || {}, f = r.f || 0, out = { ...base, ...(HAZARDS[hazard] || {}), ...r, f };
     if (r.c === undefined && base.c !== undefined) out.c = f + base.c;
+    if (r.poly) delete out.rect; // given both, the poly is the outline and rect its bounds, which closets are measured from
     // slope: { dir, rise } climbs from f at one end to f + rise at the other
     if (slope) {
       const [x0, z0, x1, z1] = r.rect, d = slope.dir, len = d === 'E' || d === 'W' ? x1 - x0 : z1 - z0, k = slope.rise / len;
@@ -107,6 +112,8 @@ const MapKit = (() => {
         if (k === 'open' || k === 'close' || k === 'unlock') need(openable(v), where + ': nothing to ' + k + ' called ' + v);
         if (k === 'blow') need(m.links.some((l) => l.id === v && LINKS[l.type] && LINKS[l.type].crack), where + ': no breakable wall called ' + v);
         if (k === 'count' || k === 'hold' || k === 'objective') need(beats.has(v), where + ': no beat called ' + v);
+        if (k === 'swap') need((m.props || []).some((p) => p.id === v.id) && v.t, where + ': no prop with id ' + v.id + ', or no texture to swap to');
+        if (k === 'topple') need((m.props || []).some((p) => p.id === v), where + ': no prop with id ' + v);
         if (k === 'lift') need(lifts.has(v), where + ': no lift called ' + v);
       }
     };
@@ -139,10 +146,10 @@ const MapKit = (() => {
   const foe = ([type, x, z, face = 'W', o], beat) => E(type, x, z, YAW[face], { group: beat.id, ambush: beat.ambush ?? !!beat.seal, post: type === 'marksman', ...o });
 
   const build = (m) => () => {
-    const doors = {}, seals = {}, walls = {}, lifts = {}, via = {}, run = { count: {}, hold: null, done: {} };
+    const made = {}, doors = {}, seals = {}, walls = {}, lifts = {}, via = {}, run = { count: {}, hold: null, done: {} };
     for (const l of m.links) {
       const k = LINKS[l.type];
-      if (l.type === 'seal') seals[l.id] = new Seal(l.id, { tex: 'garage' });
+      if (l.type === 'seal') seals[l.id] = new Seal(l.id, { tex: l.tex || 'garage' });
       else if (k.crack) walls[l.id] = new BreakWall(l.id, { big: k.big, scripted: l.scripted });
       else if (k.door) {
         const by = l.type === 'staff' ? { staff: true, auto: 2.5 } : l.type === 'hidden' ? { hidden: true, auto: 0, speed: 1.6 } : l.type === 'locked' ? { locked: true, key: l.key, auto: 6 } : {};
@@ -162,6 +169,8 @@ const MapKit = (() => {
       open: (v) => (seals[v] ? seals[v].open() : doors[v].free()), close: (v) => (seals[v] ? seals[v].close() : doors[v].seal(true)), unlock: (v) => doors[v].free(),
       blow: (v) => walls[v].blow(), checkpoint: (v) => G.checkpoint(v), reward: (v) => reward(v)(), quake: (v) => G.quake(v), stinger: () => Snd.play('stinger'),
       lift: (v) => lifts[v].toggle(),
+      swap: (v) => { const p = made[v.id]; p.o.t = v.t; p.rebuild(); if (v.lamp) FX.lamp(...v.lamp); }, // another picture on a sign, and light before it
+      topple: (v) => made[v].topple(),
       hold: (v) => { if (!run.hold && !run.done[v]) { const b = beat(v); run.hold = { b, t: 0, i: 0 }; G.setObjective(v); G.checkpoint(v); Snd.play('stinger'); } },
       count: (v) => { const b = beat(v), n = (run.count[v] = (run.count[v] || 0) + 1); if (n === b.need) { G.count = null; finish(b); } },
     };
@@ -178,8 +187,9 @@ const MapKit = (() => {
     };
 
     for (const p of m.props || []) {
-      const { type, at, r = 0, do: does, ...o } = p;
-      S(type, at[0], at[1], r, does ? { ...o, act: () => act(does) } : o);
+      const { type, at, r = 0, do: does, id, ...o } = p;
+      const q = S(type, at[0], at[1], r, does ? { ...o, act: () => act(does) } : o);
+      if (id) made[id] = q;
     }
     for (const [t, x, z, y] of m.pickups || []) P(t, x, z, y);
     for (const [x, y, z, r, c, k] of m.lamps || []) FX.lamp(x, y, z, r, c, k);

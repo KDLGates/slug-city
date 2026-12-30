@@ -330,6 +330,7 @@ class Enemy {
         if (this.pt <= 0) { this.phase = 'crawl'; this.pt = rnd(1.4, 2.4); } break;
       }
       case 'mortar': this.face(p.x, p.z, dt, 2); if (this.pt <= 0) { if (this.n-- > 0) { this.pt = 0.38; const T = clamp(dist / 11, 0.9, 1.6), tx = p.x + p.vx * T * 0.5 + rnd(-1.4, 1.4) - this.x, tz = p.z + p.vz * T * 0.5 + rnd(-1.4, 1.4) - this.z; G.projectiles.push(new Projectile('glob', this.x, this.y + 3, this.z, tx / T, 5.5 * T - 3 / T, tz / T, 'enemy', 55)); Snd.play('glob', this, 1.5); } else { this.phase = 'crawl'; this.pt = rnd(1.2, 2); } } break;
+      case 'stun': if (this.pt <= 0) { this.phase = 'crawl'; this.pt = 1; } break; // salted: see the hopper in props3.js
       case 'shell': if (this.pt <= 0) { this.phase = 'mortar'; this.pt = 0.4; this.n = 4; this.taken = 0; Snd.play('roar', this); } break;
     }
   }
