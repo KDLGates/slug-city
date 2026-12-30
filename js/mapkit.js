@@ -122,7 +122,9 @@ const MapKit = (() => {
     for (const [t] of m.pickups || []) need(PICK[t], 'unknown pickup ' + t);
     for (const n of m.npcs || []) need(CAST[n.who], 'unknown person ' + n.who);
     for (const [n, w] of Object.entries(m.waves || {})) { foe(w.foes, 'wave ' + n); for (const v of w.via || []) need(closets.has(v), 'wave ' + n + ': no closet called ' + v); }
-    for (const t of m.triggers || []) acts(t.do, 'trigger');
+    for (const l of m.landings || []) if (l.machine) { const p = (m.props || []).find((q) => q.id === l.machine); need(p && (p.exit || p.type === 'bigdryer'), 'landing ' + l.id + ': no machine called ' + l.machine + ' that opens (exit: true)'); need(!m.beats.some((b) => (b.doors || []).includes(l.id) && b.kind !== 'arena'), 'landing ' + l.id + ': machines only serve arenas'); }
+    for (const b of m.beats) if (b.kind === 'arena') { const M = (b.doors || []).map((d) => (m.landings || []).find((l) => l.id === d)).filter((l) => l && l.machine); need(!M.length || M.some((l) => !l.small), 'beat ' + b.id + ': its machines are all too small for grown men'); }
+    for (const t of m.triggers || []) { acts(t.do, 'trigger'); for (const d of [].concat(t.on.done || [], t.on.not || [])) need(beats.has(d), 'trigger: no beat called ' + d); }
     need(m.beats.filter((b) => b.kind === 'boss').length <= 1, 'one boss a map');
     for (const b of m.beats) {
       const w = 'beat ' + b.id;
@@ -138,8 +140,10 @@ const MapKit = (() => {
       if (b.kind === 'task') need(b.need && b.count, w + ': a task needs need and count');
       if (b.kind === 'boss') { need(b.boss && BOSSES[b.boss[0]] && b.room, w + ': a boss beat needs a room and a boss'); for (const a of b.adds || []) foe(a, w); }
       if (b.kind === 'exit') need(b.button, w + ': an exit needs a button');
+      need(!b.needs || beats.has(b.needs), w + ': needs an unknown beat ' + b.needs);
       acts(b.then, w);
     }
+    for (const p of m.props || []) need(!p.needs || beats.has(p.needs), 'prop ' + p.type + ': needs an unknown beat ' + p.needs);
     return bad;
   };
 
@@ -149,7 +153,7 @@ const MapKit = (() => {
   const build = (m) => () => {
     // reserves wait until the player is in the room: one sent out to a fight started from the doorway was left behind the shutter
     const partOf = (sec, id) => { for (let q = sec, n = 0; q && n < 4; q = G.world.byId[q.in], n++) if (q.id === id || q.of === id) return true; return false; };
-    const made = {}, doors = {}, seals = {}, walls = {}, lifts = {}, via = {}, run = { count: {}, hold: null, done: {} };
+    const made = {}, doors = {}, seals = {}, walls = {}, lifts = {}, via = {}, run = { count: {}, hold: null, done: {}, begun: {} };
     for (const l of m.links) {
       const k = LINKS[l.type];
       if (l.type === 'seal') seals[l.id] = new Seal(l.id, { tex: l.tex || 'garage' });
@@ -161,7 +165,7 @@ const MapKit = (() => {
       }
     }
     for (const c of m.closets || []) { doors[c.id] = new Door(c.id, { staff: true, auto: 2.5 }); via[c.id] = closet(c, m.rooms).point; }
-    for (const l of m.landings || []) via[l.id] = { x: l.at[0], z: l.at[1] }; // where boarders come over the side
+    for (const l of m.landings || []) via[l.id] = { x: l.at[0], z: l.at[1], small: l.small }; // where boarders come over the side
     for (const l of m.lifts || []) lifts[l.id] = new Lift(l.id, l.to, l.speed, l.delay);
     // floors that move together belong to whatever works them: standing on one part must not send it back alone
     for (const q of [...(m.props || []), ...(m.triggers || []), ...m.beats.map((b) => ({ do: b.then }))]) for (const a of q.do || []) if (Array.isArray(a.lift)) for (const id of a.lift) lifts[id].fixed = true;
@@ -180,9 +184,15 @@ const MapKit = (() => {
       warp: ({ from, to }) => { const p = G.player; p.x += to[0] - from[0]; p.z += to[1] - from[1]; if (!G.world.find(p.x, p.z)) [p.x, p.z] = to; p.sec = G.world.find(p.x, p.z); p.y = G.world.fl(p.sec, p.x, p.z); p.vault = p.cover = null; G.projectiles = []; G.quake(0.7); G.onEnter(p.sec); },
       flag: (v) => { G.flags[v] = true; },
       topple: (v) => made[v].topple(),
-      hold: (v) => { if (!run.hold && !run.done[v]) { const b = beat(v); run.hold = { b, t: 0, i: 0 }; G.setObjective(v); G.checkpoint(v); Snd.play('stinger'); } },
+      hold: (v) => { if (!run.hold && !run.done[v]) { const b = beat(v), first = owed(b); if (first) return wait(b, first); run.hold = { b, t: 0, i: 0 }; for (const s of b.seal || []) if (doors[s]) doors[s].why = b.shut; G.setObjective(b.during ? v + '_on' : v); G.checkpoint(v); Snd.play('stinger'); } },
       count: (v) => { const b = beat(v), n = (run.count[v] = (run.count[v] || 0) + 1); if (n === b.need) { G.count = null; finish(b); } },
     };
+    // The story goes in order. A fight somebody has found a way round to does not start, and the exit does not open, until
+    // the fights before it are done. `needs` asks the same of any other beat or prop; `early` is what is said there meanwhile.
+    const must = (b) => FIGHT.includes(b.kind) || b.kind === 'task';
+    // Beats that share an `either` may be done in any order among themselves.
+    const owed = (b) => m.beats.slice(0, m.beats.indexOf(b)).find((q) => !run.done[q.id] && !(b.either && q.either === b.either) && ((must(q) && (must(b) || b.kind === 'exit')) || q.id === b.needs));
+    const wait = (q, first) => { G.say(q.early || 'NOT YET. FIRST: ' + (first.objective || 'FINISH THE FIGHT') + '.'); };
     const act = (list) => { for (const a of list || []) for (const [k, v] of Object.entries(a)) ACT[k](v); };
     // a beat is over: what it was holding opens, and the way on is pointed out
     const finish = (b) => {
@@ -191,19 +201,22 @@ const MapKit = (() => {
       for (const s of b.seal || []) seals[s] ? seals[s].open() : doors[s].seal(false); // a sealed door goes back to how it was
       if (b.after) G.say(b.after);
       act(b.then);
-      const next = m.beats[m.beats.indexOf(b) + 1];
-      if (next && next.kind === 'exit' && next.objective) G.setObjective(next.id);
+      if (b.kind === 'arena') G.count = null;
+      const mate = b.either && m.beats.find((q) => q.either === b.either && !run.done[q.id]), next = mate || m.beats.slice(m.beats.indexOf(b) + 1).find((q) => q.objective && !run.done[q.id]);
+      if (next) G.setObjective(next.id, !!mate);
     };
 
     for (const p of m.props || []) {
       const { type, at, r = 0, do: does, id, float, ...o } = p;
       const q = S(type, at[0], at[1], r, does ? { ...o, act: () => act(does) } : o);
       if (id) made[id] = q;
+      if (p.needs) { const use = q.use; q.use = () => (run.done[p.needs] ? use() : wait(p, beat(p.needs))); }
       if (float) { // rides the floor it stands on, for a lift that carries furniture
         const s = q.sec, y = q.y - s.f, was = q.tick;
         q.tick = (dt) => { if (Math.abs(q.y - y - s.f) > 1e-4) { q.y = y + s.f; q.bounds(); if (q.mesh) q.mesh.position.y = q.y; } if (was) was(dt); };
       }
     }
+    for (const l of m.landings || []) if (l.machine) via[l.id].machine = made[l.machine]; // or fall out of the laundry
     for (const l of m.links) if (l.type === 'barred') { const [x0, z0, x1, z1] = l.rect, ns = x1 - x0 < z1 - z0; S('bars', (x0 + x1) / 2, (z0 + z1) / 2, ns ? 1 : 0, { y: l.f || 0, w: ns ? z1 - z0 : x1 - x0, h: l.h || LINKS.barred.h }); }
     for (const [t, x, z, y] of m.pickups || []) P(t, x, z, y);
     for (const [x, y, z, r, c, k] of m.lamps || []) FX.lamp(x, y, z, r, c, k);
@@ -214,25 +227,31 @@ const MapKit = (() => {
     let boss = null;
     for (const b of m.beats) {
       for (const f of b.foes || []) foe(f, b);
-      if (b.kind === 'arena') G.fight(b.id, [b.id], { inside: (p) => partOf(p.sec, b.room), doors: b.doors.map((d) => via[d]), squads: b.squads, done: () => finish(b) });
+      if (b.kind === 'arena') G.fight(b.id, [b.id], { inside: (p) => !!run.begun[b.id] && partOf(p.sec, b.room), doors: b.doors.map((d) => via[d]), squads: b.squads, done: () => finish(b) });
       if (b.kind === 'boss') {
         const [type, x, z, face = 'W'] = b.boss;
         boss = b; G.bossE = E(type, x, z, YAW[face], { ambush: true });
         (b.adds || []).forEach((foes, i) => { const n = BOSSES[type] + (i + 1); G.waves[n] = foes.map((f) => f.slice(0, 3)); G.via[n] = (b.doors || []).map((d) => via[d]); });
       }
       // button: [x, z, wall it is on]
-      if (b.kind === 'exit') S('button', b.button[0], b.button[1], SIDE[b.button[2]], { y: 0.9, label: 'EXIT', act: () => G.win() });
+      if (b.kind === 'exit') S('button', b.button[0], b.button[1], SIDE[b.button[2]], { y: 0.9, label: 'EXIT', act: () => { const first = owed(b); if (first) wait(b, first); else G.win(); } });
     }
 
-    const enter = {};
+    const enter = {}, waiting = [];
+    const here = (b) => partOf(G.player.sec, b.room);
     for (const b of m.beats) if (b.room) enter[b.room] = () => {
-      if (b.objective && b.kind !== 'holdout') G.setObjective(b.id);
+      const first = owed(b); if (first) { wait(b, first); waiting.push({ when: () => !owed(b) && here(b), go: () => begin(b) }); } else begin(b);
+    };
+    const begin = (b) => {
+      run.begun[b.id] = true;
+      if (b.objective && (b.kind !== 'holdout' || b.manual)) G.setObjective(b.kind === 'explore' && b.during ? b.id + '_on' : b.id, !!b.either && !run.done[b.id]);
       if (b.say) G.say(b.say);
       if (b.talk) G.talk(b.talk);
       if (b.seal) recall(b);
       if (FIGHT.includes(b.kind) || b.checkpoint) G.checkpoint(b.id);
       if (b.foes) G.wake(b.id);
-      for (const s of b.seal || []) seals[s] ? seals[s].close() : doors[s].seal(true);
+      for (const s of b.seal || []) if (seals[s]) seals[s].close(); else { doors[s].why = b.shut || (b.manual ? 'NO WAY BACK. ' + b.objective + '.' : undefined); doors[s].seal(true); }
+      if (b.kind === 'arena' && !run.done[b.id]) { const c = G.chains.find((q) => q.id === b.id); G.count = () => c.left() + ' LEFT'; }
       if (b.kind === 'task') { run.count[b.id] = run.count[b.id] || 0; if (!run.done[b.id]) G.count = () => run.count[b.id] + '/' + b.need; }
       if (b.kind === 'holdout' && !b.manual) ACT.hold(b.id);
       if (b.kind === 'arena') Snd.play('stinger');
@@ -253,21 +272,20 @@ const MapKit = (() => {
     if (boss) G.onBossDead = () => { for (const e of G.enemies) if (!e.dead && String(e.group).startsWith('w' + BOSSES[boss.boss[0]])) e.hurt(999, { blast: true, src: 'player', dx: 0, dz: 0 }); Music.cue(G.level.music); finish(boss); };
 
     // things the player does that the map is waiting for
-    const waiting = [];
     for (const t of m.triggers || []) {
       const on = t.on;
       if (on.zone) zone(...on.zone, () => act(t.do));
       else if (on.enter) waiting.push({ when: () => G.player.sec.id === on.enter || G.player.sec.in === on.enter || G.player.sec.of === on.enter, t });
       else if (on.kill) waiting.push({ when: () => { const own = G.enemies.filter((e) => e.group === on.kill || e.group === 'w' + on.kill); return own.length > 0 && !own.some((e) => !e.dead) && !G.waves[on.kill] && !G.lateQ.some((q) => q.group === 'w' + on.kill); }, t });
       else if (on.key) waiting.push({ when: () => G.keys[on.key], t });
-      else if (on.done) waiting.push({ when: () => run.done[on.done], t });
+      else if (on.done) waiting.push({ when: () => [].concat(on.done).every((d) => run.done[d]) && !run.done[on.not], t });
     }
     // the place's own noises, each from its spot; the offsets keep two alike from sounding as one
     const emitters = (m.sounds || []).map((s, n) => ({ s, t: (n * 0.37) % s.every }));
     G.onTick = (dt) => {
       for (const e of emitters) if ((e.t -= dt) <= 0) { e.t += e.s.every; Snd.play(e.s.sound, { x: e.s.at[0], z: e.s.at[1] }, e.s.vol ?? 0.6); }
       if (G.player.dead) return;
-      for (const w of waiting) if (!w.fired && w.when()) { w.fired = true; act(w.t.do); }
+      for (const w of waiting) if (!w.fired && w.when()) { w.fired = true; w.go ? w.go() : act(w.t.do); }
       const h = run.hold; if (!h) return;
       h.t += dt; G.count = () => Math.max(0, Math.ceil(h.b.secs - h.t)) + 's';
       const v = h.b.waves[h.i];
@@ -286,7 +304,7 @@ const MapKit = (() => {
 
   const register = (m) => {
     const bad = validate(m); if (bad.length) throw new Error('map ' + m.id + ':\n  ' + bad.join('\n  '));
-    const obj = {}; for (const b of m.beats) if (b.objective) obj[b.id] = b.objective;
+    const obj = {}; for (const b of m.beats) { if (b.objective) obj[b.id] = b.objective; if (b.during) obj[b.id + '_on'] = b.during; }
     const keyObj = { ...(m.keyObj || {}) };
     const level = {
       id: m.id, name: m.name, par: m.par, music: m.music, loud: m.loud, rain: m.rain, won: m.won, quips: m.quips, looks: m.looks || ['goon', 'goonb'], kit: m.kit, size: m.size || 'level',

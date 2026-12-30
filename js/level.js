@@ -53,9 +53,9 @@ class Door {
     if (!ai) {
       if (this.from && G.player.sec.id === this.from) { Snd.play('locked', this); return G.say('JAMMED FROM THE OTHER SIDE.'); }
       if (this.latch && G.player.sec.id === this.latch) { this.locked = false; this.latch = null; Snd.play('click', this); G.navDirty(this.x0 - 1, this.z0 - 1, this.x1 + 1, this.z1 + 1); } // bolted on one side only: a short cut once you have been round
-      if (this.locked) { if (this.key && G.keys[this.key]) { this.locked = false; Snd.play('key'); G.navDirty(this.x0 - 1, this.z0 - 1, this.x1 + 1, this.z1 + 1); } else { Snd.play('locked', this); return G.say(this.key ? 'NEED A ' + this.key.toUpperCase() + ' KEYCARD.' : this.msg || 'LOCKED.'); } }
+      if (this.locked && !this.shut) { if (this.key && G.keys[this.key]) { this.locked = false; Snd.play('key'); G.navDirty(this.x0 - 1, this.z0 - 1, this.x1 + 1, this.z1 + 1); } else { Snd.play('locked', this); return G.say(this.key ? 'NEED A ' + this.key.toUpperCase() + ' KEYCARD.' : this.msg || 'LOCKED.'); } }
     }
-    if (this.locked || this.shut) { if (!ai && this.shut) { Snd.play('locked', this); G.say('SEALED. SOMEBODY WANTS YOU TO STAY.'); } return; } if (this.open && !ai) { this.open = false; } else this.open = true; this.wait = this.auto; Snd.play('door', this);
+    if (this.locked || this.shut) { if (!ai && this.shut) { Snd.play('locked', this); G.say(this.why || 'THEY ARE HOLDING IT SHUT. FINISH THEM FIRST.'); } return; } if (this.open && !ai) { this.open = false; } else this.open = true; this.wait = this.auto; Snd.play('door', this);
   }
   // arena doors: slam shut behind you, and stay that way until the room is done
   seal(on) { if (this.shut === on) return; this.shut = on; if (on) { this.wasLocked = this.locked; this.locked = true; this.open = false; this.fast = true; Snd.play('crash', this); } else { this.locked = this.wasLocked; if (!this.locked) { this.open = true; this.wait = this.auto; Snd.play('door', this); } } G.navDirty(this.x0 - 1, this.z0 - 1, this.x1 + 1, this.z1 + 1); }

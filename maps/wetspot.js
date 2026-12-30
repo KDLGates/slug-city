@@ -4,11 +4,11 @@
 // rubber duck the size of a van in between.
 //
 // 1. Tell a friend: you pull a chain, the great bath fills under fire, and you ride a giant rubber duck up to the high board.
-// 2. New in each room: the wash (folding deck over the machines, slugs climb out of the big dryers), the counting room (the
+// 2. New in each room: the wash (folding deck over the machines, slugs tumble out of the washers and dryers), the counting room (the
 //    red card, and money drying on a line), the showers (steam grates that cook whoever stands on them), the sauna (three
 //    benches of height, hot at the top), the bath (a floor that rises), the pump room (the duck's private landing), the
 //    boiler floor (fight in a ring round something that is going to explode).
-// 3. Best spots. Wash: the folding deck, until dryers open on two sides of it. Bath: the duck, until the man on the high board
+// 3. Best spots. Wash: the folding deck, until the machines open on three sides of it. Bath: the duck, until the man on the high board
 //    and the drones have a clear line at it. Boilers: the plinth, until kegs roll up its steps.
 // 4. Tells: a shelf with a draught of banknotes; frost on the sauna wall, of all places; the duck lifts you to a door.
 // 5. The Don's money goes in dirty and comes out clean, with extras. The slugs are staff. Nobody has ever just had a bath here.
@@ -27,6 +27,7 @@ MapKit.register({
     { id: 'counting', rect: [6, -15, 18, -5], c: 3.2, ft: 'carpet', ct: 'ceil', wt: 'wainscot', light: [0.72, 0.6, 0.42] },
     { id: 'vault', rect: [19, -15, 25, -9.4], c: 2.8, ft: 'metalfloor', ct: 'ceildark', wt: 'metal', light: [0.56, 0.5, 0.3], secret: true, tell: 'banknotes on the floor in front of a shelf that breathes' },
     { id: 'hall', rect: [27, -12, 30, 27], c: 3.6, ft: 'planks', ct: 'ceildark', wt: 'bathtile', light: [0.62, 0.54, 0.46] },
+    { id: 'massage', rect: [13, 18, 26, 26], c: 3, ft: 'carpet', ct: 'ceildark', wt: 'curtain', light: [0.72, 0.46, 0.44] },
     { id: 'showers', rect: [31, -17, 47, -5], poly: [[31, -17], [44, -17], [47, -14], [47, -5], [31, -5]], c: 3.6, ft: 'pooltile', ct: 'ceil', wt: 'pooltile', light: [0.58, 0.72, 0.76] },
     { id: 'plunge', in: 'showers', rect: [35, -12.4, 41, -8.6], f: -0.45, c: 3.6, ft: 'water', ffx: 1, ct: 'ceil', wt: 'pooltile', loT: 'pooltile', light: [0.6, 0.74, 0.78] },
     { id: 'steam', rect: [31, 21, 47, 33], c: 4.4, ft: 'planks', ct: 'planks', wt: 'planks', light: [0.74, 0.5, 0.34] },
@@ -57,11 +58,17 @@ MapKit.register({
     ...[0, 1, 2, 3].flatMap((i) => [['n' + i, 36 + i * 0.8, 0, 2.4], ['s' + i, 55.2 - i * 0.8, 13.6, 16]].map(([id, x, z0, z1]) => ({ id: 'step' + id, of: 'bath', rect: [+x.toFixed(2), z0, +(x + 0.8).toFixed(2), z1], from: +(-0.48 * (i + 1)).toFixed(2), to: i ? -0.4 : -0.41, speed: 0.046, delay: (2.4 - 0.48 * (i + 1)) / 0.046, c: 8, ft: 'water', ffx: 1, ct: null, wt: 'pooltile', loT: 'pooltile', light: [0.6, 0.74, 0.78] }))),
     { id: 'duck', of: 'bath', rect: [43, 1.8, 49, 12], from: -0.5, to: 1.5, speed: 0.046, c: 8, ft: 'duck', ct: null, wt: 'pooltile', loT: 'duck', light: [0.72, 0.7, 0.5] },
   ],
+  // the laundromat's staff keep themselves in the machines: goons in the big dryers, small fry in the washers
+  landings: [
+    { id: 'bigN', at: [22.6, -1.9], machine: 'bigN' }, { id: 'bigS', at: [10.4, 14], machine: 'bigS' }, { id: 'bigT', at: [21.8, 14], machine: 'bigT' },
+    { id: 'washA', at: [12, 2.1], machine: 'washA', small: true }, { id: 'washB', at: [12.2, 8.6], machine: 'washB', small: true }, { id: 'washC', at: [19.6, 2.1], machine: 'washC', small: true }, { id: 'dryA', at: [16, -2.2], machine: 'dryA', small: true },
+  ],
   links: [
     { id: 'front', rect: [4, 5, 5, 7], type: 'swing', skin: 'doormetal' }, { id: 'win1', rect: [4, -1.6, 5, 2.4], type: 'barred', f: 1.1, wt: 'walltile' }, { id: 'win2', rect: [4, 9.6, 5, 13.6], type: 'barred', f: 1.1, wt: 'walltile' },
     { id: 'countdoor', rect: [9, -5, 11, -4], type: 'swing' }, { id: 'vaultdoor', rect: [18, -13, 19, -11.5], type: 'hidden' },
     { id: 'reddoor', rect: [26, 3.6, 27, 5.8], type: 'locked', key: 'red', skin: 'doorclub', h: 2.75 },
-    { id: 'showdoor', rect: [30, -10.6, 31, -8.8], type: 'swing' }, { id: 'steamdoor', rect: [30, 23, 31, 25], type: 'locked', skin: 'doorwood', h: 2.6, auto: 0, msg: 'STAFF: COLD TAP FIRST. HEALTH AND SAFETY.' },
+    { id: 'massdoor', rect: [26, 20.4, 27, 22.4], type: 'swing' },
+    { id: 'showdoor', rect: [30, -10.6, 31, -8.8], type: 'swing' }, { id: 'steamdoor', rect: [30, 23, 31, 25], type: 'swing' },
     { id: 'peek1', rect: [30, -2, 31, 2], type: 'barred', f: 1.1, wt: 'bathtile' }, { id: 'peek2', rect: [30, 12, 31, 16], type: 'barred', f: 1.1, wt: 'bathtile' }, { id: 'peek3', rect: [38, -5, 42, -4], type: 'barred', f: 1.1, wt: 'pooltile' },
     { id: 'bathdoor', rect: [30, 6, 31, 8.6], type: 'locked', skin: 'doorclub', h: 2.8, auto: 0, msg: 'NO PRESSURE, NO BATH. TURN BOTH TAPS.' },
     { id: 'icewall', rect: [47, 24, 48, 26], type: 'break' },
@@ -70,7 +77,6 @@ MapKit.register({
     { id: 'breach', rect: [95, 5, 96, 12], type: 'bigbreak', scripted: true, h: 4.2 },
   ],
   closets: [
-    { id: 'dryN', room: 'laundry', side: 'N', at: 17.5, skin: 'dryerdoor' }, { id: 'dryS', room: 'laundry', side: 'S', at: 5.5, skin: 'dryerdoor' }, { id: 'dryT', room: 'laundry', side: 'S', at: 17, skin: 'dryerdoor' },
     { id: 'showN', room: 'showers', side: 'N', at: 4 }, { id: 'showE', room: 'showers', side: 'E', at: 8 }, { id: 'steamS', room: 'steam', side: 'W', at: 9.6 },
     { id: 'bathN', room: 'deckN', side: 'N', at: 17 }, { id: 'bathS', room: 'deckSE', side: 'S', at: 2 }, { id: 'bathE', room: 'deckNE', side: 'E', at: 4 },
     { id: 'boilN', room: 'boiler', side: 'N', at: 7 }, { id: 'boilM', room: 'boiler', side: 'N', at: 17 }, { id: 'boilS', room: 'boiler', side: 'S', at: 7 }, { id: 'boilT', room: 'boiler', side: 'S', at: 17 },
@@ -81,7 +87,8 @@ MapKit.register({
     { type: 'neon', at: [3.9, 6, ], r: 3, y: 3.1, w: 5.4, h: 1.68, t: 'signlaundry', c: [0.35, 0.8, 1], lr: 8, lk: 1.2, ly: -0.4, tough: true }, { type: 'neon', at: [3.9, 11.6], r: 3, y: 2.9, w: 4, h: 3.4, t: 'signduck', c: [1, 0.85, 0.35], lr: 9, lk: 1.2, ly: -0.6, tough: true },
     { type: 'poster', at: [-10, 15.98], r: 2, y: 0.9, w: 1.1, h: 1.38, t: 'admanly' }, { type: 'poster', at: [-15.98, 3], r: 1, y: 1.2, w: 3, h: 0.94, t: 'graf9' }, { type: 'poster', at: [-6, -3.98], r: 0, y: 0.9, w: 1.1, h: 1.38, t: 'adboys' },
     // ---- the wash
-    { type: 'washers', at: [12, 0.1], r: 2, n: 5 }, { type: 'washers', at: [12, 0.95], r: 0, n: 5 }, { type: 'washers', at: [19.6, 0.1], r: 2, n: 4 }, { type: 'washers', at: [19.6, 0.95], r: 0, n: 4 }, { type: 'washers', at: [10.2, 8.6], r: 1, n: 4 }, { type: 'washers', at: [11.05, 8.6], r: 3, n: 4 }, { type: 'dryers', at: [16, -3.55], n: 5, loot: 'snack' }, { type: 'dryers', at: [25.55, 1], r: 3, n: 3, loot: 'shells' },
+    { type: 'washers', at: [12, 0.1], r: 2, n: 5 }, { type: 'washers', id: 'washA', at: [12, 0.95], r: 0, n: 5, exit: true }, { type: 'washers', at: [19.6, 0.1], r: 2, n: 4 }, { type: 'washers', id: 'washC', at: [19.6, 0.95], r: 0, n: 4, exit: true }, { type: 'washers', at: [10.2, 8.6], r: 3, n: 4 }, { type: 'washers', id: 'washB', at: [11.05, 8.6], r: 1, n: 4, exit: true }, { type: 'dryers', id: 'dryA', at: [16, -3.55], n: 5, loot: 'snack', exit: true }, { type: 'dryers', at: [25.55, 1], r: 3, n: 3, loot: 'shells' },
+    { type: 'bigdryer', id: 'bigN', at: [22.6, -3.48] }, { type: 'bigdryer', id: 'bigS', at: [10.4, 15.48], r: 2 }, { type: 'bigdryer', id: 'bigT', at: [21.8, 15.48], r: 2 },
     { type: 'table', at: [16.4, 9.8] }, { type: 'table', at: [22.4, 9.8] }, { type: 'lowwall', at: [19.4, 8.5], w: 1.4, t: 'greenpaint' }, { type: 'lowwall', at: [19.4, 11.1], w: 1.4, t: 'greenpaint' }, { type: 'towels', at: [24.2, 8.8], r: 3 }, { type: 'table', at: [17, 4.4] }, { type: 'table', at: [7.6, 3], r: 1 }, { type: 'soapdrum', at: [22.4, 5] }, { type: 'soapdrum', at: [8.4, 13.6] }, { type: 'crate', at: [14.6, 14] }, { type: 'crate', at: [6, -1.4] }, { type: 'crate', at: [25, 14.6] },
     { type: 'counter', at: [7.4, 9.6], r: 1, w: 1.4, t: 'darkwood' }, { type: 'register', at: [7.4, 9], r: 3, y: 1.05 }, { type: 'bell', at: [7.4, 10.2], r: 3, y: 1.05 }, { type: 'jukebox', at: [5.45, 14.8], r: 1 }, { type: 'vending', at: [13.4, 15.5], r: 2 }, { type: 'bench', at: [18.4, 15.6], r: 2 }, { type: 'protection', at: [25.8, 7], r: 3, y: 0.7 }, { type: 'propane', at: [19.4, -3.3] }, { type: 'switch', at: [5.02, 4.4], r: 1, y: 1.35, secs: ['laundry'] },
     { type: 'neon', at: [25.95, 4.7], r: 3, y: 3.1, w: 2.8, h: 0.88, t: 'signbath', lr: 5, c: [0.4, 1, 0.8], tough: true }, { type: 'poster', at: [6.8, -3.98], r: 0, y: 1.1, w: 1.1, h: 1.38, t: 'adplumb' }, { type: 'poster', at: [13, -3.98], r: 0, y: 1.1, w: 1.1, h: 1.38, t: 'admanly' },
@@ -89,11 +96,13 @@ MapKit.register({
     { type: 'counter', at: [12, -10], w: 1.6, t: 'darkwood' }, { type: 'counter', at: [8.6, -12.6], r: 1, w: 1.4, t: 'darkwood' }, { type: 'cash', at: [16.8, -11.2] }, { type: 'cash', at: [17.2, -13.4] }, { type: 'cash', at: [7, -6.4] }, { type: 'cash', at: [7, -14.4] }, { type: 'safe', at: [12.4, -14.5], loot: ['rockets', 'vest'] }, { type: 'sofa', at: [15.8, -5.6], r: 2 }, { type: 'tv', at: [11.2, -10], y: 1.05 }, { type: 'poster', at: [6.02, -9], r: 1, y: 1, t: 'poster1' }, { type: 'dryers', at: [6.45, -11.4], r: 1, n: 3, loot: 'drum' }, { type: 'switch', at: [12.4, -5.03], r: 2, y: 1.35, secs: ['counting'] },
     { type: 'cash', at: [20, -14.2] }, { type: 'cash', at: [21.4, -14.4] }, { type: 'cash', at: [24.2, -10.2] }, { type: 'cash', at: [24.2, -14] },
     // ---- the hall: barred windows on the bath and the duck
-    { type: 'towels', at: [27.4, 1], r: 1 }, { type: 'plant', at: [29.5, 4.4] }, { type: 'plant', at: [27.5, 7.2] }, { type: 'bench', at: [27.35, 10], r: 1 }, { type: 'slab', at: [27.5, 18], r: 1 }, { type: 'fountain', at: [28.5, -11.3] }, { type: 'neon', at: [29.9, -9.7], r: 3, y: 2.75, w: 1.7, h: 0.51, t: 'signlocker', lr: 3, c: [0.6, 0.9, 1], tough: true }, { type: 'neon', at: [29.9, 24], r: 3, y: 2.75, w: 1.8, h: 0.6, t: 'signdeep', lr: 4, c: [1, 0.45, 0.75], tough: true }, { type: 'poster', at: [27.02, -5], r: 1, y: 1, t: 'poster3' },
+    { type: 'towels', at: [27.4, 1], r: 1 }, { type: 'plant', at: [29.5, 4.4] }, { type: 'plant', at: [27.5, 7.2] }, { type: 'bench', at: [27.35, 10], r: 1 }, { type: 'fountain', at: [28.5, -11.3] }, { type: 'neon', at: [29.9, -9.7], r: 3, y: 2.75, w: 1.7, h: 0.51, t: 'signlocker', lr: 3, c: [0.6, 0.9, 1], tough: true }, { type: 'neon', at: [27.1, 21.4], r: 1, y: 2.75, w: 1.8, h: 0.6, t: 'signdeep', lr: 4, c: [1, 0.45, 0.75], tough: true }, { type: 'poster', at: [27.02, -5], r: 1, y: 1, t: 'poster3' },
+    // ---- Inga's parlour: three tables, two customers who are not customers
+    { type: 'slab', at: [16, 20.6], r: 1 }, { type: 'slab', at: [19.6, 20.6], r: 1 }, { type: 'slab', at: [23, 24.2] }, { type: 'stall', at: [17.8, 20.2], r: 1, w: 1.3 }, { type: 'stall', at: [21.4, 20.2], r: 1, w: 1.3 }, { type: 'towels', at: [13.6, 25.2], r: 1 }, { type: 'plant', at: [25.4, 25.4] }, { type: 'plant', at: [25.4, 18.6] }, { type: 'sofa', at: [18, 25.5], r: 2 }, { type: 'poster', at: [15.6, 18.02], r: 0, y: 1, w: 1.1, h: 1.38, t: 'adboys' }, { type: 'switch', at: [25.98, 23.4], r: 3, y: 1.35, secs: ['massage'] },
     // ---- cold
     { type: 'valve', at: [46.86, -10], r: 3, y: 1, label: 'TURN COLD TAP', do: [{ count: 'showers' }, { wave: 'cold' }] }, { type: 'stall', at: [33.4, -16.2], r: 1, w: 1.2 }, { type: 'stall', at: [38, -16.2], r: 1, w: 1.2 }, { type: 'stall', at: [40.4, -16.2], r: 1, w: 1.2 }, { type: 'steamjet', at: [34, -14.6], t: 0 }, { type: 'steamjet', at: [42.6, -10.4], t: 1.4 }, { type: 'steamjet', at: [38, -7], t: 2.6 }, { type: 'lockers', at: [34, -5.4], r: 2, n: 5, loot: 'shells' }, { type: 'lockers', at: [44.4, -5.4], r: 2, n: 4, loot: 'bullets' }, { type: 'lowwall', at: [33.6, -10.4], r: 1, w: 1.2, t: 'bathtile' }, { type: 'lowwall', at: [43.6, -13], r: 1, w: 1.2, t: 'bathtile' }, { type: 'lowwall', at: [38, -13.6], w: 1.4, t: 'bathtile' }, { type: 'towels', at: [31.6, -12.8], r: 1 }, { type: 'poster', at: [36, -16.98], r: 0, y: 1.3, w: 3, h: 0.94, t: 'graf3' },
     // ---- hot
-    { type: 'valve', at: [40, 32.26], r: 2, y: 2.5, label: 'TURN HOT TAP', do: [{ count: 'steam' }, { wave: 'hot' }] }, { type: 'firebarrel', at: [38.6, 24] }, { type: 'barrier', at: [35, 24], r: 1 }, { type: 'barrier', at: [42.4, 23.4] }, { type: 'soapdrum', at: [45.8, 21.8] }, { type: 'steamjet', at: [36.6, 22.4], t: 0 }, { type: 'steamjet', at: [44.4, 25], t: 1.5 }, { type: 'bench', at: [40, 21.4] }, { type: 'towels', at: [32, 32.4], r: 2 }, { type: 'crate', at: [32.2, 25.8] }, { type: 'barrel', at: [45.4, 31.8] },
+    { type: 'valve', at: [40, 32.88], r: 2, y: 2.5, label: 'TURN HOT TAP', do: [{ count: 'steam' }, { wave: 'hot' }] }, { type: 'firebarrel', at: [38.6, 24] }, { type: 'barrier', at: [35, 24], r: 1 }, { type: 'barrier', at: [42.4, 23.4] }, { type: 'soapdrum', at: [45.8, 21.8] }, { type: 'steamjet', at: [36.6, 22.4], t: 0 }, { type: 'steamjet', at: [44.4, 25], t: 1.5 }, { type: 'bench', at: [40, 21.4] }, { type: 'towels', at: [32, 32.4], r: 2 }, { type: 'crate', at: [32.2, 25.8] }, { type: 'barrel', at: [45.4, 31.8] },
     { type: 'icebox', at: [53.3, 29], r: 3 }, { type: 'icebox', at: [53.3, 27], r: 3 }, { type: 'fishrack', at: [50.6, 29.4], r: 2 },
     // ---- the great bath
     { type: 'duckhead', at: [46, 4], float: true }, { type: 'ducktail', at: [46, 11.3], float: true }, { type: 'duckwing', at: [43.4, 10], r: 1, w: 1.2, float: true }, { type: 'duckwing', at: [48.6, 10.2], r: 1, w: 1.2, float: true },
@@ -116,7 +125,7 @@ MapKit.register({
     ['medkit', 6.2, 1], ['shells', 15.8, 2.6], ['bullets', 23.6, 2.6], ['shells', 20.8, 10.6], ['medkit', 15.4, 9], ['drum', 12.6, 13.4], ['grenades', 24.8, -2], ['drum', 8.8, -2.6],
     ['keyred', 14.6, -10.2], ['shells', 9.8, -13.6], ['medkit', 17, -8], ['drum', 14, -13.4],
     ['launcher', 22, -12.6], ['rockets', 20.4, -10.6], ['rockets', 23.4, -10.6], ['vest', 23.4, -13.4], ['drum', 21, -11.4], ['grenades', 22.4, -14],
-    ['medkit', 28.6, 20.6], ['drum', 27.8, -7.4], ['shells', 29.4, 9.6],
+    ['medkit', 28.6, 25.6], ['grenades', 13.8, 19], ['vest', 24.8, 19.4], ['drum', 27.8, -7.4], ['shells', 29.4, 9.6],
     ['shells', 32, -15.8], ['medkit', 45.6, -15], ['drum', 32, -6.4], ['vest', 42.4, -15.8], ['bullets', 38, -10.4],
     ['soda', 32, 22], ['shells', 46, 22.8], ['medkit', 32, 30.4], ['drum', 37, 31.2], ['rockets', 44, 31.4], ['soda', 35, 26.8],
     ['medkit', 49.6, 28.8], ['rockets', 52.4, 24], ['vest', 49, 24], ['drum', 52.6, 25.6], ['footlong', 50.8, 26.6], ['shells', 51, 24],
@@ -126,10 +135,10 @@ MapKit.register({
     ['shells', 76, -4.6], ['drum', 90, -4.4], ['shells', 93.4, 13], ['drum', 76, 20.6], ['rockets', 80, 10], ['medkit', 85.6, 5.4], ['fuel', 86.4, 20.4], ['shells', 88, 9], ['shells', 72.4, 15.8],
     ['medkit', 98, 2],
   ],
-  npcs: [{ who: 'bea', at: [6.4, 9.6], face: -1.57, drop: [8.6, 5.4] }, { who: 'inga', at: [27.6, 19.8], face: -1.57, drop: [29, 18] }],
+  npcs: [{ who: 'bea', at: [6.4, 9.6], face: -1.57, drop: [8.6, 5.4] }, { who: 'inga', at: [14.4, 23.2], face: -1.57, drop: [15.6, 23.4] }],
   lamps: [
     [-6, 3.4, 6, 9, [0.5, 0.7, 1], 0.6], [12, 3.6, 3, 9, [0.8, 1, 0.95], 0.6], [19.6, 3.6, 9.8, 9, [1, 0.95, 0.75], 0.8], [12, 2.6, -10, 8, [1, 0.8, 0.45], 0.9], [22, 2.2, -12, 6, [1, 0.8, 0.35], 1],
-    [28.5, 2.8, -6, 6, [1, 0.65, 0.4], 0.8], [28.5, 2.8, 7, 6, [1, 0.65, 0.4], 0.8], [28.5, 2.8, 19, 6, [1, 0.5, 0.5], 0.9], [38, 2.6, -10.5, 9, [0.5, 0.9, 1], 1], [40, 3.4, 30, 9, [1, 0.55, 0.25], 1], [38.6, 2, 24, 6, [1, 0.6, 0.3], 1], [51, 2.4, 26.6, 6, [0.6, 0.85, 1], 1],
+    [28.5, 2.8, -6, 6, [1, 0.65, 0.4], 0.8], [28.5, 2.8, 7, 6, [1, 0.65, 0.4], 0.8], [28.5, 2.8, 19, 6, [1, 0.5, 0.5], 0.9], [16, 2.2, 21, 5, [1, 0.5, 0.4], 0.9], [23, 2.2, 22, 5, [1, 0.45, 0.6], 0.9], [38, 2.6, -10.5, 9, [0.5, 0.9, 1], 1], [40, 3.4, 30, 9, [1, 0.55, 0.25], 1], [38.6, 2, 24, 6, [1, 0.6, 0.3], 1], [51, 2.4, 26.6, 6, [0.6, 0.85, 1], 1],
     [38, 1, 4, 6, [0.6, 0.92, 1], 0.7], [54, 1, 3, 6, [0.6, 0.92, 1], 0.7], [38, 1, 13, 6, [0.6, 0.92, 1], 0.7], [54, 1, 12, 6, [0.6, 0.92, 1], 0.7], [41, 3.4, 5, 7, [1, 0.94, 0.8], 0.9], [51.6, 3.4, 9, 7, [1, 0.94, 0.8], 0.8], [59, 4, 0, 8, [0.6, 0.9, 1], 0.7], [59, 4, 16, 8, [0.6, 0.9, 1], 0.7],
     [66, 4, 6.8, 6, [1, 0.6, 0.35], 0.9], [66, 3, 16, 7, [1, 0.6, 0.35], 0.8], [83, 5, 2, 13, [1, 0.5, 0.25], 1], [83, 5, 15, 13, [1, 0.45, 0.2], 1], [74, 4, 8, 8, [1, 0.6, 0.35], 0.7], [92, 4, 8, 8, [1, 0.6, 0.35], 0.7], [103, 3.4, 9, 10, [0.6, 0.8, 1], 0.7],
   ],
@@ -147,20 +156,22 @@ MapKit.register({
     { on: { zone: [-15, -4, -9, 16] }, do: [{ say: 'A NEON DUCK. SUBTLE.' }] }, { on: { key: 'red' }, do: [{ say: 'RED CARD. IT IS DAMP.' }] },
     { on: { enter: 'vault' }, do: [{ say: 'SO THAT IS WHAT CLEAN MONEY SMELLS LIKE.' }] }, { on: { enter: 'icebath' }, do: [{ say: 'COLD PLUNGE. EVERYTHING JUST LEFT.' }] }, { on: { enter: 'gantry' }, do: [{ say: 'THANK YOU, DUCK.' }] },
     { on: { done: 'laundry' }, do: [{ talk: [['BEA', 'YOU MOPPED THAT UP NICE. RED CARD IS IN THE COUNTING ROOM.'], ['YOU', 'WHAT DO THEY COUNT?'], ['BEA', 'SOCKS, THEY SAY. IN HUNDREDS.']] }] },
-    { on: { done: 'showers' }, do: [{ unlock: 'steamdoor' }, { talk: [['YOU', 'COLD. I HAVE HAD WORSE SHOWERS. AND MARRIAGES.'], ['DEE', 'NOW THE HOT ONE, HONEY. TOP BENCH OF THE SAUNA.']] }] },
-    { on: { done: 'steam' }, do: [{ unlock: 'bathdoor' }, { quake: 0.4 }, { talk: [['YOU', 'HOT. FINALLY, SOME STEAM.'], ['DEE', 'THERE SHE GOES. THE GREAT BATH IS OPEN.']] }] },
+    { on: { done: 'showers', not: 'steam' }, do: [{ talk: [['YOU', 'COLD. I HAVE HAD WORSE SHOWERS. AND MARRIAGES.'], ['DEE', 'NOW THE HOT ONE, HONEY. TOP BENCH OF THE SAUNA.']] }] },
+    { on: { done: 'steam', not: 'showers' }, do: [{ talk: [['YOU', 'HOT. FINALLY, SOME STEAM.'], ['DEE', 'NOW COOL OFF, HONEY. COLD TAP, FAR WALL OF THE SHOWERS.']] }] },
+    { on: { done: ['showers', 'steam'] }, do: [{ unlock: 'bathdoor' }, { quake: 0.4 }, { talk: [['YOU', 'HOT AND COLD. LIKE EVERY WOMAN WHO EVER LEFT ME.'], ['DEE', 'THERE SHE GOES. THE GREAT BATH IS OPEN.']] }] },
   ],
   beats: [
     { id: 'lot', kind: 'explore', room: 'lot', at: [-6, 6], objective: 'GET INTO THE LAUNDROMAT', talk: [['DEE', 'YOU ON THE LINE, HANDSOME?'], ['YOU', 'READING YOU. WHERE DOES THE MONEY GO?'], ['DEE', 'IN DIRTY, OUT CLEAN. LIKE MY LAST BOYFRIEND, BACKWARDS.']] },
-    { id: 'laundry', kind: 'arena', room: 'laundry', at: [8, 6], objective: 'CLEAN OUT THE LAUNDROMAT', seal: ['front', 'countdoor', 'reddoor'], doors: ['dryN', 'dryS', 'dryT'], say: 'HEAVY SOIL. HOT CYCLE.',
+    { id: 'laundry', kind: 'arena', room: 'laundry', at: [8, 6], objective: 'CLEAN OUT THE LAUNDROMAT', seal: ['front', 'countdoor', 'reddoor'], doors: ['bigN', 'bigS', 'bigT', 'washA', 'washB', 'washC', 'dryA'], say: 'HEAVY SOIL. HOT CYCLE.',
       foes: [['goon', 16.6, 2.6], ['goon', 19.4, 9.8], ['goon', 23, 13.6], ['sudser', 24, 10.6]],
-      squads: [[['leech', 'leech', 'leech', 'leech', 'leech', 'leech'], 'SOMETHING IS MOVING IN THE DRYERS.'], [['goon', 'drone', 'drone', 'kegger'], '"HEAVY LOAD COMING THROUGH!"'], [['enforcer', 'enforcer', 'sudser', 'kegger', 'drone', 'drone'], '"SPIN CYCLE, BOYS!"']],
+      squads: [[['leech', 'leech', 'leech', 'leech', 'leech', 'leech'], 'SOMETHING IS MOVING IN THE WASHERS.'], [['goon', 'drone', 'drone', 'kegger'], '"HEAVY LOAD COMING THROUGH!"'], [['enforcer', 'enforcer', 'sudser', 'kegger', 'drone', 'drone'], '"SPIN CYCLE, BOYS!"']],
       reward: ['medkit', 'shells'], after: 'RINSED.' },
     { id: 'counting', kind: 'skirmish', room: 'counting', at: [10, -7], checkpoint: true, objective: 'RED KEYCARD: COUNTING ROOM', foes: [['bruiser', 14.4, -8.4], ['goon', 11, -12.6, 'S'], ['goon', 16, -12.4], ['sudser', 8, -9, 'S'], ['goon', 13, -6.4]], say: 'SO THIS IS WHERE THEY GET THEIR HANDS DIRTY.' },
-    { id: 'hall', kind: 'explore', room: 'hall', at: [28.5, 2], before: [['key', 14.6, -10.2]], checkpoint: true, objective: 'RED DOOR TO THE BATHHOUSE', say: 'IS THAT... A DUCK?', talk: [['INGA', 'YOU ARE ONE LARGE KNOT. AND YOU ARE DRIPPING ON MY FLOOR.'], ['YOU', 'HOW DO I GET IN THE BATH?'], ['INGA', 'NEEDS WATER. COLD TAP IN SHOWERS, THEN HOT TAP IN SAUNA. THEN DUCK.']] },
-    { id: 'showers', kind: 'task', room: 'showers', at: [32.4, -9.6], checkpoint: true, need: 1, count: true, objective: 'TURN THE COLD TAP IN THE SHOWERS', foes: [['goon', 36.2, -14.6], ['sudser', 44, -7.6], ['leech', 37, -11, 'W'], ['leech', 39, -10, 'W'], ['masseur', 45, -12.6]], use: [[46.86, -10, 'use', 45.9, -10]], say: 'RULE ONE: EYES UP.' },
-    { id: 'steam', kind: 'task', room: 'steam', at: [33, 24], checkpoint: true, need: 1, count: true, objective: 'TURN THE HOT TAP IN THE SAUNA', foes: [['masseur', 41.4, 25.2], ['goon', 38, 29], ['goon', 44, 29.4], ['peeper', 33, 31]], use: [[40, 32.26, 'use', 40, 31.4]], say: 'HOT, DAMP, FULL OF MEN SIGHING. NEVER AGAIN.' },
-    { id: 'bath', kind: 'holdout', manual: true, room: 'bath', at: [34, 7.4], secs: 56, objective: 'PULL THE CHAIN. FILL THE BATH', seal: ['bathdoor'], doors: ['bathN', 'bathS', 'bathE'], use: [[35.4, 9.5, 'use', 34.4, 9.5]], say: 'IT IS LOOKING AT ME.',
+    { id: 'hall', kind: 'explore', room: 'hall', at: [28.5, 2], before: [['key', 14.6, -10.2]], checkpoint: true, objective: 'RED DOOR TO THE BATHHOUSE', during: 'TURN BOTH TAPS: SHOWERS AND SAUNA', say: 'SMELLS LIKE EUCALYPTUS AND LIES.', talk: [['YOU', 'DEE, IS THAT... A DUCK?'], ['DEE', 'HE BATHES WITH IT. GET THE BATH RUNNING AND YOU CAN RIDE IT.'], ['YOU', 'I HAVE SAID YES TO WORSE.'], ['DEE', 'TWO TAPS. COLD IN THE SHOWERS, HOT IN THE SAUNA. ANY ORDER YOU LIKE.']] },
+    { id: 'massage', kind: 'explore', room: 'massage', at: [24.4, 21.6], foes: [['masseur', 19, 23.2, 'E'], ['bruiser', 22.4, 21.8, 'E']], ambush: true, say: 'DEEP TISSUE. SHALLOW STAFF.', talk: [['INGA', 'YOU ARE ONE LARGE KNOT.'], ['YOU', 'YOU SHOULD SEE THE OTHER GUY.'], ['INGA', 'I HAVE. ALSO A KNOT. SHOES OFF.']] },
+    { id: 'showers', kind: 'task', either: 'taps', room: 'showers', at: [32.4, -9.6], checkpoint: true, need: 1, count: true, objective: 'TURN THE COLD TAP IN THE SHOWERS', foes: [['goon', 36.2, -14.6], ['sudser', 44, -7.6], ['leech', 37, -11, 'W'], ['leech', 39, -10, 'W'], ['masseur', 45, -12.6]], use: [[46.86, -10, 'use', 45.9, -10]], say: 'RULE ONE: EYES UP.' },
+    { id: 'steam', kind: 'task', either: 'taps', room: 'steam', at: [33, 24], checkpoint: true, need: 1, count: true, objective: 'TURN THE HOT TAP IN THE SAUNA', foes: [['masseur', 41.4, 25.2], ['goon', 38, 29], ['goon', 44, 29.4], ['peeper', 33, 31]], use: [[40, 32.88, 'use', 40, 31.4]], say: 'HOT, DAMP, FULL OF MEN SIGHING. NEVER AGAIN.' },
+    { id: 'bath', kind: 'holdout', manual: true, room: 'bath', at: [34, 7.4], secs: 56, objective: 'PULL THE CHAIN. FILL THE BATH', during: 'STAY ALIVE WHILE IT FILLS', seal: ['bathdoor'], doors: ['bathN', 'bathS', 'bathE'], use: [[35.4, 9.5, 'use', 34.4, 9.5]], say: 'IT IS LOOKING AT ME.',
       foes: [['marksman', 58.6, 7.2]],
       waves: [
         { at: 0, foes: [['goon', 53, -3], ['goon', 58, 18.6], ['enforcer', 54, -3], ['enforcer', 59, 18.6], ['sudser', 59.6, 0], ['leech', 53, -2.4], ['leech', 54, -2.6], ['leech', 58.8, 18], ['leech', 58, 17.4], ['goon', 59.6, 1]], line: '"HE IS TOUCHING THE CHAIN! NOBODY TOUCHES THE CHAIN!"' },

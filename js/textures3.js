@@ -24,7 +24,7 @@ function landmarkTextures() {
   // The Wet Spot: a rubber duck the size of a van, its neon cousin over the door, and doors for the big dryers
   tex('duck', 64, 64, 'soft', (p) => p.each((x, y) => shade([250, 206, 40], 0.86 + hash2(x >> 2, y >> 2, 7) * 0.12 + Math.sin(y / 64 * TAU) * 0.05)));
   tex('duckbill', 32, 32, 'soft', (p) => p.each((x, y) => shade([240, 116, 30], 0.86 + hash2(x >> 1, y >> 1, 3) * 0.16)));
-  tex('duckeye', 32, 32, 'glass', (p) => { p.each(() => [246, 246, 240]); p.disc(16, 16, 13, [20, 18, 26]); p.disc(11, 10, 4, [255, 255, 255], 128); });
+  tex('duckeye', 64, 64, 'glass', (p) => { p.each((x, y) => shade([248, 248, 242], 1 - Math.max(0, Math.hypot(x - 31.5, y - 31.5) - 24) * 0.03)); p.disc(31.5, 32, 16, [20, 18, 26]); p.disc(26, 25, 5, [255, 255, 255], 128); });
   tex('signduck', 128, 112, 'glass', (p) => {
     p.each(() => [14, 22, 34]); const Y = [255, 214, 60], O = [255, 130, 40], B = [90, 220, 255];
     p.disc(58, 62, 27, Y, 128).disc(58, 62, 24, [40, 34, 24]); p.disc(80, 34, 17, Y, 128).disc(80, 34, 14, [40, 34, 24]);
@@ -32,7 +32,13 @@ function landmarkTextures() {
     p.line(28, 58, 16, 40, Y, 128).line(16, 40, 36, 48, Y, 128); for (let i = 0; i < 3; i++) p.line(44 + i, 62, 68 + i, 70, Y, 128);
     for (let x = 6; x < 122; x++) { const y = 92 + Math.round(Math.sin(x / 7) * 3); p.rect(x, y, 1, 3, B, 128).rect(x, y + 10, 1, 2, B, 128); }
   });
-  tex('dryerdoor', 45, 83, 'metal', (p) => { p.each((x, y) => shade([214, 220, 224], 0.84 + hash2(x >> 1, y >> 1, 8) * 0.14 - (x < 2 || x > 42 ? 0.25 : 0))); p.disc(22, 42, 20, [120, 126, 134]).disc(22, 42, 17, [30, 26, 34]).disc(22, 46, 12, [92, 54, 40]).disc(18, 38, 5, [120, 90, 70]); p.rect(38, 38, 5, 9, [60, 62, 70]); p.rect(6, 4, 33, 9, [40, 44, 60]); p.rect(8, 6, 6, 5, [255, 80, 60], 128).rect(17, 6, 6, 5, [90, 255, 120], 128); p.ctext('BIG LOAD', 70, [40, 44, 60]); });
+  tex('bigdryer', 64, 96, 'metal', (p) => {
+    p.each((x, y) => shade([214, 220, 224], 0.86 + hash2(x >> 1, y >> 1, 8) * 0.12)); p.bevel(0, 0, 64, 96, 0.4); p.rect(4, 4, 56, 15, [40, 44, 60]); p.ctext('BIG LOAD', 9, [255, 220, 120], 1, 128); p.rect(8, 82, 48, 8, [150, 156, 162]); for (let x = 10; x < 55; x += 4) p.rect(x, 83, 2, 6, [60, 62, 70]);
+    p.disc(31.5, 50, 26, [120, 126, 134]).disc(31.5, 50, 22, [30, 26, 34]).disc(31.5, 56, 14, [92, 54, 40]).disc(24, 42, 6, [120, 90, 70]).disc(39, 45, 5, [150, 60, 80]); p.rect(55, 46, 4, 9, [60, 62, 70]);
+  });
+  tex('dryerdrum', 48, 48, 'metal', (p) => p.each((x, y) => { const r = Math.hypot(x - 23.5, y - 23.5); return r > 23 ? [0, 0, 0, 0] : r > 20 ? shade([120, 126, 134], 0.9) : shade([44, 40, 50], (0.35 + r / 28) * ((x % 5 < 2 && y % 5 < 2) ? 0.4 : 1)); }));
+  tex('fx_sock', 10, 12, 'none', (p) => { p.rect(3, 0, 4, 8, [236, 236, 230]).rect(3, 7, 7, 4, [236, 236, 230]).rect(3, 1, 4, 1, [220, 60, 70]).rect(3, 3, 4, 1, [220, 60, 70]); });
+  tex('fx_undies', 14, 9, 'none', (p) => { for (let y = 0; y < 8; y++) p.rect(y, y, 14 - y * 2, 1, (hash2(y, 3, 5) > 0.5 ? [214, 150, 60] : [170, 100, 40])); });
   // Snug Harbor: the lighthouse, its beam (a dither, so the sky shows through), and the name on the boat
   tex('lighthouse', 128, 128, 'stone', (p) => p.each((x, y) => [...shade((y + (x >> 1)) % 64 < 32 ? [176, 36, 48] : [186, 178, 178], 0.76 + hash2(x >> 2, y >> 2, 11) * 0.18 - (x % 64 < 1 ? 0.2 : 0)).slice(0, 3), 128]));
   tex('beam', 128, 16, 'glass', (p) => p.each((x, y) => { const k = (1 - x / 128) * (1 - Math.abs(y - 7.5) / 9); return hash2(x, y, 13) < k * 0.55 ? [255, 246, 196, 128] : [0, 0, 0, 0]; }));

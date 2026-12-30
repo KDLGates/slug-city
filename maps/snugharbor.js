@@ -117,7 +117,7 @@
       // ---- the Pearl Necklace, at the quay and at sea
       ...fittings([0, 0]), ...fittings(O), ...wheelhouse('A', [0, 0]), ...wheelhouse('B', O),
       { type: 'jukebox', at: [137.4, 9.2], r: 2 }, { type: 'bed', at: [139.9, 8.4], r: 2 },
-      { type: 'helm', at: [133.4, 9.8], r: 3, label: 'CAST OFF', do: [{ flag: 'sail' }, { warp: { from: [132, 9.8], to: [132, 71.8] } }, { hold: 'sea' }, { talk: [['PEARL', 'HOLD ON TO SOMETHING, SAILOR.'], ['YOU', 'SUCH AS?'], ['PEARL', 'NOT ME.']] }] }, { type: 'helm', at: [133.4, 71.8], r: 3, label: null, do: [{ say: 'SHE STEERS HERSELF. I LIKE THAT IN A BOAT.' }] },
+      { type: 'helm', at: [133.4, 9.8], r: 3, needs: 'light', early: 'NOT WITH THE LIGHTHOUSE STILL FULL OF THEM.', label: 'CAST OFF', do: [{ flag: 'sail' }, { warp: { from: [132, 9.8], to: [132, 71.8] } }, { hold: 'sea' }, { talk: [['PEARL', 'HOLD ON TO SOMETHING, SAILOR.'], ['YOU', 'SUCH AS?'], ['PEARL', 'NOT ME.']] }] }, { type: 'helm', at: [133.4, 71.8], r: 3, label: null, do: [{ say: 'SHE STEERS HERSELF. I LIKE THAT IN A BOAT.' }] },
       { type: 'lighthouse', at: [111, 54], v: -0.62, stop: 98 }, { type: 'buoy', at: [120, 50], v: -6, from: 98, to: 188 }, { type: 'buoy', at: [160, 56], v: -6, from: 98, to: 188 }, { type: 'buoy', at: [140, 90], v: -6, from: 98, to: 188 }, { type: 'buoy', at: [184, 84], v: -6, from: 98, to: 188 },
     ],
     pickups: [
@@ -167,7 +167,7 @@
         foes: [['enforcer', 118, 8], ['goon', 115, 11], ['goon', 113, -7.6], ['sudser', 118.4, -3.4], ['marksman', 113.6, 1.4]],
         squads: [[['bellhop', 'bellhop', 'peeper', 'marksman'], '"EXPRESS CHECKOUT!"'], [['griller', 'masseur', 'kegger'], '"WHO BRINGS A FLAMETHROWER TO A PIER? WE DO!"'], [['shellback', 'enforcer', 'drone', 'drone', 'goon'], '"ROUND THE BACK OF THE TOWER!"'], [['bruiser', 'griller', 'sudser'], '"HE DOES NOT GET THE BOAT!"']],
         reward: ['medkit', 'rockets', 'shells'], after: 'ALL QUIET. EXCEPT THE LIGHT. IT IS QUIET ANYWAY.' },
-      { id: 'aboard', kind: 'explore', room: 'aftA', at: [124.4, 8], checkpoint: true, objective: 'BOARD THE PEARL NECKLACE. TAKE THE HELM', say: 'PERMISSION TO COME ABOARD?', use: [[133.4, 9.8, 'use', 132.5, 9.8]] },
+      { id: 'aboard', kind: 'explore', room: 'aftA', at: [124.4, 8], needs: 'light', early: 'NOT WITH THE LIGHTHOUSE STILL FULL OF THEM.', checkpoint: true, objective: 'BOARD THE PEARL NECKLACE. TAKE THE HELM', say: 'PERMISSION TO COME ABOARD?', use: [[133.4, 9.8, 'use', 132.5, 9.8]] },
       { id: 'sea', kind: 'holdout', manual: true, room: 'aftB', at: [129.4, 69.6], secs: 58, objective: 'KEEP THE BOAT. PEARL IS STEERING', doors: ['cabinA', 'cabinB', 'overside'],
         foes: [],
         waves: [

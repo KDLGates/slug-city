@@ -127,6 +127,27 @@ class GeoB {
     }
     return this;
   }
+  // A rounded lump: an ellipsoid with the texture wrapped round it
+  ball(cx, cy, cz, rx, ry, rz, name, { seg = 12, rings = 6, wrap = 3, fx = 0 } = {}) {
+    const t = Tex[name], P = (a, e) => [cx + Math.sin(a) * Math.cos(e) * rx, cy + Math.sin(e) * ry, cz + Math.cos(a) * Math.cos(e) * rz];
+    for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
+      const a = (i / seg) * TAU, b = ((i + 1) / seg) * TAU, e0 = (j / rings - 0.5) * Math.PI, e1 = ((j + 1) / rings - 0.5) * Math.PI, m = (a + b) / 2, e = (e0 + e1) / 2;
+      const n = [Math.sin(m) * Math.cos(e) / rx, Math.sin(e) / ry, Math.cos(m) * Math.cos(e) / rz], k = Math.hypot(...n), u0 = (i / seg) * t.w * wrap + 0.02, u1 = ((i + 1) / seg) * t.w * wrap - 0.02, v0 = (1 - (j + 1) / rings) * t.h + 0.02, v1 = (1 - j / rings) * t.h - 0.02;
+      this.quad(P(a, e1), P(b, e1), P(b, e0), P(a, e0), n.map((v) => v / k), [u0, v0, u1, v0, u1, v1, u0, v1], name, fx);
+    }
+    return this;
+  }
+  // Half a ball bulging along (nx,ny,nz), with one picture seen face on: an eye, a porthole
+  dome(cx, cy, cz, nx, ny, nz, r, name, { seg = 16, rings = 5, deep = r, fx = 0 } = {}) {
+    const t = Tex[name], L = Math.hypot(nx, ny, nz), d = [nx / L, ny / L, nz / L], h = Math.hypot(d[0], d[2]), R = [d[2] / h, 0, -d[0] / h], U = [-d[0] * d[1] / h, h, -d[2] * d[1] / h];
+    const at = (e, a) => { const s = Math.sin(e) * r, c = Math.cos(e) * deep; return [0, 1, 2].map((i) => [cx, cy, cz][i] + s * (Math.cos(a) * R[i] + Math.sin(a) * U[i]) + c * d[i]); };
+    const uv = (e, a) => [(0.5 + 0.49 * Math.sin(e) * Math.cos(a)) * t.w, (0.5 - 0.49 * Math.sin(e) * Math.sin(a)) * t.h];
+    for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
+      const e0 = (j / rings) * Math.PI / 2, e1 = ((j + 1) / rings) * Math.PI / 2, a = (i / seg) * TAU, b = ((i + 1) / seg) * TAU, m = (a + b) / 2, e = (e0 + e1) / 2;
+      this.quad(at(e1, b), at(e1, a), at(e0, a), at(e0, b), [0, 1, 2].map((k) => Math.sin(e) * (Math.cos(m) * R[k] + Math.sin(m) * U[k]) + Math.cos(e) * d[k]), [...uv(e1, b), ...uv(e1, a), ...uv(e0, a), ...uv(e0, b)], name, fx);
+    }
+    return this;
+  }
   // Flat picture on a wall. (x,y,z) is the centre, (nx,nz) the facing.
   sign(x, y, z, nx, nz, w, h, name, fx = 0, e = 0.02) {
     const t = Tex[name], rx = nz * w / 2, rz = -nx * w / 2; x += nx * e; z += nz * e;

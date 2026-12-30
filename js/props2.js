@@ -5,6 +5,28 @@
 // a one-time drop on the floor in front of a prop
 const cough = (p, t, k = 0.9) => spawnPickup(t, p.x + p.fx * (p.hd + k * 0.6), p.z + p.fz * (p.hd + k * 0.6), p.y);
 
+// A machine that people come out of: it shakes, somebody turns the heat up if you let them, and a door flies open.
+// spots: where the drums are, as [sideways, up, radius]
+const hatch = (p, spots) => {
+  const label = p.label, use = p.use, tick = p.tick, build = p.build, open = new Set(); let next = 0;
+  p.build = (b) => { build(b); for (const i of open) { const [x, y, r] = spots[i]; b.sign(x, y, p.hd, 0, 1, r * 2, r * 2, 'dryerdrum', 0, 0.015); b.box(x - r - 0.05, y - r, p.hd, x - r, y + r, p.hd + r * 1.6, 'chrome'); } };
+  p.stir = (t) => { if (!(p.stirred > 0)) { p.hot = false; p.label = 'SET TO SCALDING'; Snd.play('tumble', p); } p.stirred = Math.max(p.stirred || 0, t); };
+  p.use = () => { if (!(p.stirred > 0)) return use ? use() : undefined; if (p.hot) return; p.hot = true; p.label = null; Snd.play('steam', p); G.say(pick(['HOT CYCLE. ENJOY.', 'THIS IS GOING TO SHRINK SOMETHING.', 'DO NOT IRON WHILE WEARING.'])); };
+  p.tick = (dt) => {
+    if (tick) tick(dt); if (!(p.stirred > 0)) return; p.stirred -= dt;
+    if (p.mesh) { p.mesh.position.x = p.x + Math.sin(G.time * 55) * 0.035; p.mesh.position.y = p.y + Math.abs(Math.sin(G.time * 31)) * 0.05; }
+    if (Math.random() < dt * 22) FX.part({ tex: p.hot ? 'fx_smoke' : 'fx_suds', x: rnd(p.x0, p.x1), y: p.y + rnd(0.3, p.h), z: rnd(p.z0, p.z1), vx: p.fx * 0.8, vz: p.fz * 0.8, vy: 0.9, life: 1.2, size: rnd(0.08, 0.24), sec: p.sec }); if (Math.random() < dt * 6) Snd.play('clang', p, 0.3);
+    if (p.stirred <= 0) { p.place(); p.label = label; }
+  };
+  // the door goes, laundry flies, and this is where whoever it was lands
+  p.pop = () => {
+    const i = next++ % spots.length, [x, y] = spots[i]; if (!open.has(i)) { open.add(i); p.rebuild(); } p.stirred = Math.max(p.stirred || 0, 0.5);
+    const X = p.x + p.fz * x + p.fx * (p.hd + 0.7), Z = p.z - p.fx * x + p.fz * (p.hd + 0.7); Snd.play('ding', p); Snd.play('crash', p, 0.4);
+    FX.burst(['fx_suds', 'fx_water'], 12, X, p.y + y, Z, 3, { size: 0.16, sec: p.sec, up: 1.5 }); for (let k = 0; k < 4; k++) FX.part({ tex: k % 3 ? 'fx_sock' : 'fx_undies', x: X, y: p.y + y, z: Z, vx: p.fx * rnd(2, 5) + rnd(-1.5, 1.5), vz: p.fz * rnd(2, 5) + rnd(-1.5, 1.5), vy: rnd(2, 4.5), g: 7, life: rnd(1.5, 3), size: 0.24, sec: p.sec });
+    return { x: X, z: Z, y: p.y + Math.max(0.3, y - 0.5) };
+  };
+};
+
 Object.assign(TYPES, {
   // bullets pass, bodies do not
   bars(p, o) { p.hw = o.w / 2; p.hd = 0.05; p.h = o.h; p.mat = 'metal'; p.shootable = false; p.seeThru = p.bars = true; p.build = (b) => { for (let x = -p.hw + 0.12; x < p.hw; x += 0.24) b.box(x - 0.02, 0, -0.02, x + 0.02, p.h, 0.02, 'black'); for (const y of [p.h * 0.33, p.h * 0.7]) b.box(-p.hw, y, -0.03, p.hw, y + 0.05, 0.03, 'metal'); }; },
@@ -17,11 +39,17 @@ Object.assign(TYPES, {
     p.use = () => { p.run = 7; Snd.play('coin', p); G.say(pick(['HOT, WET AND TUMBLING. LIKE MY TWENTIES.', 'I DO OWN SOCKS. IN THEORY.', 'IS THERE A SETTING FOR SLUG?', 'WHITES, DARKS, EVIDENCE.', 'MY EX TOLD ME I SHRINK EVERYTHING.'])); };
     p.tick = (dt) => { if (!(p.run > 0)) return; p.run -= dt; if (p.mesh) { p.mesh.position.x = p.x + Math.sin(G.time * 60) * 0.02; p.mesh.position.y = p.y + Math.abs(Math.sin(G.time * 34)) * 0.03; } if (Math.random() < dt * 12) FX.part({ tex: 'fx_suds', x: rnd(p.x0, p.x1), y: p.y + 1.1, z: rnd(p.z0, p.z1), vy: 0.9, life: 1.2, size: rnd(0.08, 0.2), sec: p.sec }); if (Math.random() < dt * 5) Snd.play('wood', p, 0.4); if (p.run <= 0) { p.place(); Snd.play('ding', p); if (!p.done) { p.done = true; G.player.score += 250; G.flash('LAUNDERED $250', 'good'); } } };
     p.onHit = (d, h) => { FX.burst(['fx_suds', 'fx_water'], 4, h.x, h.y, h.z, 2, { size: 0.12, sec: p.sec, up: 1 }); };
+    if (o.exit) hatch(p, Array.from({ length: n }, (_, i) => [-p.hw + i * 0.86 + 0.43, 0.46, 0.27]));
   },
   dryers(p, o) {
     const n = o.n || 3; p.hw = 0.43 * n; p.hd = 0.42; p.h = 2; p.mat = 'metal'; p.label = 'OPEN DRYER';
     p.build = (b) => { for (let i = 0; i < n; i++) b.box(-p.hw + i * 0.86 + 0.01, 0, -0.42, -p.hw + i * 0.86 + 0.85, 2, 0.42, { front: 'dryer', all: 'white', top: 'white' }, { fit: true }); };
     p.use = () => { Snd.play('clang', p, 0.6); if (p.done) return G.say('JUST ONE SOCK. ALWAYS JUST ONE SOCK.'); p.done = true; if (o.loot) { cough(p, o.loot); G.say('STILL WARM. NICE.'); } else G.say(pick(['LEOPARD PRINT. SIZE: ENORMOUS. HIS.', 'SO THAT IS WHERE MY SOCKS GO TO DIE.', 'A THONG. FOR A SLUG. I HAVE QUESTIONS.'])); };
+    if (o.exit) hatch(p, Array.from({ length: n * 2 }, (_, i) => [-p.hw + (i % n) * 0.86 + 0.43, i < n ? 0.47 : 1.47, 0.3]));
+  },
+  bigdryer(p) { // for duvets, sails and staff
+    p.hw = 0.85; p.hd = 0.5; p.h = 2.6; p.mat = 'metal'; p.label = 'KNOCK ON THE GLASS'; p.build = (b) => { b.box(-0.85, 0, -0.5, 0.85, 2.6, 0.5, { front: 'bigdryer', all: 'white', top: 'white' }, { fit: true }); };
+    p.use = () => { Snd.play('clang', p, 0.5); G.say(pick(['SOMEBODY KNOCKED BACK.', 'THAT DUVET HAS A MOUSTACHE.', '"OCCUPIED!"'])); }; hatch(p, [[0, 1.22, 0.62]]);
   },
   soapdrum(p) { p.hw = p.hd = 0.33; p.h = 1; p.mat = 'metal'; p.hp = 24; p.build = (b) => { b.cyl(0, 0, 0, 1, 0.33, 'chrome', 'white', 9, 0.33, { wrap: 2 }); b.sign(0, 0.55, 0.33, 0, 1, 0.3, 0.3, 'signhazard'); }; p.onDestroy = () => { for (let i = 0; i < 4; i++) { const a = rnd(TAU); spill({ type: 'suds', x: p.x + Math.cos(a) * i * 0.7, y: p.y, z: p.z + Math.sin(a) * i * 0.7, sec: p.sec, dmg: 0 }); } for (const e of G.enemies) if (!e.dead && !e.T.boss && Math.hypot(e.x - p.x, e.z - p.z) < 3.2) e.hurt(45, { dx: (e.x - p.x) / 3, dz: (e.z - p.z) / 3, knock: 8, stagger: true, src: 'player' }); }; },
   cash(p) { p.hw = 0.45; p.hd = 0.45; p.h = 0.7; p.mat = 'soft'; p.hp = 30; p.pen = true; p.label = 'EXPENSE IT'; p.build = (b) => { b.box(-0.45, 0, -0.45, 0.45, 0.45, 0.45, 'cash'); b.box(-0.3, 0.45, -0.35, 0.3, 0.7, 0.3, 'cash'); }; const boom = () => { FX.burst('fx_leaf', 30, p.x, p.y + 0.5, p.z, 4, { size: 0.12, g: 3, up: 3, life: 3, sec: p.sec }); }; p.use = () => { if (p.done) return G.say('THAT IS ALL I CAN CARRY WITHOUT WADDLING.'); p.done = true; boom(); G.player.score += 2000; Snd.play('coin', p); G.say('DIRTY MONEY. THE BEST KIND OF DIRTY.'); }; p.onDestroy = boom; },

@@ -8,7 +8,7 @@ Object.assign(G, {
   say(s) { HUD.quip = { s, t: 2 + s.length * 0.045 }; },
   hint(s, while_) { HUD.hintS = s; HUD.hintT = 4.5; HUD.hintWhile = while_ || null; },
   flash(s, kind) { HUD.msgs.push({ s, kind, t: 3 }); if (HUD.msgs.length > 5) HUD.msgs.shift(); },
-  setObjective(o) { const order = Object.keys(G.level.obj); if (G.objective && order.indexOf(o) <= order.indexOf(G.objective)) return; G.objective = o; HUD.objT = 4; if (G.time > 1) Snd.play('uikill'); },
+  setObjective(o, back) { const order = Object.keys(G.level.obj); if (G.objective === o || (!back && G.objective && order.indexOf(o) <= order.indexOf(G.objective))) return; G.objective = o; HUD.objT = 4; if (G.time > 1) Snd.play('uikill'); },
   navDirty(x0, z0, x1, z1) { G.navQ.push([x0, z0, x1, z1]); },
   quake(k) { G.player.shake = Math.max(G.player.shake, k); G.quakeT = k; },
   // a conversation on the radio, or with someone in the room: [[who, line], ...]

@@ -11,7 +11,7 @@
 //    its own two doors open behind you. Yard: the fire escape, until drones and kegs climb it. Den: behind a column, until
 //    he lobs; the hoppers pay for standing in the open.
 // 4. Tells: static behind Marge's shelf; a launcher in plain sight on the ledge over 9th (ride the window cleaner's
-//    cradle, or drop from the roof); cold light and dripping through cracked tiles in the kitchen.
+//    cradle); cold light and dripping through cracked tiles in the kitchen.
 // 5. The slugs run the neighbourhood from the cellar behind the bar. Salt is the house joke, and the house weapon.
 //
 // The way through: east down the alley and 9th, south to the shop, back up into the bar, north through the kitchen, east for
@@ -39,7 +39,10 @@ MapKit.register({
     { id: 'larder', style: 'cold', rect: [44, -17, 52, -12], secret: true, tell: 'cold light and dripping behind cracked tiles' },
     { id: 'office', style: 'office', rect: [53, -11, 63, -1], wt: 'wainscot', ft: 'carpet' },
     { id: 'backhall', style: 'back', rect: [37, -15, 42, -12] },
-    { id: 'roof', style: 'roof', rect: [4, -16, 26, 0], f: 4.5, c: 9, band: [5.9, 'facadeA'] },
+    { id: 'roof', style: 'roof', rect: [4, -16, 26, -1], poly: [[4, -16], [26, -16], [26, -1], [16, -1], [16, -1.7], [13, -1.7], [13, -1], [4, -1]], f: 4.5, c: 9, band: [5.9, 'facadeA'] },
+    // too high to climb from anything in the street: the way up here is through the bar
+    { id: 'kerb', of: 'roof', style: 'roof', rect: [13, -1.7, 16, -1], f: 5, c: 9 },
+    { id: 'parapet', of: 'roof', style: 'roof', rect: [4, -1, 26, 0], f: 5.5, c: 9, band: [5.9, 'facadeA'] },
     { id: 'landing', style: 'roof', rect: [22, -20, 26, -16], f: 4.5, c: 5.8, ft: 'metalfloor' },
     { id: 'yard', style: 'lot', rect: [-6, -34, 38, -16], poly: [[-6, -34], [38, -34], [38, -16], [34, -16], [34, -20], [22, -20], [22, -16], [-6, -16]], c: 9, wt: 'brickd', band: [4, 'facadeC'] },
     { id: 'dock', style: 'lot', rect: [-13, -34, -6, -20], f: 1.2, c: 9, ft: 'concrete', loT: 'hazard' },
@@ -51,7 +54,7 @@ MapKit.register({
     { id: 'shelfW', in: 'den', style: 'nest', rect: [2.2, -63.1, 7, -56.7], f: 0, c: 10 }, { id: 'topW', in: 'shelfW', style: 'nest', rect: [2.2, -61.9, 5.8, -57.9], f: 0.5, c: 10 },
     { id: 'wayout', style: 'back', rect: [12.6, -76.7, 17.4, -72.7], f: -0.5, ft: 'metalfloor', wt: 'metal', light: [0.9, 0.9, 0.85] },
   ],
-  lifts: [{ id: 'cradle', rect: [2.2, -1.6, 4, 0], from: 0, to: 2.4, style: 'street', c: 9 }],
+  lifts: [{ id: 'cradle', rect: [2.2, -1.6, 3.8, 0], from: 0, to: 2.4, style: 'street', c: 9 }],
   stairs: [
     { id: 'steps', rect: [3, 20, 6, 24], from: 0, to: 1.1, dir: 'E', style: 'street', c: 9 },
     { id: 'galstair', rect: [33, 18, 38, 22.5], from: 0, to: 2.2, dir: 'E', style: 'lounge', c: 5.4 },
@@ -60,10 +63,10 @@ MapKit.register({
   ],
   links: [
     { id: 'laneway', rect: [-3, 9, -2, 14], type: 'open', ft: 'asphalt', wt: 'brickd' },
-    { id: 'shopdoor', rect: [10, 24, 12, 25], type: 'swing', f: 1.1 }, { id: 'shopwin', rect: [14.5, 24, 18.5, 25], type: 'window', f: 2.2 },
+    { id: 'shopdoor', rect: [10, 24, 12, 25], type: 'swing', f: 1.1 }, { id: 'shopwin', rect: [14.5, 24, 18.5, 25], type: 'barred', f: 2.2 },
     { id: 'shelfdoor', rect: [20, 29, 21, 30.5], type: 'hidden', f: 1.1 },
-    { id: 'bardoor', rect: [32, 8, 33, 11], type: 'swing', skin: 'doorclub' }, { id: 'barwin', rect: [32, 2, 33, 6], type: 'window', f: 1.9 },
-    { id: 'wcdoor', rect: [33.4, -1, 34.8, 0], type: 'swing' }, { id: 'kitdoor', rect: [41, -1, 43, 0], type: 'locked', skin: 'doormetal', h: 2.6, auto: 0, msg: 'STAFF ONLY UNTIL LAST CALL. RING THE BELL.' },
+    { id: 'bardoor', rect: [32, 8, 33, 11], type: 'swing', skin: 'doorclub' }, { id: 'barwin', rect: [32, 2, 33, 6], type: 'barred', f: 1.9 },
+    { id: 'wcdoor', rect: [33.4, -1, 34.8, 0], type: 'swing' }, { id: 'kitdoor', rect: [41, -1, 43, 0], type: 'locked', skin: 'doormetal', h: 2.6, auto: 0, msg: 'THE COOKS BOLTED IT. THE BELL ON THE BAR WILL BRING THEM OUT.' },
     { id: 'larderwall', rect: [47, -12, 49, -11], type: 'break' }, { id: 'officedoor', rect: [52, -7.5, 53, -6], type: 'swing' },
     { id: 'backdoor', rect: [38.5, -12, 40.5, -11], type: 'locked', key: 'blue', h: 2.6 }, { id: 'roofdoor', rect: [26, -14.6, 27, -12.6], type: 'metal', f: 4.5 },
     { id: 'breach', rect: [11, -36, 19, -34], type: 'bigbreak', scripted: true, h: 4 }, { id: 'denseal', rect: [13, -47.5, 17, -46], type: 'seal', tex: 'membrane', f: -0.2, ft: 'nestfloor', wt: 'nest', ct: 'nest' },
@@ -95,7 +98,7 @@ MapKit.register({
     { type: 'crate', at: [25, 32] },
     // ---- the Salt Lick. The bell is on the island, in the middle of everything
     { type: 'counter', at: [45.5, 9.4], w: 2.4, t: 'darkwood' }, { type: 'counter', at: [45.5, 4.6], w: 2.4, t: 'darkwood' }, { type: 'counter', at: [48.6, 7], r: 1, w: 1.3, t: 'darkwood' },
-    { type: 'bell', at: [45.5, 9.4], y: 1.05, label: 'RING LAST CALL', do: [{ hold: 'bar' }, { talk: [['DEE', 'LAST CALL, BOYS. HE IS PAYING.']] }] }, { type: 'register', at: [47, 9.4], y: 1.05 }, { type: 'bottle', at: [44, 9.3], y: 1.05 }, { type: 'bottle', at: [44.5, 9.5], y: 1.05 }, { type: 'bottle', at: [46.2, 4.6], y: 1.05 }, { type: 'bottle', at: [44.6, 4.6], y: 1.05 },
+    { type: 'bell', at: [45.5, 9.4], y: 1.05, label: 'RING LAST CALL', do: [{ hold: 'bar' }, { talk: [['DEE', 'LAST CALL, BOYS! HE IS PAYING.']] }] }, { type: 'register', at: [47, 9.4], y: 1.05 }, { type: 'bottle', at: [44, 9.3], y: 1.05 }, { type: 'bottle', at: [44.5, 9.5], y: 1.05 }, { type: 'bottle', at: [46.2, 4.6], y: 1.05 }, { type: 'bottle', at: [44.6, 4.6], y: 1.05 },
     { type: 'shelf', at: [45.5, 6.4], w: 1.7 }, { type: 'stool', at: [43.8, 10.4] }, { type: 'stool', at: [47.2, 10.4] }, { type: 'stool', at: [44.6, 3.6] }, { type: 'stool', at: [46.6, 3.6] },
     { type: 'column', at: [41, 5], h: 5.4 }, { type: 'column', at: [50, 12.6], h: 5.4 }, { type: 'pooltable', at: [36.6, 3.6], r: 1 }, { type: 'jukebox', at: [38.8, 0.4], r: 0 }, { type: 'arcade', at: [33.5, 14], r: 1 }, { type: 'vending', at: [57.5, 16.8], r: 3 },
     { type: 'table', at: [38, 8.6] }, { type: 'table', at: [50.4, 16.2], r: 1 }, { type: 'table', at: [53.6, 13.4] }, { type: 'sofa', at: [54.6, 0.6], r: 0 }, { type: 'sofa', at: [47, 0.6], r: 0 }, { type: 'barrier', at: [41, 13.6], r: 1 }, { type: 'sofa', at: [36, 17], r: 2 },
@@ -110,7 +113,7 @@ MapKit.register({
     { type: 'counter', at: [58.6, -6], r: 1, w: 1.6, t: 'darkwood' }, { type: 'camdesk', at: [60, -10.4], r: 0 }, { type: 'safe', at: [62.4, -2], r: 3, loot: ['rockets', 'vest'] }, { type: 'sofa', at: [55, -1.6], r: 2 }, { type: 'cash', at: [58, -9.9] }, { type: 'cash', at: [61.6, -3.6] }, { type: 'poster', at: [53.02, -9.4], r: 1, y: 1, t: 'poster1' }, { type: 'table', at: [55.4, -9.4] }, { type: 'plant', at: [53.6, -1.6] },
     // ---- the roof: the shaker, its two winches, and the view both ways
     { type: 'shaker', at: [15, -13.6], id: 'shaker', drop: 4.5 }, { type: 'winch', at: [20.4, -4.4], label: 'RELEASE EAST CABLE', do: [{ count: 'roof' }, { wave: 'roof1' }] }, { type: 'winch', at: [8, -5.4], label: 'RELEASE WEST CABLE', do: [{ count: 'roof' }, { wave: 'roof2' }] },
-    { type: 'lowwall', at: [8, -0.5], w: 1.8, t: 'brick' }, { type: 'lowwall', at: [16, -0.5], w: 1.8, t: 'brick' }, { type: 'lowwall', at: [23, -0.5], w: 1.8, t: 'brick' }, { type: 'cratemetal', at: [22, -9] }, { type: 'cratemetal', at: [14.4, -6.4] }, { type: 'crate', at: [6, -11] }, { type: 'crate', at: [18.6, -10.6] }, { type: 'steamjet', at: [11.6, -9], t: 1 }, { type: 'lowwall', at: [7.4, -15.5], w: 1.8, t: 'brick' }, { type: 'barrel', at: [24.8, -2.4] }, { type: 'sandbags', at: [11, -3.4], r: 1 },
+    { type: 'cratemetal', at: [22, -9] }, { type: 'cratemetal', at: [14.4, -6.4] }, { type: 'crate', at: [6, -11] }, { type: 'crate', at: [18.6, -10.6] }, { type: 'steamjet', at: [11.6, -9], t: 1 }, { type: 'lowwall', at: [7.4, -15.5], w: 1.8, t: 'brick' }, { type: 'barrel', at: [24.8, -2.4] }, { type: 'sandbags', at: [11, -3.4], r: 1 },
     // ---- the yard
     { type: 'bus', at: [30, -29.4] }, { type: 'car', at: [6, -21], t: 'carred' }, { type: 'dumpster', at: [20.6, -33.3] }, { type: 'dumpster', at: [2, -33.3] }, { type: 'barrier', at: [10, -24], r: 1 }, { type: 'barrier', at: [21, -24.6], r: 1 }, { type: 'barrier', at: [3, -27.4], r: 1 }, { type: 'barrier', at: [27, -23] }, { type: 'cratemetal', at: [10.4, -29.6] }, { type: 'crate', at: [11.6, -29.6] }, { type: 'cratemetal', at: [24.8, -28] }, { type: 'crate', at: [36.6, -18] }, { type: 'crate', at: [35.4, -23.6] }, { type: 'cratemetal', at: [-3, -18] }, { type: 'crate', at: [-3.6, -23.4] }, { type: 'sandbags', at: [18.6, -20.4], r: 1 }, { type: 'sandbags', at: [-1.6, -29.6], r: 1 }, { type: 'barrier', at: [34, -30], r: 1 }, { type: 'crate', at: [18, -28.8] },
     { type: 'barrel', at: [0, -20] }, { type: 'barrel', at: [22.4, -31.6] }, { type: 'propane', at: [9, -18] }, { type: 'cratemetal', at: [-9, -27] }, { type: 'crate', at: [-11.6, -32] }, { type: 'sandbags', at: [-6.8, -31], r: 1 }, { type: 'sandbags', at: [-6.8, -23.6], r: 1 }, { type: 'firebarrel', at: [36.8, -32.6] },
@@ -163,24 +166,24 @@ MapKit.register({
   beats: [
     { id: 'alley', kind: 'explore', room: 'alley', at: [-15.4, 11.5], objective: 'KICK YOUR WAY OUT OF THE ALLEY', use: [[-13.4, 11.5, 'kick', -14.5, 11.5]], talk: [['DEE', 'YOU THE EXTERMINATOR? SLUGS IN THE BAR. BIG ONES.'], ['YOU', 'HOW BIG?'], ['DEE', 'THEY TIP.']] },
     { id: 'lane', kind: 'skirmish', room: 'lane', at: [-10, 11.5], foes: [['goon', -7.2, 8, 'E'], ['goon', -4.8, 8.4, 'W'], ['goon', -5, 15.4, 'W']], checkpoint: true, objective: 'GET TO THE SALT LICK' },
-    { id: 'street', kind: 'arena', room: 'street', at: [3.6, 11.5], objective: 'CLEAR 9TH STREET', seal: ['bardoor', 'shopdoor'], doors: ['streetN', 'streetS', 'stoopE'],
-      foes: [['goon', 20, 4], ['goon', 21, 12], ['goon', 28, 13], ['goon', 15, 22], ['marksman', 13.6, -2, 'S']],
+    { id: 'street', kind: 'arena', room: 'street', at: [3.6, 11.5], objective: 'CLEAR 9TH STREET TO GET INTO THE BAR', shut: 'BARRED. THEY WILL NOT OPEN UP UNTIL 9TH STREET IS CLEAR.', seal: ['bardoor', 'shopdoor'], doors: ['streetN', 'streetS', 'stoopE'],
+      foes: [['goon', 20, 4], ['goon', 21, 12], ['goon', 28, 13], ['goon', 15, 22], ['marksman', 13.6, -0.5, 'S']],
       squads: [[['leech', 'leech', 'leech', 'leech', 'leech'], 'SOMETHING WET IS COMING UP THE GUTTER.'], [['goon', 'goon', 'kegger'], '"DOOR SERVICE!"'], [['goon', 'goon', 'goon', 'kegger', 'leech', 'leech'], '"EVERYBODY OUT! THE BAR IS THAT WAY, HE IS THIS WAY!"']],
-      reward: ['medkit', 'shells'], after: 'STREET IS CLEAN. FIRST TIME THIS CENTURY.' },
-    { id: 'shop', kind: 'explore', room: 'shop', at: [14, 30], checkpoint: true, objective: 'STOCK UP AT THE GUN SHOP', say: 'GUNS AND BAIT. ONE STOP ROMANCE.' },
-    { id: 'bar', kind: 'holdout', manual: true, room: 'bar', at: [41, 9.4], objective: 'RING THE BELL FOR LAST CALL', secs: 48, seal: ['bardoor', 'wcdoor', 'kitdoor'], doors: ['barE', 'galS', 'galT'], use: [[45.5, 9.4, 'use', 45.5, 10.6]], say: 'SMELLS LIKE BRINE AND BAD DECISIONS.',
+      reward: ['medkit', 'shells'], after: 'STREET IS CLEAN. THE SALT LICK IS OPEN.' },
+    { id: 'shop', kind: 'explore', room: 'shop', at: [14, 30], checkpoint: true, objective: 'STOCK UP AT THE GUN SHOP, THEN GO TO THE SALT LICK', say: 'GUNS AND BAIT. ONE STOP ROMANCE.' },
+    { id: 'bar', kind: 'holdout', manual: true, room: 'bar', at: [41, 9.4], objective: 'RING THE BELL ON THE BAR TO EMPTY THE KITCHEN', during: 'LAST CALL! HOLD THE BAR', secs: 48, seal: ['bardoor', 'wcdoor', 'kitdoor'], doors: ['barE', 'galS', 'galT'], use: [[45.5, 9.4, 'use', 45.5, 10.6]], talk: [['DEE', 'YOU WANT THE DON? THROUGH THE KITCHEN. THE COOKS BOLTED IT WHEN THEY HEARD YOU.'], ['YOU', 'SO HOW DO I GET THEM OUT?'], ['DEE', 'RING THE BELL ON THE BAR. LAST CALL MEANS FREE DRINKS. EVERY SLUG IN THE PLACE COMES RUNNING.']],
       foes: [['goon', 38, 13.4, 'W'], ['goon', 53.6, 15.4]],
       waves: [
         { at: 0, foes: [['goon', 55, 14], ['goon', 44, 20], ['goon', 55, 20], ['leech', 55, 14], ['leech', 55, 15], ['leech', 55, 13]], line: '"LAST CALL? OVER MY DEAD BODY!"' },
         { at: 0.32, foes: [['enforcer', 44, 20], ['goon', 55, 20], ['kegger', 55, 14], ['drone', 55, 13], ['drone', 44, 21], ['leech', 55, 15], ['leech', 55, 16]], line: '"BALCONY! GET ABOVE HIM!"' },
         { at: 0.66, foes: [['enforcer', 55, 14], ['kegger', 44, 20], ['kegger', 55, 20], ['goon', 44, 21], ['goon', 55, 13], ['leech', 55, 15], ['leech', 55, 16], ['leech', 55, 12]], line: '"ONE FOR THE ROAD! ALL OF YOU!"' },
       ],
-      reward: ['medkit', 'drum', 'shells'], after: 'BAR IS CLOSED.', then: [{ unlock: 'kitdoor' }] },
+      reward: ['medkit', 'drum', 'shells'], after: 'BAR IS CLOSED. KITCHEN IS OPEN.', then: [{ unlock: 'kitdoor' }] },
     { id: 'kitchen', kind: 'skirmish', room: 'kitchen', at: [42, -3.4], checkpoint: true, objective: 'FIND THE BLUE CARD', foes: [['goon', 40, -8, 'S'], ['kegger', 49, -8], ['drone', 46, -8], ['goon', 50, -4]], say: 'HEALTH INSPECTOR. YOU FAILED.' },
     { id: 'office', kind: 'skirmish', room: 'office', at: [56.6, -7], foes: [['shellback', 59.8, -4], ['goon', 60, -8.8], ['goon', 57, -2.4]], say: 'SO THIS IS MIDDLE MANAGEMENT.' },
     { id: 'roof', kind: 'task', room: 'roof', at: [23.6, -11.6], objective: 'CUT THE SHAKER LOOSE', need: 2, count: true, checkpoint: true, before: [['key', 60.4, -6], ['back door', 39.5, -10], ['stairs', 38, -13.5]], foes: [['goon', 20, -7, 'S'], ['goon', 9, -10, 'S'], ['marksman', 6, -7, 'E']],
       use: [[20.4, -4.4, 'use', 21.4, -4.4], [8, -5.4, 'use', 9, -5.4]], talk: [['YOU', 'THAT IS A LOT OF SALT.'], ['DEE', 'TWO WINCHES. AND THE DON SLEEPS RIGHT BEHIND THAT YARD.']], then: [{ topple: 'shaker' }, { say: 'TIMBER.' }] },
-    { id: 'yard', kind: 'arena', room: 'yard', at: [30, -24], objective: 'CLEAR THE YARD', doors: ['yardE', 'yardN', 'dockW', 'yardM'], before: [['fire escape', 25, -18]],
+    { id: 'yard', kind: 'arena', room: 'yard', at: [30, -24], objective: 'CLEAR THE YARD', needs: 'roof', early: 'NOT WITHOUT THAT SALT. BACK UP THE FIRE ESCAPE AND CUT IT LOOSE.', doors: ['yardE', 'yardN', 'dockW', 'yardM'], before: [['fire escape', 25, -18]],
       foes: [['goon', 6, -25, 'E'], ['goon', 0, -24, 'E'], ['enforcer', 24, -31], ['enforcer', 12, -32, 'S'], ['goon', -9, -29, 'E']],
       squads: [[['kegger', 'kegger', 'leech', 'leech', 'leech', 'leech'], '"IT IS RAINING SALT! GET HIM!"'], [['shellback', 'goon', 'goon', 'enforcer'], '"SHIELD UP! MOVE UP!"'], [['drone', 'drone', 'drone', 'enforcer'], '"SEND THE BIRDS!"'], [['shellback', 'enforcer', 'kegger', 'goon', 'goon'], '"PROTECT THE DON!"']],
       reward: ['medkit', 'rockets', 'drum'], after: 'WALL IS GOING.', then: [{ quake: 0.8 }, { blow: 'breach' }] },

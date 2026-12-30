@@ -168,6 +168,12 @@ window.MapCheck = (() => {
   // Everything is drawn, seen through a doorway or not, so a wall too low to hide the next building shows that building's back
   // standing in empty space. From where the player can stand under the sky, level or looking up: which walls do that, and from
   // how many places. A sector with `outside: true` is meant to be looked at from outside (a boat).
+  // things that hang on a wall and do not: nothing solid within a hand's width of their back
+  const WALLED = new Set(['valve', 'switch', 'button', 'neon', 'poster', 'protection']);
+  const adrift = (W) => W.props.filter((p) => WALLED.has(p.type)).filter((p) => {
+    const y = p.y + p.h / 2, gap = (d) => { const x = p.x - p.fx * (p.hd + d), z = p.z - p.fz * (p.hd + d), s = W.find(x, z); return s && s.id !== undefined && y > W.fl(s, x, z) && y < (s.sky ? 99 : s.c) && !W.props.some((q) => q !== p && q.solid && x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && y > q.y0 && y < q.y1); };
+    return gap(0.08);
+  }).map((p) => p.type + ' at ' + [p.x, p.z]);
   const behind = (W) => {
     const backs = [], out = new Map();
     for (const s of W.sectors) if (!s.outside) for (const w of s.walls) { const c = w.top || s.c; if (!w.nb) backs.push([w, s.f, c, s]); else if (w.nb.c < c && !(w.nb.sky && s.sky)) backs.push([w, w.nb.c, c, s]); }
@@ -193,6 +199,52 @@ window.MapCheck = (() => {
     return out;
   };
 
+  // Every fight the story hangs on must be in the way. For each one, everything before it done and it not: how far can somebody
+  // get who jumps from anything they can stand on? A beat with `needs` may be reached early: it will not start. A jump rises 1.1 m and a climb out of it 1.55 more.
+  const skipped = (m) => {
+    const W = G.world, REACH = 2.65, C = 0.5, holds = (b) => MapKit.FIGHT.includes(b.kind) || b.kind === 'task', found = [], was = W.sectors.map((s) => s.c), ups = new Map(G.lifts.map((l) => [l.sec, l]));
+    const [x0, z0, x1, z1] = W.sectors.reduce((a, s) => s.loops[0].reduce((q, [x, z]) => [Math.min(q[0], x), Math.min(q[1], z), Math.max(q[2], x), Math.max(q[3], z)], a), [1e9, 1e9, -1e9, -1e9]);
+    const nx = Math.ceil((x1 - x0) / C), nz = Math.ceil((z1 - z0) / C), cells = new Array(nx * nz), X = (k) => x0 + ((k % nx) + 0.5) * C, Zz = (k) => z0 + (((k / nx) | 0) + 0.5) * C;
+    for (let k = 0; k < cells.length; k++) {
+      const x = X(k), z = Zz(k), s = W.find(x, z); if (!s || s.drown) continue;
+      const l = ups.get(s), f = W.fl(s, x, z), on = [l ? Math.min(l.sec.f, m.lifts.find((q) => q.id === s.id).from ?? f) : f];
+      for (const p of W.props) if (p.solid && p.alive && x > p.x0 - 0.1 && x < p.x1 + 0.1 && z > p.z0 - 0.1 && z < p.z1 + 0.1) on.push(p.y1);
+      cells[k] = { s, on: on.sort((a, b) => a - b), top: l ? m.lifts.find((q) => q.id === s.id).to : null };
+    }
+    const link = new Map(m.links.map((l) => [l.id, l])), freed = (b) => (b.then || []).flatMap((a) => [...['unlock', 'open', 'blow'].filter((v) => a[v]).map((v) => a[v]), ...(a.topple ? freed({ then: m.props.find((p) => p.id === a.topple).do }) : [])]);
+    // what the story opens some other way than by finishing a beat is taken as open
+    const falls = new Set(m.beats.flatMap((b) => (b.then || []).map((a) => a.topple))), other = [...(m.props || []).filter((p) => !p.id || !falls.has(p.id)), ...(m.triggers || []).filter((t) => !t.on.done)].flatMap((q) => freed({ then: q.do }));
+    m.beats.forEach((b, i) => {
+      if (!holds(b)) return;
+      const done = m.beats.slice(0, i), free = new Set([...other, ...done.flatMap(freed), ...(m.triggers || []).filter((t) => t.on.done && [].concat(t.on.done).every((q) => done.some((d) => d.id === q))).flatMap((t) => freed({ then: t.do }))]), shut = new Set(b.seal || []), keys = new Set(), seen = new Map();
+      const passable = (l) => l.type !== 'barred' && !shut.has(l.id) && (free.has(l.id) || (l.type === 'locked' ? !!l.key && keys.has(l.key) : l.type === 'staff' ? false : !(l.scripted)));
+      const doors = () => { for (const s of W.sectors) { const l = link.get(s.id); if (s.openC !== undefined) s.c = l && passable(l) ? s.openC : s.f; else if (l && !passable(l)) s.c = s.f; } };
+      const start = W.find(m.start[0], m.start[1]), k0 = Math.floor((m.start[1] - z0) / C) * nx + Math.floor((m.start[0] - x0) / C);
+      for (let round = 0; round < 4; round++) {
+        doors(); seen.clear(); const q = [[k0, W.fl(start, m.start[0], m.start[1])]]; seen.set(k0, q[0][1]);
+        while (q.length) {
+          const [k, y] = q.pop(); if (seen.get(k) > y) continue; const kx = k % nx, kz = (k / nx) | 0, x = X(k), z = Zz(k);
+          for (let r = 1; r <= 7; r += r < 2 ? 1 : 2) for (let a = 0; a < 16; a++) {
+            const ix = kx + Math.round(Math.sin(a / 16 * TAU) * r), iz = kz + Math.round(Math.cos(a / 16 * TAU) * r); if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) continue;
+            const j = iz * nx + ix, c = cells[j]; if (!c) continue;
+            let to = null; for (const h of c.on) if (h <= y + REACH) to = h; if (to === null) continue; if (c.top !== null) to = Math.max(to, c.top); // it rides up
+            if (seen.has(j) && seen.get(j) >= to) continue;
+            const tx = X(j), tz = Zz(j), hh = Math.max(y, Math.min(to, y + REACH)) + 0.5, d = Math.hypot(tx - x, tz - z), h = W.ray(x, hh, z, (tx - x) / d, 0, (tz - z) / d, d, { sector: cells[k].s, noProps: true });
+            if (h.kind === 'wall' || h.kind === 'sky' || h.kind === 'floor') continue;
+            seen.set(j, to); q.push([j, to]);
+          }
+        }
+        const n = keys.size; for (const [t, px, pz] of m.pickups) if (t.startsWith('key')) { const j = Math.floor((pz - z0) / C) * nx + Math.floor((px - x0) / C); if (seen.has(j)) keys.add(t.slice(3)); }
+        if (keys.size === n) break;
+      }
+      const got = new Set([...seen.keys()].flatMap((k) => { const s = cells[k].s; return [s.id, s.in, s.of]; }));
+      const late = m.beats.slice(i + 1).filter((a) => a.room && !a.needs && !(a.either && a.either === b.either) && a.kind !== 'exit' && a.room !== b.room && got.has(a.room) && !done.some((d) => d.room === a.room)).map((a) => a.id);
+      if (late.length) found.push(late[0] + ' without ' + b.id);
+    });
+    W.sectors.forEach((s, i) => { s.c = was[i]; });
+    return found;
+  };
+
   const check = (i) => {
     const L = LEVELS[i], Z = SIZE[L.size || 'level'], out = [];
     // new means not met in the shipped levels before this one; a map that is not one of the four comes after them all
@@ -208,6 +260,8 @@ window.MapCheck = (() => {
       const cut = [...r.unreachable.filter((id) => !ports.has(id)), ...Object.keys(r.walkableButCutOff).filter((id) => !lifted.has(id) && !ports.has(id)), ...r.pickupsOutOfReach, ...r.offWall].map(String);
       rule(out, 'L4', 'places or pickups that cannot be reached, or fittings off the wall ' + cut.join(' '), cut.length, 0, 0);
       const back = [...behind(G.world)].map(([k, n]) => k + ' x' + n); rule(out, 'L5', 'low walls that show the back of the scenery ' + back.join(', '), back.length, 0, 0);
+      { const by = adrift(G.world); rule(out, 'L6', 'taps, switches and signs hanging in the air ' + by.join(', '), by.length, 0, 0); }
+      { const by = skipped(L.spec); rule(out, 'K2', 'fights that can be walked or climbed round ' + by.join(', '), by.length, 0, 0); }
       walkRules(out, L.spec);
     }
     rule(out, 'F1', 'fights', ar.length, ...Z.F1);

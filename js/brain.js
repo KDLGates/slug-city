@@ -33,6 +33,7 @@ const BARK = {
   mad: ['FINE! COME HERE!', 'FOR TONY! AND THE DENTAL PLAN!', 'I DID NOT WANT TO RETIRE ANYWAY!'],
   body: ['MAN DOWN! WELL. SLUG DOWN!', 'WHO LEFT TONY ON THE FLOOR?', 'THAT IS NOT A NAP.'],
   come: ['OVERTIME! FINALLY!', 'I LEFT A HOT TUB FOR THIS!', 'THIS HAD BETTER BE BIG!', 'WHICH ONE OF YOU YELLED? NICE LUNGS.', 'WHERE IS HE?', 'SHIFT CHANGE!', 'SOMEBODY CALL FOR BACKUP?', 'I WAS ON THE TOILET. WHAT DID I MISS?'],
+  tumble: ['I WAS ON GENTLE CYCLE!', 'WHO PUT ME IN WITH THE REDS?', 'I SHRANK. TELL NO ONE.', 'TEN MORE MINUTES. I AM STILL DAMP.', 'SO. MANY. SOCKS.', 'I LOST MY WEDDING RING IN THERE. GOOD.', 'DO I SMELL LIKE LAVENDER? BE HONEST.', 'THE ROOM IS SPINNING. IS THE ROOM SPINNING?', 'STATIC. EVERYWHERE. EVERYWHERE!'],
   guard: ['I CAN HOLD IT. I HAVE A STRONG CORE.', 'TAKE YOUR TIME. EVERYONE DOES.', 'HE HAS TO COME OUT SOME TIME.', 'WATCH THAT DOOR.', 'I HAVE GOT ALL NIGHT. SHE LEFT ME.'],
   chat: ['SO I SAID, THAT IS NOT A ROLEX, THAT IS A RASH.', 'SHE SAYS I NEVER LISTEN. OR SOMETHING.', 'MY DOCTOR SAYS LESS SALT.', 'IS IT ME OR IS IT MOIST IN HERE?', 'I DO PILATES NOW. FOR THE CORE.', 'BOSS HUGGED ME. I STILL SMELL OF IT.', 'I AM NOT LOST. I DO NOT NEED DIRECTIONS.', 'FOUR MARRIAGES. SAME SOFA.', 'I COULD COMMIT. I JUST HAVE NOT MET THE RIGHT CRIME.', 'IT IS NOT A BALD SPOT. IT IS A SOLAR PANEL.', 'REAL MEN DO NOT CRY, I TOLD HER. THEN I CRIED.', 'SHE SAID SIZE DOES NOT MATTER. SHE SAID IT TWICE.', 'I LIFT. MOSTLY MY SPIRITS.', 'HE CALLED IT A BUSINESS TRIP. HE PACKED OIL.', 'I TOLD HER I WAS THE BIG SPOON. WE WERE BOTH THE BIG SPOON.', 'MY MOTHER THINKS I WORK IN SALAD.', 'I READ THE MANUAL ONCE. DO NOT TELL THE BOYS.', 'THERAPIST SAYS I HIDE IN MY SHELL. I SAID, WHAT SHELL?', 'I ASKED FOR A RAISE. HE ASKED FOR A MASSAGE.', 'IT IS NOT SWEAT. IT IS AMBITION.'],
 };
@@ -43,6 +44,7 @@ G.deal = (k, list) => { const bag = (G.bag = G.bag || {}); if (!bag[k] || !bag[k
 // how far a line carries, and the quiet it leaves behind it. Small talk is for eavesdroppers; warnings carry
 const EARSHOT = { chat: [9, 14], rats: [9, 5], quit: [10, 5], search: [11, 5], guard: [11, 6], huh: [12, 4], lost: [12, 4], nade: [18, 1], beg: [14, 1], help: [18, 2], flank: [18, 3], where: [18, 4] };
 G.audible = (e, far) => { const p = G.player, d = Math.hypot(e.x - p.x, e.z - p.z); return d < far && (d < 4 || G.world.los(p.x, p.y + 1.5, p.z, e.x, e.eyeY, e.z)); };
+const SMALL = new Set(['leech', 'drone']); // who fits in an ordinary washing machine
 const bark = (e, k, chance = 1) => {
   if (!TALKERS.has(e.type) || e.dead || Math.random() > chance || G.time < (G.barkT || 0) || G.time < (e.barkT || 0)) return;
   const p = G.player, [far, rest] = EARSHOT[k] || [15, 3.5]; if (!G.audible(e, far)) return; let s = k === 'where' ? '' : G.deal(k, BARK[k]);
@@ -273,9 +275,16 @@ Object.assign(G, {
   // Can you see this spot, or are you close enough to feel cheated?
   watched(x, y, z) { const p = G.player, dx = x - p.camX, dz = z - p.camZ, d = Math.hypot(dx, dz) || 1; if (d < 5) return true; if ((dx * fwdX(p.yaw) + dz * fwdZ(p.yaw)) / d < 0.4) return false; return G.world.los(p.camX, p.camY, p.camZ, x, y + 0.5, z) || G.world.los(p.camX, p.camY, p.camZ, x, y + 1.7, z); },
   // Somebody walks in. He was told roughly where you are, no more
-  arrive(type, x, z, group) {
+  arrive(type, x, z, group, line = 'come') {
     const W = G.world, r = ETYPE[type].r, free = (X, Z) => { const s = W.find(X, Z); return s && !s.drown && W.fits(X, Z, W.fl(s, X, Z), r, 1.6) && !G.enemies.some((e) => !e.dead && Math.hypot(e.x - X, e.z - Z) < r + e.r + 0.05); }; let X = x, Z = z; for (let i = 0; i < 30 && !free(X, Z); i++) { X = x + rnd(-1.1, 1.1); Z = z + rnd(-1.1, 1.1); } if (!free(X, Z)) { X = x; Z = z; }
-    const p = G.player, e = new Enemy(type, X, Z, { group }); G.enemies.push(e); e.awake = e.fresh = true; e.state = 'search'; e.last = { x: p.x + rnd(-3, 3), z: p.z + rnd(-3, 3), y: p.y }; e.lostT = 1.5; e.yaw = yawTo(p.x - X, p.z - Z); e.hunt = G.locked(); e.comeOut(); FX.after(rnd(0.6, 1.6), () => bark(e, 'come', 0.6)); return e;
+    const p = G.player, e = new Enemy(type, X, Z, { group }); G.enemies.push(e); e.awake = e.fresh = true; e.state = 'search'; e.last = { x: p.x + rnd(-3, 3), z: p.z + rnd(-3, 3), y: p.y }; e.lostT = 1.5; e.yaw = yawTo(p.x - X, p.z - Z); e.hunt = G.locked(); e.comeOut(); FX.after(rnd(0.6, 1.6), () => bark(e, line, line === 'come' ? 0.6 : 1)); return e;
+  },
+  // somebody falls out of a machine, in front of you and everyone, not at his best
+  tumble(type, m, group) {
+    const at = m.pop(), e = G.arrive(type, at.x, at.z, group, 'tumble'); e.y = at.y; e.kx = m.fx * 6; e.kz = m.fz * 6;
+    if (type !== 'drone' && type !== 'kegger') { e.state = 'pain'; e.t = type === 'leech' ? 0.4 : 0.9; }
+    if (m.hot) { e.hurt(e.hpMax * 0.4, { src: 'player', dx: 0, dz: 0, knock: 0 }); FX.burst('fx_smoke', 8, e.x, e.y + 0.8, e.z, 1, { size: 0.4, g: -0.5, life: 0.9, sec: e.sec }); }
+    return e;
   },
   // the nearest reachable place to (x,z) that you cannot see
   outOfSight(x, z) { const N = G.nav, p = G.player, C = []; for (let i = 0; i < 160; i++) { const a = rnd(TAU), r = Math.sqrt(Math.random()) * 26, k = N.idx(x + Math.cos(a) * r, z + Math.sin(a) * r); if (k < 0 || !N.ok[k] || N.cost[k] > 1) continue; const q = { x: N.cx(k), z: N.cz(k), y: N.y[k] }; q.d = Math.hypot(q.x - x, q.z - z); if (Math.hypot(q.x - p.x, q.z - p.z) > 7) C.push(q); } C.sort((a, b) => a.d - b.d); let n = 0; for (const q of C) if (!G.watched(q.x, q.y, q.z)) { if (N.path(q.x, q.z, p.x, p.z, 6000, true)) return q; if (++n > 5) break; } return null; },
@@ -285,7 +294,7 @@ Object.assign(G, {
   // squads: [[types], line]; the last one always comes last. doors: [{x, z}], where they can come from.
   fight(id, groups, o) {
     const s = o.squads.slice(), end = s.pop(); for (let i = s.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [s[i], s[j]] = [s[j], s[i]]; }
-    G.chains.push({ id, set: new Set([...groups, 'r_' + id]), squads: [...s, end], stages: o.squads, doors: o.doors, inside: o.inside, low: o.low === undefined ? 2 : o.low, i: 0, k: 0, t: 3, gap: 0, stall: 0, q: [], done: o.done, begun: false });
+    G.chains.push({ id, set: new Set([...groups, 'r_' + id]), squads: [...s, end], stages: o.squads, doors: o.doors, inside: o.inside, low: o.low === undefined ? 2 : o.low, i: 0, k: 0, t: 3, gap: 0, stall: 0, q: [], done: o.done, begun: false, left() { return G.enemies.filter((e) => !e.dead && this.set.has(e.group)).length + this.q.length + this.squads.slice(this.i).reduce((n, q) => n + q[0].length, 0); } });
   },
   direct(dt) {
     const p = G.player;
@@ -301,13 +310,20 @@ Object.assign(G, {
       if (!inn || G.enemies.some((e) => !e.dead && e.awake && e.canSee)) c.cold = 0; else if ((c.cold = (c.cold || 0) + step) > 6 && !c.q.length) { c.cold = 2.5; const e = G.enemies.filter((e) => !e.dead && !e.post && !e.ambush && !e.T.boss && c.set.has(e.group) && flat(e, p) < 40).sort((a, b) => flat(a, p) - flat(b, p))[0], at = { x: p.x + rnd(-4, 4), z: p.z + rnd(-4, 4), y: p.y }; if (e && !e.awake) e.alert(true, at); else if (e) { e.last = at; e.lostT = 2; if (e.state === 'guard') e.state = 'search'; } else if (c.i < c.squads.length) c.hurry = true; }
       if (c.q.length) { // a squad on its way through the door, one at a time
         if ((c.gap -= step) > 0) continue; const q = c.q[0];
+        if (q.m) { c.q.shift(); c.gap = 0.55; if (c.q[0] && c.q[0].m) c.q[0].m.stir(0.7); G.tumble(q.type, q.m, 'r_' + c.id); continue; }
         if (!G.watched(q.d.x, q.d.y, q.d.z)) { c.stall = 0; c.q.shift(); c.gap = 0.45; G.arrive(q.type, q.d.x, q.d.z, 'r_' + c.id); continue; }
         c.stall += step; const d = c.stall > 1 && (G.pickDoor(c) || (c.stall > 6 && G.outOfSight(p.x, p.z))); if (d) for (const r of c.q) r.d = { x: d.x, z: d.z, y: floorAt(d) }; continue;
       }
+      if (c.i < c.squads.length && c.doors.some((d) => d.machine)) c.machines = c.doors.filter((d) => d.machine && d.machine.alive && Math.hypot(d.x - p.x, d.z - p.z) > 2.6);
       if (c.i >= c.squads.length) { if (!all) { c.over = true; G.slowmo(0.7); Rush.say('ROOM SERVICED', 2); Snd.play('secret'); p.score += 1500; if (c.done) FX.after(0.8, c.done); } continue; }
       c.t -= n ? step : step * 2; if (!inn) continue; const reeling = p.hp < 30 && p.sinceHurt < 6;
       // send for more when the room is going quiet: sooner if you are coasting, later if you are on your knees
       if (!c.hurry && (c.t > 0 || !(n === 0 || (n <= c.low && !reeling) || (n <= c.low + 2 && p.sinceHurt > 9)))) continue;
+      if (c.machines && c.machines.length) { // out of the machines, wherever you are looking: they shake first
+        const [types, line] = c.squads[c.i++], M = c.machines.map((d) => [Math.random(), d]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), big = M.filter((d) => !d.small), used = [0, 0];
+        c.q = types.map((type) => { const s = SMALL.has(type) ? 1 : 0, L = s ? (M.some((d) => d.small) ? M.filter((d) => d.small) : M) : big.length ? big : c.doors.filter((d) => d.machine && !d.small), d = L[used[s]++ % L.length]; return { type, m: d.machine }; });
+        for (const q of c.q) q.m.stir(2); c.hurry = false; c.stall = 0; c.gap = 1.7; c.t = [11, 8, 5.5][G.opts.difficulty]; if (line) G.say(line); continue;
+      }
       let d = G.pickDoor(c); if (!d) { if ((c.stall += step) < 5) continue; if (!(d = G.outOfSight(p.x, p.z))) continue; } c.stall = 0; c.hurry = false; c.lastDoor = d;
       const [types, line] = c.squads[c.i++], two = types.length > 3 && G.pickDoor(c); c.q = types.map((type, i) => { const a = two && i & 1 ? two : d; return { type, d: { x: a.x, z: a.z, y: floorAt(a) } }; }); c.gap = 0.2; c.t = [11, 8, 5.5][G.opts.difficulty]; if (line) G.say(line);
     }
