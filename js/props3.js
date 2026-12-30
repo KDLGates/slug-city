@@ -79,4 +79,26 @@ Object.assign(TYPES, {
     p.build = (b) => { b.box(-0.7, 0, -0.35, 0.7, 0.9, 0.1, 'bathtile'); b.box(-0.45, 0.15, 0.1, 0.45, 0.6, 0.3, 'gold'); if (on) { b.box(-0.35, 0.2, 0.3, 0.35, 0.35, 1.1, 'water'); b.box(-0.35, -p.y - 2.4, 0.9, 0.35, 0.3, 1.1, 'water'); } };
     p.tick = (dt) => { const l = G.lifts.find((q) => q.sec.id === o.lift), now = !!(l && l.moving); if (now !== on) { on = now; p.rebuild(); } if (on && (t -= dt) < 0) { t = 0.7; Snd.play('water', p, 0.8); } };
   },
+  // ---- the harbour light. The beam goes round; with o.v it slides past once the boat has sailed (flag 'sail')
+  lighthouse(p, o) {
+    p.hw = p.hd = 2.1; p.h = 25; p.mat = 'stone'; p.label = 'ADMIRE'; const L = FX.lamp(p.x, p.y + 4, p.z, 16, [1, 0.94, 0.7], 1.1), D = FX.lamp(p.x, p.y + 2.4, p.z + 3, 7, [1, 0.8, 0.5], 0.9);
+    p.build = (b) => {
+      b.cyl(0, 0, 0, 1, 2.4, 'concrete', 'concrete', 14, 2.3, { wrap: 4 }); b.cyl(0, 0, 1, 20.6, 2.1, 'lighthouse', null, 14, 1.35, { wrap: 3 }); b.cyl(0, 0, 20.6, 21, 2, 'metal', 'metalfloor', 14, 2, { wrap: 4 });
+      b.cyl(0, 0, 21, 23.2, 0.95, 'neonstrip', null, 10, 0.9, { wrap: 2 }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.box(Math.cos(a) * 1.15 - 0.05, 21, Math.sin(a) * 1.15 - 0.05, Math.cos(a) * 1.15 + 0.05, 23.2, Math.sin(a) * 1.15 + 0.05, 'black'); }
+      b.cyl(0, 0, 23.2, 25, 1.7, 'redpaint', 'redpaint', 12, 0.2, { wrap: 2 }); b.sign(0, 2.6, 2.18, 0, 1, 2.4, 0.8, 'signlight');
+    };
+    p.use = () => G.say(pick(['EIGHTY FEET AND NEVER BLINKS.', 'IT GOES ROUND ALL NIGHT. SHOW-OFF.']));
+    p.tick = (dt) => {
+      if (!p.glass) { const b = new GeoB(p.sec.idx); for (const s of [1, -1]) { b.sign(s * 11.5, 0, 0.02, 0, 1, 21, 2.6, s > 0 ? 'beam' : 'beam2', 0, 0); b.sign(s * 11.5, 0, -0.02, 0, -1, 21, 2.6, s > 0 ? 'beam2' : 'beam', 0, 0); } p.glass = b.mesh(); R.scene.add(p.glass); }
+      if (o.v && G.flags.sail) { p.x = Math.max(o.stop, p.x + o.v * dt); p.bounds(); if (p.mesh) p.mesh.position.x = p.x; D.x = p.x; }
+      if (o.v || o.quay) { const on = !!o.v === !!G.flags.sail; p.glass.visible = on; if (p.mesh) p.mesh.visible = on; D.k = on ? 0.9 : 0; L.k = on ? 1.1 : 0; }
+      const a = G.time * 0.7; p.glass.position.set(p.x, p.y + 22.1, p.z); p.glass.rotation.y = a; L.x = p.x + Math.cos(a) * 11; L.z = p.z - Math.sin(a) * 11;
+    };
+  },
+  // a sign on a tall pole, lit on both sides: for places too low-built to hang one on
+  polesign(p, o) { p.hw = p.hd = 0.2; p.h = 5; p.mat = 'metal'; const w = o.w || 4, h = o.h || 1.5, y0 = o.up || 3.2, L = FX.lamp(p.x, p.y + y0, p.z, o.lr || 8, o.c || [1, 0.8, 0.6], 1.1); p.build = (b) => { b.box(-0.12, 0, -0.12, 0.12, y0, 0.12, 'rust'); b.box(-w / 2 - 0.08, y0 - 0.08, -0.12, w / 2 + 0.08, y0 + h + 0.08, 0.12, 'black'); b.sign(0, y0 + h / 2, 0.13, 0, 1, w, h, o.t, 0, 0.01); b.sign(0, y0 + h / 2, -0.13, 0, -1, w, h, o.t, 0, 0.01); }; },
+  // a buoy on the water. Under way it goes by and comes round again
+  buoy(p, o) { p.hw = p.hd = 0.5; p.h = 2; p.mat = 'metal'; p.solid = false; const L = FX.lamp(p.x, p.y + 2.2, p.z, 5, [1, 0.3, 0.2], 1), y = p.y; p.build = (b) => { b.cyl(0, 0, -0.3, 0.6, 0.8, 'redpaint', 'rust', 9, 0.7); b.cyl(0, 0, 0.6, 1.8, 0.4, 'rust', null, 6, 0.1); b.box(-0.12, 1.8, -0.12, 0.12, 2, 0.12, 'neonstrip'); }; p.tick = (dt) => { if (G.flags.sail) { p.x += (o.v || -5) * dt; if (p.x < o.from) p.x = o.to; p.bounds(); } if (p.mesh) p.mesh.position.set(p.x, y + Math.sin(G.time * 1.3 + p.z) * 0.15, p.z); L.x = p.x; L.k = Math.sin(G.time * 4 + p.z) > 0.2 ? 1 : 0.1; }; },
+  // the wheel and throttle of a boat: one go
+  helm(p, o) { p.hw = 0.5; p.hd = 0.35; p.h = 1.3; p.mat = 'wood'; p.label = o.label || 'CAST OFF'; p.build = (b) => { b.box(-0.35, 0, -0.25, 0.35, 0.95, 0.25, 'darkwood'); b.box(-0.45, 0.95, -0.35, 0.45, 1.05, 0.35, 'planks'); b.cyl(0, -0.3, 0.75, 0.8, 0.1, 'gold', 'gold', 8); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; b.box(-0.5 * Math.cos(a) - 0.04, 1.02 - 0.45 * Math.sin(a), 0.36, 0.5 * Math.cos(a) + 0.04, 1.1 + 0.45 * Math.sin(a), 0.42, 'planks'); } }; p.use = () => { if (p.done) return; p.done = true; p.label = null; Snd.play('horn', p, 1.6); o.act(p); }; },
 });

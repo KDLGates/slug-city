@@ -27,7 +27,7 @@ if (!isMainThread) {
   const { load } = require('./headless.js');
   const g = load({ maps: process.env.SLUG_MAPS ? [process.env.SLUG_MAPS] : [] });
   g.file('tools/playtest.js');
-  const id = file ? /id:\s*'([^']+)'/.exec(fs.readFileSync(file, 'utf8'))[1] : target;
+  const id = file ? /MapKit\.register\(\{\s*id:\s*'([^']+)'/.exec(fs.readFileSync(file, 'utf8'))[1] : target;
   const i = g.run(`LEVELS.findIndex((l) => l.id === ${JSON.stringify(id)})`);
   if (i < 0) { console.error('No level ' + id); process.exit(2); }
   const size = g.run(`LEVELS[${i}].size || 'level'`), diff = +opt('diff', 1);

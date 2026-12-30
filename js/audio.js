@@ -140,6 +140,9 @@ const SFX = {
   steam(b, s) { s.noise(b, { dur: 1.5, vol: 0.4, type: 'highpass', f0: 2600, f1: 4200, att: 0.05 }); },
   quack(b, s) { s.tone(b, { dur: 0.11, vol: 0.4, type: 'square', f0: 620, f1: 1250, att: 0.01 }); s.tone(b, { t: 0.1, dur: 0.16, vol: 0.32, type: 'square', f0: 1200, f1: 520 }); s.noise(b, { dur: 0.22, vol: 0.18, type: 'bandpass', f0: 2600, f1: 1400, q: 3 }); }, // a rubber duck, trodden on
   tumble(b, s) { for (let i = 0; i < 4; i++) { s.tone(b, { t: i * 0.42, dur: 0.16, vol: 0.45, f0: 84, f1: 46 }); s.noise(b, { t: i * 0.42 + 0.05, dur: 0.2, vol: 0.2, type: 'bandpass', f0: 420, f1: 240, q: 1.2, att: 0.03 }); } }, // boots in a dryer
+  horn(b, s) { for (const f of [98, 147, 196]) s.tone(b, { dur: 1.7, vol: 0.32, type: 'sawtooth', f0: f, f1: f * 0.985, att: 0.08 }); s.noise(b, { dur: 1.7, vol: 0.12, type: 'bandpass', f0: 420, q: 1, att: 0.1 }); }, // a boat that wants the harbour to know
+  gull(b, s) { for (let i = 0; i < 3; i++) s.tone(b, { t: i * 0.26, dur: 0.2, vol: 0.16, type: 'triangle', f0: 1250 - i * 90, f1: 760, att: 0.03 }); },
+  wave(b, s) { s.noise(b, { dur: 2.2, vol: 0.4, type: 'bandpass', f0: 260, f1: 700, q: 0.6, att: 0.8 }); },
   bell(b, s) { for (const t of [0, 0.13]) { s.tone(b, { t, dur: 0.6, vol: 0.4, f0: 2100 }); s.tone(b, { t, dur: 0.4, vol: 0.2, f0: 4200 }); } },
   ram(b, s) { s.tone(b, { dur: 1.1, vol: 0.6, type: 'sawtooth', f0: 80, f1: 190, att: 0.05 }); s.noise(b, { dur: 1.1, vol: 0.5, type: 'bandpass', f0: 500, f1: 1400, q: 1, att: 0.05 }); },
   cloak(b, s) { s.tone(b, { dur: 0.35, vol: 0.4, f0: 1500, f1: 260 }); s.noise(b, { dur: 0.3, vol: 0.4, type: 'bandpass', f0: 3200, f1: 900, q: 3 }); },

@@ -33,5 +33,12 @@ function landmarkTextures() {
     for (let x = 6; x < 122; x++) { const y = 92 + Math.round(Math.sin(x / 7) * 3); p.rect(x, y, 1, 3, B, 128).rect(x, y + 10, 1, 2, B, 128); }
   });
   tex('dryerdoor', 45, 83, 'metal', (p) => { p.each((x, y) => shade([214, 220, 224], 0.84 + hash2(x >> 1, y >> 1, 8) * 0.14 - (x < 2 || x > 42 ? 0.25 : 0))); p.disc(22, 42, 20, [120, 126, 134]).disc(22, 42, 17, [30, 26, 34]).disc(22, 46, 12, [92, 54, 40]).disc(18, 38, 5, [120, 90, 70]); p.rect(38, 38, 5, 9, [60, 62, 70]); p.rect(6, 4, 33, 9, [40, 44, 60]); p.rect(8, 6, 6, 5, [255, 80, 60], 128).rect(17, 6, 6, 5, [90, 255, 120], 128); p.ctext('BIG LOAD', 70, [40, 44, 60]); });
+  // Snug Harbor: the lighthouse, its beam (a dither, so the sky shows through), and the name on the boat
+  tex('lighthouse', 128, 128, 'stone', (p) => p.each((x, y) => [...shade((y + (x >> 1)) % 64 < 32 ? [176, 36, 48] : [186, 178, 178], 0.76 + hash2(x >> 2, y >> 2, 11) * 0.18 - (x % 64 < 1 ? 0.2 : 0)).slice(0, 3), 128]));
+  tex('beam', 128, 16, 'glass', (p) => p.each((x, y) => { const k = (1 - x / 128) * (1 - Math.abs(y - 7.5) / 9); return hash2(x, y, 13) < k * 0.55 ? [255, 246, 196, 128] : [0, 0, 0, 0]; }));
+  tex('beam2', 128, 16, 'glass', (p) => p.each((x, y) => { const k = (x / 128) * (1 - Math.abs(y - 7.5) / 9); return hash2(x, y, 13) < k * 0.55 ? [255, 246, 196, 128] : [0, 0, 0, 0]; }));
+  tex('signlight', 96, 32, 'wood', (p) => { p.each((x, y) => shade([40, 70, 96], 0.86 + hash2(x >> 1, y >> 1, 12) * 0.16)); p.ctext('OLD STIFFY LIGHT', 6, [255, 240, 200]); p.ctext('UP ALL NIGHT', 18, [255, 200, 110]); });
+  tex('signnecklace', 128, 24, 'wood', (p) => { p.each((x, y) => shade([236, 232, 220], 0.86 + hash2(x >> 1, y >> 1, 15) * 0.14)); p.ctext('PEARL NECKLACE', 8, [30, 50, 90]); for (let x = 6; x < 124; x += 6) p.disc(x, 21, 1.5, [190, 200, 214]); });
+  tex('hull', 64, 32, 'metal', (p) => p.each((x, y) => shade(y > 22 ? [150, 40, 36] : y > 19 ? [240, 236, 220] : [36, 62, 96], 0.84 + hash2(x >> 1, y >> 1, 16) * 0.16 - (x % 32 < 1 ? 0.2 : 0))));
   tex('saltpile', 32, 32, 'stone', (p) => p.each((x, y) => { const v = 200 + hash2(x, y, 3) * 50; return [v, v, v]; }));
 }

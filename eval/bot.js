@@ -39,10 +39,13 @@ var Bots = (() => {
       }
     };
 
+    // someone it cannot get at or hurt is not worth standing about for: after 12 seconds of nothing, leave them be for a while
+    const given = new Map(); let onto = null, ontoHp = 0, ontoT = 0;
     const choose = () => {
       const p = G.player; let best = null, bs = -1e9;
+      if (target && target === onto && target.hp === ontoHp) { if (G.time - ontoT > 12) { given.set(target, G.time + 15); onto = null; } } else { onto = target; ontoHp = target ? target.hp : 0; ontoT = G.time; }
       for (const [e, k] of known) {
-        if (e.dead || !k.vis || G.time - k.seen < P.react) continue;
+        if (e.dead || !k.vis || G.time - k.seen < P.react || given.get(e) > G.time) continue;
         const d = Math.hypot(e.x - p.x, e.z - p.z);
         if (!e.awake && d > 30) continue;
         let sc = -d + (e === target ? 3 : 0) + (e.awake ? 6 : 0);

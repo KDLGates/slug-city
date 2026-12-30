@@ -148,7 +148,7 @@ window.MapCheck = (() => {
     const W = G.world, from = W.find(G.player.x, G.player.z), seen = new Set(), keys = new Set();
     const doorOf = new Map((G.doors || []).map((d) => [d.sec, d]));
     for (let again = true; again;) {
-      again = false; seen.clear(); const todo = [from];
+      again = false; seen.clear(); const todo = [from, ...(G.level.spec ? MapKit.warps(G.level.spec).map(([x, z]) => W.find(x, z)) : [])];
       while (todo.length) {
         const s = todo.pop(); if (seen.has(s)) continue; seen.add(s);
         for (const q of G.pickups) if (/^key/.test(q.type) && q.sec === s && !keys.has(q.type.slice(3))) { keys.add(q.type.slice(3)); again = true; }

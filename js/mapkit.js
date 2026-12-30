@@ -42,7 +42,7 @@ const MapKit = (() => {
   const YAW = { N: 0, S: Math.PI, W: Math.PI / 2, E: -Math.PI / 2 }, SIDE = { N: 0, E: 3, S: 2, W: 1 };
   const KINDS = ['explore', 'skirmish', 'task', 'arena', 'holdout', 'boss', 'exit'];
   const FIGHT = ['arena', 'holdout', 'boss'];
-  const VERBS = ['say', 'talk', 'objective', 'wave', 'wake', 'open', 'close', 'unlock', 'blow', 'checkpoint', 'reward', 'quake', 'stinger', 'count', 'lift', 'hold', 'swap', 'topple'];
+  const VERBS = ['say', 'talk', 'objective', 'wave', 'wake', 'open', 'close', 'unlock', 'blow', 'checkpoint', 'reward', 'quake', 'stinger', 'count', 'lift', 'hold', 'swap', 'topple', 'warp', 'flag'];
   const BOSSES = { boss: 'arena', richard: 'rich' }; // the names each boss calls its help by
 
   const linkSector = (l) => {
@@ -95,7 +95,7 @@ const MapKit = (() => {
   const validate = (m) => {
     const bad = [], need = (ok, what) => { if (!ok) bad.push(what); };
     const ids = (list) => new Set((list || []).map((q) => q.id));
-    const rooms = ids(m.rooms), closets = ids(m.closets), links = ids(m.links), lifts = ids(m.lifts), beats = ids(m.beats), waves = new Set(Object.keys(m.waves || {}));
+    const rooms = ids(m.rooms), closets = new Set([...ids(m.closets), ...ids(m.landings)]), links = ids(m.links), lifts = ids(m.lifts), beats = ids(m.beats), waves = new Set(Object.keys(m.waves || {}));
     const all = [...(m.rooms || []), ...(m.stairs || []), ...(m.lifts || []), ...(m.links || []), ...(m.closets || [])].map((q) => q.id);
     need(new Set(all).size === all.length, 'two parts share an id');
     for (const r of m.rooms) { need(!r.style || STYLES[r.style], 'room ' + r.id + ': unknown style ' + r.style); need(!r.hazard || HAZARDS[r.hazard], 'room ' + r.id + ': unknown hazard ' + r.hazard); need(r.hazard !== 'conveyor' || r.push, 'room ' + r.id + ': a conveyor needs push'); need(r.rect || r.poly, 'room ' + r.id + ': needs rect or poly'); need(!r.in || rooms.has(r.in), 'room ' + r.id + ': is in unknown room ' + r.in); need(!r.secret || r.tell, 'room ' + r.id + ': a secret needs a tell'); }
@@ -159,6 +159,7 @@ const MapKit = (() => {
       }
     }
     for (const c of m.closets || []) { doors[c.id] = new Door(c.id, { staff: true, auto: 2.5 }); via[c.id] = closet(c, m.rooms).point; }
+    for (const l of m.landings || []) via[l.id] = { x: l.at[0], z: l.at[1] }; // where boarders come over the side
     for (const l of m.lifts || []) lifts[l.id] = new Lift(l.id, l.to, l.speed, l.delay);
 
     // every scripted thing that can happen, in one place
@@ -171,6 +172,9 @@ const MapKit = (() => {
       blow: (v) => walls[v].blow(), checkpoint: (v) => G.checkpoint(v), reward: (v) => reward(v)(), quake: (v) => G.quake(v), stinger: () => Snd.play('stinger'),
       lift: (v) => [].concat(v).forEach((q, n) => lifts[q].toggle(n > 0)), // several at once make one noise
       swap: (v) => { const p = made[v.id]; p.o.t = v.t; p.rebuild(); if (v.lamp) FX.lamp(...v.lamp); }, // another picture on a sign, and light before it
+      // to the same spot in another copy of a place, so that a boat can leave the quay. Nobody comes along
+      warp: ({ from, to }) => { const p = G.player; p.x += to[0] - from[0]; p.z += to[1] - from[1]; if (!G.world.find(p.x, p.z)) [p.x, p.z] = to; p.sec = G.world.find(p.x, p.z); p.y = G.world.fl(p.sec, p.x, p.z); p.vault = p.cover = null; G.projectiles = []; G.quake(0.7); G.onEnter(p.sec); },
+      flag: (v) => { G.flags[v] = true; },
       topple: (v) => made[v].topple(),
       hold: (v) => { if (!run.hold && !run.done[v]) { const b = beat(v); run.hold = { b, t: 0, i: 0 }; G.setObjective(v); G.checkpoint(v); Snd.play('stinger'); } },
       count: (v) => { const b = beat(v), n = (run.count[v] = (run.count[v] || 0) + 1); if (n === b.need) { G.count = null; finish(b); } },
@@ -282,6 +286,8 @@ const MapKit = (() => {
 
   // the bot's route is the beats in order. Needs tools/playtest.js
   // beat.before: [[label, x, z]] points on the way. beat.use: [[x, z, 'use'|'kick', standX, standZ]] things to work there
+  // where a warp puts the player down, so that the checks can follow
+  const warps = (m) => [...(m.props || []), ...(m.triggers || []), ...m.beats.map((b) => ({ do: b.then }))].flatMap((q) => (q.do || []).filter((a) => a.warp).map((a) => a.warp.to));
   const route = (m) => async (g, w) => {
     for (const b of m.beats) {
       for (const [k, x, z] of b.before || []) await g(b.id + ' ' + k, x, z);
@@ -294,5 +300,5 @@ const MapKit = (() => {
       if (b.kind === 'exit') pUse('use', b.button[0], b.button[1]);
     }
   };
-  return { STYLES, LINKS, HAZARDS, KINDS, FIGHT, validate, register, route, sectorsOf };
+  return { STYLES, LINKS, HAZARDS, KINDS, FIGHT, validate, register, route, sectorsOf, warps };
 })();
