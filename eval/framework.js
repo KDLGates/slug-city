@@ -13,6 +13,7 @@ const BOTS = {
   careful: { intent: 'Middle skill. Hangs back and takes cover.', skill: 'middle', help: 'knows the way through' },
   rusher: { intent: 'Middle skill. Gets in close.', skill: 'middle', help: 'knows the way through' },
   camper: { intent: 'Middle skill. Stands where it arrives and shoots what comes: the lazy way, which a fight should punish.', skill: 'middle', help: 'knows the way through' },
+  nosy: { intent: 'Middle skill. Wanders off the way through, climbs what can be climbed and presses whatever can be pressed, in any order. Finds what the others, who keep to the plan, cannot: scenes skipped, doors that stay shut, places with no way back.', skill: 'middle', help: 'knows the way through' },
 };
 
 const extra = () => (process.env.SLUG_MAPS ? process.env.SLUG_MAPS.split(path.delimiter).filter(Boolean) : []);

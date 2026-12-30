@@ -11,6 +11,7 @@ var Bots = (() => {
     careful: { cover: true, range: 1.45 },
     rusher: { range: 0.45, strafe: 1.2 },
     camper: { camp: true, strafe: 0, loot: false, rush: false },
+    nosy: { nosy: true },
   };
 
   const create = (name) => {
@@ -215,7 +216,7 @@ var Bots = (() => {
       return inp;
     };
 
-    return { input, persona: P, reset() { known.clear(); target = null; path = null; skipped.clear(); wantT.clear(); }, get target() { return target; }, seen: () => [...known].filter(([, k]) => k.vis).map(([e]) => e), get blocked() { return blockedT; } };
+    return { input, persona: P, watch(dt) { if ((look -= dt) <= 0) { look = 0.1; eyes(); target = choose(); } }, reset() { known.clear(); target = null; path = null; skipped.clear(); wantT.clear(); }, get target() { return target; }, seen: () => [...known].filter(([, k]) => k.vis).map(([e]) => e), get blocked() { return blockedT; } };
   };
 
   return { create, PERSONAS };
