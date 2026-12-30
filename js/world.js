@@ -84,6 +84,9 @@ class World {
     for (const w of edges.values()) {
       const o = edges.get(key([w.bx, w.bz], [w.ax, w.az]));
       if (o) w.nb = o.s;
+      // high: { W: 6 } or { W: [6, 'stucco'] }: one side built up past the rest, for a room with a building on that side and a view on another
+      const side = Math.abs(w.nx) > Math.abs(w.nz) ? (w.nx > 0 ? 'W' : 'E') : w.nz > 0 ? 'N' : 'S', h = w.s.high && w.s.high[side];
+      w.top = h ? h[0] || h : null; w.tex = (h && h[1]) || null;
     }
   }
   fl(s, x, z) { return s.fs ? s.f + s.fs[0] * (x - s.fs[2]) + s.fs[1] * (z - s.fs[3]) : s.f; }
@@ -140,7 +143,7 @@ class World {
         const hx = ox + dx * tw, hz = oz + dz * tw;
         if (y >= this.fl(nb, hx, hz) && y <= nb.c) { s = nb; t0 = tw; continue; }
         if (nb.sky && s.sky && y > nb.c) { s = nb; t0 = tw; continue; }
-      } else if (s.sky && y > s.c) { hit = { t: tw, kind: 'sky', nx: wall.nx, ny: 0, nz: wall.nz, mat: 'none', sector: s }; break; }
+      } else if (s.sky && y > (wall.top || s.c)) { hit = { t: tw, kind: 'sky', nx: wall.nx, ny: 0, nz: wall.nz, mat: 'none', sector: s }; break; }
       hit = { t: tw, kind: 'wall', nx: wall.nx, ny: 0, nz: wall.nz, mat: matOf((nb && nb.upT) || s.wt), sector: s, wall };
       break;
     }
@@ -296,19 +299,28 @@ class Nav {
     const b = world.bounds;
     this.x0 = b[0]; this.z0 = b[1];
     this.nx = Math.ceil((b[2] - b[0]) / cell); this.nz = Math.ceil((b[3] - b[1]) / cell);
-    const n = this.nx * this.nz;
+    // two storeys: cell k is the ground, k + n1 the deck above it if there is one (props with `deck`)
+    this.decks = world.props.filter((p) => p.deck); this.n1 = this.nx * this.nz; const n = this.n1 * (this.decks.length ? 2 : 1);
     this.y = new Float32Array(n).fill(-99);
     this.ok = new Uint8Array(n); this.top = new Float32Array(n).fill(99); this.cost = new Float32Array(n); this.tight = new Uint8Array(n); this.sec = new Array(n).fill(null);
     this.g = new Float32Array(n); this.from = new Int32Array(n); this.stamp = new Uint32Array(n); this.closed = new Uint32Array(n);
     this.gen = 0;
     this.refresh(b[0], b[1], b[2], b[3]);
   }
-  idx(x, z) {
+  // y picks the storey nearest that height; without it, the ground
+  idx(x, z, y) {
     const i = Math.floor((x - this.x0) / this.c), j = Math.floor((z - this.z0) / this.c);
-    return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i;
+    if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return -1; const k = j * this.nx + i, u = k + this.n1;
+    return y !== undefined && u < this.ok.length && this.y[u] > -99 && Math.abs(this.y[u] - y) < Math.abs(this.y[k] - y) ? u : k;
+  }
+  // the cell one step away (d: 1, -1, nx, -nx) that can be walked onto from k, on whichever storey; -1 if none
+  next(k, d) {
+    const b = k % this.n1, q = b + d; if (q < 0 || q >= this.n1 || (Math.abs(d) === 1 && ((q / this.nx) | 0) !== ((b / this.nx) | 0))) return -1;
+    for (const c of [q + this.n1, q]) if (this.ok[c]) { const up = this.y[c] - this.y[k]; if (up <= STEP_H && up >= -1.4) return c; }
+    return -1;
   }
   cx(i) { return this.x0 + ((i % this.nx) + 0.5) * this.c; }
-  cz(i) { return this.z0 + (((i / this.nx) | 0) + 0.5) * this.c; }
+  cz(i) { return this.z0 + ((((i % this.n1) / this.nx) | 0) + 0.5) * this.c; }
   refresh(x0, z0, x1, z1) {
     // Unlocked doors count as open floor: the AI knows how to open them.
     const saved = [], nasty = this.w.sectors.some((s) => s.hurt || s.hot || s.grind || s.drown);
@@ -324,6 +336,12 @@ class Nav {
         this.tight[k] = this.ok[k] && (!this.w.fits(x, z, f, 0.5, 1.7) || (nasty && !s.hurt && !s.hot && [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6], [0.45, 0.45], [-0.45, 0.45], [0.45, -0.45], [-0.45, -0.45]].some(([a, b]) => { const n = this.w.find(x + a, z + b, s); return n && (n.hurt || n.hot || n.grind || n.drown); }))) ? 1 : 0; // a slime pool's edge is as good as a wall
         this.top[k] = this.ok[k] ? f : this.obstacle(s, x, z, f);
         this.cost[k] = s.hurt || s.hot ? 14 : 1;
+        if (this.decks.length) {
+          const u = k + this.n1; let y = -99; for (const p of this.decks) if (p.alive && x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) y = Math.max(y, p.y1);
+          this.y[u] = y; this.ok[u] = 0; if (y === -99) continue; this.sec[u] = s; this.cost[u] = 1;
+          this.ok[u] = this.w.fits(x, z, y, 0.33, 1.7) ? 1 : 0; this.tight[u] = this.ok[u] && !this.w.fits(x, z, y, 0.5, 1.7) ? 1 : 0; this.top[u] = this.ok[u] ? y : this.obstacle(s, x, z, y);
+          if (this.ok[u] && y - f <= STEP_H) this.ok[k] = 0; // the bottom tread: you stand on it, not in it
+        }
       }
     for (const [s, c] of saved) s.c = c;
   }
@@ -339,12 +357,12 @@ class Nav {
     for (const p of this.w.props) if (p.solid && p.alive && x > p.x0 - 0.33 && x < p.x1 + 0.33 && z > p.z0 - 0.33 && z < p.z1 + 0.33 && p.y0 < f + 1.7) top = Math.max(top, p.y1);
     return top;
   }
-  nearest(x, z, y = null) {
-    let k = this.idx(x, z);
+  nearest(x, z, y = null, at) {
+    let k = this.idx(x, z, at);
     if (k >= 0 && this.ok[k]) return k;
-    let best = -1, bd = 1e9; const s0 = this.w.find(x, z), h0 = s0 ? this.w.fl(s0, x, z) + 1.3 : 1.3;
+    let best = -1, bd = 1e9; const s0 = this.w.find(x, z), h0 = at !== undefined && k >= this.n1 ? this.y[k] + 1.3 : s0 ? this.w.fl(s0, x, z) + 1.3 : 1.3;
     for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {
-      const q = this.idx(x + i * this.c, z + j * this.c);
+      const q = this.idx(x + i * this.c, z + j * this.c, at);
       if (q < 0 || !this.ok[q] || (y !== null && Math.abs(this.y[q] - y) > 1.2)) continue;
       let d = i * i + j * j; if (d >= bd) continue;
       const X = this.cx(q), Z = this.cz(q); if (s0 && !this.w.los(X, Math.max(h0, this.y[q] + 1.2), Z, x, Math.max(h0, this.y[q] + 1.2), z, this.sec[q])) d += 30; // not through a wall, if it can be helped
@@ -355,11 +373,11 @@ class Nav {
   }
   // agile: may also vault low cover, climb ledges and drop off them. Those points come back marked hop.
   // squeeze: what a gap too narrow for broad shoulders costs. Nobody scrapes along a crate if there is room beside it.
-  path(x0, z0, x1, z1, limit = 9000, agile = false, squeeze = 0.8) {
-    const a = this.nearest(x0, z0), b = this.nearest(x1, z1);
+  path(x0, z0, x1, z1, limit = 9000, agile = false, squeeze = 0.8, y0, y1) {
+    const a = this.nearest(x0, z0, null, y0), b = this.nearest(x1, z1, null, y1);
     if (a < 0 || b < 0) return null;
-    const gen = ++this.gen, nx = this.nx, heap = [], bx = b % nx, bz = (b / nx) | 0;
-    const H = (k) => { const dx = Math.abs((k % nx) - bx), dz = Math.abs(((k / nx) | 0) - bz); return Math.max(dx, dz) + 0.414 * Math.min(dx, dz); };
+    const gen = ++this.gen, nx = this.nx, n1 = this.n1, two = this.decks.length > 0, heap = [], row = (k) => ((k % n1) / nx) | 0, bx = b % nx, bz = row(b);
+    const H = (k) => { const dx = Math.abs((k % nx) - bx), dz = Math.abs(row(k) - bz); return Math.max(dx, dz) + 0.414 * Math.min(dx, dz); };
     const push = (k, f) => {
       let i = heap.length; heap.push([f, k]);
       while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; }
@@ -386,7 +404,7 @@ class Nav {
       this.closed[k] = gen; { const h = H(k); if (h < bestH) { bestH = h; this.best = k; } }
       if (k === b) {
         const pts = [];
-        for (let q = k; q >= 0; q = this.from[q]) { const f = this.from[q], n = f < 0 ? 0 : Math.max(Math.abs((q % nx) - (f % nx)), Math.abs(((q / nx) | 0) - ((f / nx) | 0))), u = f < 0 ? 0 : this.y[q] - this.y[f]; pts.push({ x: this.cx(q), z: this.cz(q), y: this.y[q], hop: n > 1 || u > STEP_H || u < -1.4 }); }
+        for (let q = k; q >= 0; q = this.from[q]) { const f = this.from[q], n = f < 0 ? 0 : Math.max(Math.abs((q % nx) - (f % nx)), Math.abs(row(q) - row(f))), u = f < 0 ? 0 : this.y[q] - this.y[f]; pts.push({ x: this.cx(q), z: this.cz(q), y: this.y[q], hop: n > 1 || u > STEP_H || u < -1.4 }); }
         pts.reverse();
         // drop collinear points
         return pts.filter((p, i) => !i || i === pts.length - 1 || p.hop || pts[i + 1].hop ||
@@ -395,19 +413,22 @@ class Nav {
       const x = k % nx;
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
         if ((!dx && !dz) || x + dx < 0 || x + dx >= nx) continue;
-        const q = k + dx + dz * nx;
-        if (q < 0 || q >= this.ok.length || !this.ok[q] || this.closed[q] === gen) continue;
+        let q = (k % n1) + dx + dz * nx;
+        if (q < 0 || q >= n1) continue;
+        if (two && this.ok[q + n1] && Math.abs(this.y[q + n1] - this.y[k]) <= STEP_H) q += n1; // onto the tread, not the floor under it
+        if (!this.ok[q] || this.closed[q] === gen) continue;
         const up = this.y[q] - this.y[k];
         if (up > STEP_H || up < -1.4) continue;
-        if (dx && dz && (!this.ok[k + dx] || !this.ok[k + dz * nx])) continue;
+        if (dx && dz && (two ? this.next(k, dx) < 0 || this.next(k, dz * nx) < 0 : !this.ok[k + dx] || !this.ok[k + dz * nx])) continue;
         const g = this.g[k] + (dx && dz ? 1.414 : 1) * (this.cost[q] + this.tight[q] * squeeze);
         if (this.stamp[q] === gen && this.g[q] <= g) continue;
         this.stamp[q] = gen; this.g[q] = g; this.from[q] = k; push(q, g + H(q));
       }
       if (agile) for (const d of [1, -1, nx, -nx]) {
-        const y = this.y[k]; let q = k;
+        const y = this.y[k]; let q = k % n1;
         for (let n = 1; n <= 4; n++) {
-          q += d; if (q < 0 || q >= this.ok.length || (Math.abs(d) === 1 && ((q / nx) | 0) !== ((k / nx) | 0)) || !this.sec[q]) break;
+          q = (q % n1) + d; if (q < 0 || q >= n1 || (Math.abs(d) === 1 && ((q / nx) | 0) !== row(k)) || !this.sec[q]) break;
+          if (k >= n1 && this.y[q + n1] > -99) q += n1; // still over the deck, or its rail
           if (!this.ok[q]) { if (this.top[q] > y + 1.32) break; continue; }
           const up = this.y[q] - y; if (up > 1.32 || up < -3.4 || (n === 1 && up <= STEP_H && up >= -1.4) || this.closed[q] === gen) break;
           const g = this.g[k] + n * this.cost[q] + (up > STEP_H ? 5 : up < -0.6 ? 2.5 : 4); if (this.stamp[q] === gen && this.g[q] <= g) break;

@@ -24,8 +24,8 @@ A warp is a level id, with `-easy` or `-hard` for the other difficulties. Maps t
 | File | What it does |
 |---|---|
 | `headless.js` | loads the game's own scripts into a Node context with stand-ins for the page and the renderer, and seeded randomness |
-| `bot.js` | the players: rookie, regular, veteran, careful, rusher, camper. They see only what is in view, heard or hurting them |
-| `routes.js` | the way through each level. Kit maps get theirs from their beats; E1M1 to E1M4 are written out by hand |
+| `bot.js` | the players: rookie, regular, veteran, careful, rusher, camper, and nosy, who leaves the plan to climb and press things. They see only what is in view, heard or hurting them |
+| `routes.js` | the way through each level. It comes from the map's beats |
 | `telemetry.js` | plays a run and records health, pressure, choice, events and per-beat numbers |
 | `framework.js` | ties these to the kit |
 | `rules.js` | what a batch must show. Rules marked proposed have not been agreed by the owner |
@@ -33,11 +33,11 @@ A warp is a level id, with `-easy` or `-hard` for the other difficulties. Maps t
 | `map.js`, `faults.js`, `mapfaults.js` | the designer's command, and the trials of both |
 | `kit/` | Fun Lab's kit (KDLGates/fun-lab), copied unchanged |
 
-Changing a level changes its route: after editing E1M1 to E1M4, check the matching steps in `routes.js`.
+A map's route is its beats, so nothing here needs changing when a map does.
 
 ## What it cannot tell you
 
-A bot knows the way, never explores and is never bored. It cannot say whether a room is readable, funny or worth looking at. A stuck run may be the bot's fault and not the map's, so read the bot's state before changing the map. A person has to play it.
+A bot knows the way and is never bored, and only nosy explores. It cannot say whether a room is readable, funny or worth looking at. A stuck run may be the bot's fault and not the map's, so read the bot's state before changing the map. A person has to play it.
 
 ## Traps already met
 

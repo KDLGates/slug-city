@@ -4,6 +4,7 @@ var Telemetry = (() => {
   const DT = 1 / 60, STUCK = 100, DEATHS = 8;
   let bot, route, over = null, deadT = 0, helped = false, events = [], last = null, idleT = 0, beat = null, per = {}, heat = null, spot = 0, damage = 0, hpWas = 100, kills = 0;
   const say = (kind, text, weight = 1) => events.push({ t: G.time + clock, kind, text, weight });
+  let stale = { id: '', t: 0 }, told = new Set();
   let clock = 0, base = 0, spots = []; // G.time stops counting while we respawn by hand, so keep our own
 
   const open = ({ id, diff, bot: name, spoiler }) => {
@@ -16,6 +17,7 @@ var Telemetry = (() => {
     if (DROP) G.pickups = G.pickups.filter((q) => !DROP.test(q.type)); // what is placed at the start; drops and gifts still come
     if (spoiler === 'monotone') { const to = (e) => { if (!e.T.boss) { e.type = 'goon'; e.T = ETYPE.goon; e.hp = e.hpMax = ETYPE.goon.hp; e.r = e.T.r; e.h = e.T.h; e.shield = 0; } }; G.enemies.forEach(to); const ar = G.arrive; G.arrive = (type, ...a) => ar(type === 'boss' || type === 'richard' ? type : 'goon', ...a); }
     bot = Bots.create(name); route = Routes.create(G.level); over = null; clock = 0; base = 0; deadT = 0; helped = false; events = []; spots = []; idleT = 0; beat = null; per = {}; heat = new Map(); damage = 0; kills = 0;
+    stale = { id: '', t: 0 }; told = new Set();
     last = { step: 0, kills: 0, pickups: G.pickups.length, secrets: 0, done: new Set(), kinds: new Set(), chains: new Set(), begun: new Set(), hp: G.player.hp, x: G.player.x, z: G.player.z };
   };
 
@@ -50,8 +52,14 @@ var Telemetry = (() => {
     for (const e of G.enemies) if (e.dead && !last.kinds.has(e.type)) { last.kinds.add(e.type); say('kind', 'first ' + e.type + ' down', 0); }
     if (route.i !== last.step) { last.step = route.i; idleT = 0; say('step', 'on to ' + room(), 0); }
     if (G.stats.kills !== last.kills) { last.kills = G.stats.kills; idleT = 0; } else idleT += DT;
-    if (G.mode === 'win') over = { win: true, why: 'reached the exit' };
-    else if (!over && idleT > STUCK) { const why = `no progress for ${STUCK} s at ${room()}, in ${G.player.sec.id} at ${G.player.x.toFixed(1)},${G.player.z.toFixed(1)}; enemies awake: ${G.enemies.filter((e) => !e.dead && e.awake).map((e) => e.type + '@' + e.sec.id).join(' ') || 'none'}`; say('stuck', why, 3); over = { win: false, why, about: 'progress' }; }
+    // the line on screen still asks for something already done, with nobody to fight: a person would be lost by now
+    const ask = String(G.objective || '').replace(/_on$/, ''); if (ask !== stale.id) { stale.id = ask; stale.t = 0; }
+    if (G.flags['done_' + ask] && !G.enemies.some((e) => !e.dead && e.awake) && (stale.t += DT) > 20 && !told.has(ask)) { told.add(ask); say('lost', `the objective still says "${G.level.obj[G.objective]}", which is done`, 2); }
+    if (G.mode === 'win') {
+      const missed = G.level.spec ? G.level.spec.beats.filter((q) => /^(arena|holdout|boss|task)$/.test(q.kind) && !G.flags['done_' + q.id]).map((q) => q.id) : [];
+      over = missed.length ? { win: false, why: 'reached the exit without ' + missed.join(', ') } : { win: true, why: 'reached the exit' };
+    }
+    else if (!over && idleT > STUCK * (bot.persona && bot.persona.nosy ? 2.5 : 1)) { const why = `no progress for ${Math.round(idleT)} s at ${room()}, in ${G.player.sec.id} at ${G.player.x.toFixed(1)},${G.player.z.toFixed(1)}; enemies awake: ${G.enemies.filter((e) => !e.dead && e.awake).map((e) => e.type + '@' + e.sec.id).join(' ') || 'none'}`; say('stuck', why, 3); over = { win: false, why, about: 'progress' }; }
   };
 
   const step = (ticks) => { events = []; for (let i = 0; i < ticks && !over; i++) tickOnce(); return events; };
@@ -78,7 +86,7 @@ var Telemetry = (() => {
   const act = () => 'this game takes no commands: change the bot, or play another warp';
   const swap = (name) => { if (name === 'none') { bot = { input: () => ({}), reset() {}, seen: () => [], target: null }; return null; } if (!Bots.PERSONAS[name]) return 'no bot called ' + name; bot = Bots.create(name); return null; };
   // what the map tools want beyond what the kit keeps
-  const stats = () => ({ level: G.level.id, seconds: base, win: G.mode === 'win', over, deaths: G.stats.deaths, spots, at: [+G.player.x.toFixed(1), +G.player.z.toFixed(1)], secrets: G.stats.secrets + '/' + G.stats.secretTotal, beats: per, fired: [...heat].map(([k, v]) => [...k.split(',').map(Number), +v.toFixed(2)]) });
+  const stats = () => ({ level: G.level.id, seconds: base, win: G.mode === 'win', over, deaths: G.stats.deaths, spots, at: [+G.player.x.toFixed(1), +G.player.z.toFixed(1)], secrets: G.stats.secrets + '/' + G.stats.secretTotal, beats: per, lost: [...told].map((k) => G.level.obj[k] || G.level.obj[k + '_on']), errands: route.nose ? route.nose.log : [], doors: route.nose ? route.nose.said : [], fired: [...heat].map(([k, v]) => [...k.split(',').map(Number), +v.toFixed(2)]) });
 
   return { open, now, step, look, text, act, bot: swap, stats, over: () => over, helped: () => helped };
 })();

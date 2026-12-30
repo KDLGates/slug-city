@@ -19,10 +19,10 @@ Four levels, played in order or started from the menu with a suitable loadout. W
 
 | Level | Name | Par |
 |---|---|---|
-| E1M1 | Last Call | 9:00 |
-| E1M2 | The Wet Spot | 13:00 |
-| E1M3 | Snug Harbor | 12:00 |
-| E1M4 | Big Richard's | 13:00 |
+| E1M1 | Last Call | 10:00 |
+| E1M2 | The Wet Spot | 10:00 |
+| E1M3 | Snug Harbor | 11:00 |
+| E1M4 | Big Richard's | 12:00 |
 
 ## Difficulty by design
 
@@ -81,6 +81,5 @@ Hints appear when they can be used, one at a time, most of them once.
 ## Not yet proven
 
 1. No person's scores have been collected to check the bot or the supervisor against.
-2. The levels have only been rated by bots since the multipliers were removed. On hard they die about as often on each level; on normal they do not die at all.
-3. Level 4 is still mostly one height.
-4. Enemies who can see the player attack only about a third of the time.
+2. The four levels were rebuilt in December 2026 and only bots have played them. On hard the bot dies more often on each level than on the one before; on normal it seldom dies.
+3. Enemies who can see the player attack only about a third of the time.

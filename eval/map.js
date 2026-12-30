@@ -1,7 +1,7 @@
 // The map designer's one command: the static rules, bot playtests with a table for each beat, and a picture from above.
 //   node eval/map.js X2                       a level by id
 //   node eval/map.js maps/mine.js             a map file, wherever it is
-//     --seeds 5  --bots regular,veteran,rookie  --diff 1  --out eval/runs/map  --no-picture
+//     --seeds 5  --bots regular,veteran,rookie,nosy  --diff 1  --out eval/runs/map  --no-picture
 //     --views   also a sheet of what the player sees at each beat of a kit map, from the real game in a browser
 // The picture needs Playwright; everything else needs Node only.
 'use strict';
@@ -11,8 +11,9 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const DIFF = ['-easy', '', '-hard'];
 const play = async ({ id, diff, bot, seed }) => {
   const fw = require('./framework.js'), r = await fw.open({ warp: id + DIFF[diff], seed, bot }, process.env.SLUG_SPOIL || null);
-  while (!r.over() && r.now() < fw.tempo.limit) r.step(1);
-  return { bot, seed, over: r.over() || { win: false, why: 'ran out of time' }, ...r.stats(), over_: undefined };
+  const { low: LOW, back: BACK } = fw.heuristics; let low = null, close = 0; // a close call, as eval/kit/interest.js counts it
+  while (!r.over() && r.now() < fw.tempo.limit) { r.step(fw.tempo.look); const h = r.look().health; if (low !== null && h >= low + BACK) { close++; low = null; } if (h <= LOW && (low === null || h < low)) low = h; }
+  return { close, bot, seed, over: r.over() || { win: false, why: 'ran out of time' }, ...r.stats(), over_: undefined };
 };
 
 if (!isMainThread) {
@@ -26,7 +27,7 @@ if (!isMainThread) {
   const { load } = require('./headless.js');
   const g = load({ maps: process.env.SLUG_MAPS ? [process.env.SLUG_MAPS] : [] });
   g.file('tools/playtest.js');
-  const id = file ? /id:\s*'([^']+)'/.exec(fs.readFileSync(file, 'utf8'))[1] : target;
+  const id = file ? /MapKit\.register\(\{\s*id:\s*'([^']+)'/.exec(fs.readFileSync(file, 'utf8'))[1] : target;
   const i = g.run(`LEVELS.findIndex((l) => l.id === ${JSON.stringify(id)})`);
   if (i < 0) { console.error('No level ' + id); process.exit(2); }
   const size = g.run(`LEVELS[${i}].size || 'level'`), diff = +opt('diff', 1);
@@ -36,7 +37,7 @@ if (!isMainThread) {
     const checked = JSON.parse(g.run(`JSON.stringify(MapCheck.check(${i}).rules)`)), bad = checked.filter((r) => !r.ok);
     console.log(bad.length ? bad.map((r) => `  FAIL ${r.rule}  ${r.what}: ${r.value} (want ${r.want})`).join('\n') : `  all ${checked.length} pass`);
 
-    const bots = opt('bots', 'regular,veteran,rookie').split(','), seeds = +opt('seeds', 5);
+    const bots = opt('bots', 'regular,veteran,rookie,nosy').split(','), seeds = +opt('seeds', 5);
     const jobs = bots.flatMap((bot) => Array.from({ length: seeds }, (_, n) => ({ id, diff, bot, seed: n + 1 }))), done = [];
     let next = 0;
     await Promise.all(Array.from({ length: Math.min(jobs.length, Math.max(1, os.cpus().length)) }, async () => {
@@ -47,9 +48,19 @@ if (!isMainThread) {
     console.log(`\n== playtests, difficulty ${diff}, ${seeds} seeds a bot`);
     for (const bot of bots) {
       const R = done.filter((r) => r.bot === bot);
-      console.log(`  ${bot.padEnd(8)} won ${R.filter((r) => r.win).length}/${R.length}  ${f1(mean(R.map((r) => r.seconds)) / 60)} min  ${f1(mean(R.map((r) => r.deaths)))} deaths`);
+      console.log(`  ${bot.padEnd(8)} won ${R.filter((r) => r.win).length}/${R.length}  ${f1(mean(R.map((r) => r.seconds)) / 60)} min  ${f1(mean(R.map((r) => r.deaths)))} deaths  ${f1(mean(R.map((r) => r.close)))} close calls`);
     }
     for (const r of done.filter((q) => !q.win)) console.log(`  ${r.bot} seed ${r.seed}: ${r.over.why}`);
+
+    const lost = [...new Set(done.flatMap((r) => (r.lost || []).map((t) => `${r.bot}: ${t}`)))];
+    if (lost.length) console.log('\n== objective on screen for 20 s or more after it was done, nobody about\n' + lost.map((t) => '    ' + t).join('\n'));
+    const nosy = done.filter((r) => r.errands && r.errands.length);
+    if (nosy.length) {
+      const all = nosy.flatMap((r) => r.errands), n = (k, h) => all.filter((e) => e[0] === k && (!h || e[2] === h)).length;
+      console.log(`\n== off the plan (nosy): pressed ${n('press', 'pressed')} things, got up on ${n('climb', 'got up')} of ${n('climb')} ledges it tried`);
+      console.log('  what shut doors said. Would a stranger know what to do next?');
+      const seen = new Map(); for (const [d, t] of nosy.flatMap((r) => r.doors)) seen.set(d + ': ' + t, (seen.get(d + ': ' + t) || 0) + 1); for (const [t] of seen) console.log('    ' + t);
+    }
 
     // the beats, in the order first reached, for the middle bot if it played
     const who = bots.includes('regular') ? 'regular' : bots[0], R = done.filter((r) => r.bot === who), names = [...new Set(R.flatMap((r) => Object.keys(r.beats)))];
@@ -102,9 +113,10 @@ if (!isMainThread) {
     const { chromium } = require('playwright'), root = path.join(__dirname, '..');
     const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+    p.on('pageerror', (e) => console.log('page error: ' + e.message));
     await p.route(/^https?:/, (r) => r.abort()); // the game falls back to vendor/
     await p.goto('file://' + path.join(root, 'index.html'));
-    await p.waitForFunction(() => typeof G !== 'undefined' && typeof LEVELS !== 'undefined' && typeof R !== 'undefined', null, { timeout: 90000 });
+    await p.waitForFunction(() => typeof G !== 'undefined' && typeof LEVELS !== 'undefined' && typeof R !== 'undefined' && !!R.decals, null, { timeout: 90000 });
     const mapFile = process.env.SLUG_MAPS || null, have = await p.evaluate((x) => LEVELS.some((l) => l.id === x), id);
     for (const f of ['tools/dbg.js', ...(have ? [] : ['js/mapkit.js', ...(mapFile ? [mapFile] : fs.readdirSync(path.join(root, 'maps')).map((n) => 'maps/' + n))])]) await p.addScriptTag({ content: fs.readFileSync(path.resolve(root, f), 'utf8') });
     await p.evaluate(([x, s]) => { T.level(LEVELS.findIndex((l) => l.id === x)); T.quiet(); HUD.card.t = 0; T.sheet(s, 3); }, [id, spots]);

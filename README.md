@@ -62,18 +62,20 @@ Weapons and ammo carry over. Any level can be started from the menu with a suita
 
 ## Where things are
 
-- `js/level.js`: doors, seals, level plumbing and level 1; `js/e1m2.js` to `js/e1m4.js` hold the others (map, props, enemies, dialogue)
+- `maps/`: the levels, as data: `lastcall.js`, `wetspot.js`, `snugharbor.js`, `bigrichards.js`, and two test maps the page does not load
+- `js/mapkit.js`: turns that data into a level; `docs/MAP-FORMAT.md` describes it
+- `js/level.js`: doors, seals, lifts, and the regulars with their dialogue
 - `js/player.js`: movement and cover
 - `js/weapons.js`, `js/enemies.js`: weapon stats, enemy stats and AI
 - `js/brain.js`: what enemies know, hear and shout, squads and morale, and the director that sends reinforcements (`G.fight`)
 - `js/enemies2.js`: the later enemies, Big Richard, puddles and shockwaves, and gore (`Gore`)
-- `js/props2.js`, `js/textures2.js`: props and art for levels 2 to 4
+- `js/props2.js`, `js/props3.js`, `js/textures2.js`, `js/textures3.js`: later props and art, the big set pieces in the last of each
 - `js/rush.js`: Salt Rush, kill chains, and slow motion
 - `js/grime.js`: stains, litter, rain, lightning and street props
 - `js/audio.js`: sound effects
 - `js/music.js`: the five songs and the synth band that plays them
 - `js/world.js`, `js/render.js`: sectors, ray casts, navigation, drawing
-- `tools/dbg.js`: test helpers; load it in the page console, then try `T.start()`, `T.run()` (level 1 start to finish), `T.tour(1)` to `T.tour(3)` (levels 2 to 4), `T.audit(i)` (map checks), `T.epi('richard')` (balance) or `T.soak(5000, i)`
+- `tools/dbg.js`: test helpers; load it in the page console, then try `T.start()`, `T.level(1)`, `T.audit(i)` (map checks), `T.range()` (a flat test yard) or `T.soak(5000, i)`
 - `tools/playtest.js`: a bot that plays whole levels and reports what every enemy did; `docs/REVISION-2.md` has the findings, the plan and the results
 
 - `tools/supervisor/`: records bot runs and has Claude judge how much fun they were; `docs/SUPERVISOR.md` explains how

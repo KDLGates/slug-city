@@ -1,62 +1,81 @@
 // The way through each level, as a list of steps, and the thing that follows it. Runs inside the game's context.
-// Kit maps need nothing here: their beats are the route. The four hand-written levels are spelled out below.
+// Kit maps need nothing here: their beats are the route.
 // A step: { id, at: [x, z], near, until, hunt, press: [x, z, how], direct, seconds }
 'use strict';
 var Routes = (() => {
-  const chain = (id) => () => G.chains.find((c) => c.id === id).over;
-  const go = (id, x, z, more) => ({ id, at: [x, z], ...more });
-  const hold = (id, x, z, until) => ({ id, at: [x, z], near: 4, until, hunt: id, fight: true });
-  const valve = (x, z, sx, sz) => ({ id: 'valve', at: [sx, sz], near: 0.45, press: [x, z, 'use'], prop: 'valve' });
-
-  const HAND = {
-    E1M1: [
-      go('shotgun', -9.4, 7.4), go('fence', -3.2, 7, { press: [0, 7, 'kick'], near: 0.5 }), go('street', 13, 6), go('garage', 28.6, 19.2), go('shop', 9.4, 25.3), hold('street', 13, 6, chain('street')),
-      go('bar door', 15.5, -3), hold('bar', 15.5, -6, chain('bar')), go('wc', 9, -21), go('kitchen', 27.4, -25.4, { near: 0.5 }), go('grate', 28.2, -25.5, { direct: true, near: 0.2, press: [30, -25.5, 'kick'] }),
-      go('vent', 35, -25.5, { direct: true, near: 1 }), go('key', 38.2, -23.6), go('corridor', 34.2, -16), go('platform', 37.5, -10), hold('yard', 46.5, -7.5, chain('yard')),
-      go('tanker', 44, -8, { shoot: 'tanker', until: () => G.breakwalls.some((b) => b.broken) }), go('arena', 62.4, -12), hold('arena', 66, -12, () => G.bossE.gone), go('exit', 88.4, -11, { press: [92, -11, 'use'], until: () => G.mode === 'win' }),
-    ],
-    E1M2: [
-      go('laundry', 9, 6), hold('laundry', 9, 6, chain('laundry')), go('press', 8, 18.6), go('counting', 11.4, -8), go('soap', 20, -7.4), go('hall', 27.6, 6), go('massage', 18, 19), go('lockers', 36, -5.4), go('showers', 36, -14),
-      valve(40.9, -14.6, 40.2, -14.6), go('steam', 36, 14), valve(36, 20.9, 36, 20.2), go('bath door', 46.2, 9.6), hold('bath', 46.2, 9.6, chain('bath')), go('gallery', 60, -11.6), go('landing', 68.6, -12),
-      valve(67.1, 1, 67.9, 1), valve(84, -13.8, 84, -13), valve(83.4, 9.8, 83.4, 9), hold('mound', 84.3, -4, () => G.objective === 'out'), go('sewer', 95, 1.6), go('exit', 110, -1.5, { press: [112, -1.5, 'use'], until: () => G.mode === 'win' }),
-    ],
-    E1M3: [
-      go('lobby', 12, 9), go('mgr', 14, -3), go('court door', 24, 8), hold('court', 24, 8, chain('court')), go('r1', 24, -16), go('r2', 32, -15), go('r3', 39.4, -15), go('r5', 24, 31), go('r6', 33, 31), go('ice', 43, 31),
-      go('suite', 52, -21.4), go('boardwalk', 57, 8), go('bait', 57, 28), go('pier', 75, 8.4), go('dock door', 92, 8), hold('dock', 92, 8, chain('dock')), go('cabin', 116.8, 6, { press: [119, 6, 'use'], until: () => G.mode === 'win' }),
-    ],
-    E1M4: [
-      go('gift', 9.4, 8), go('floor', 22, 9), hold('plant', 22, 9, chain('plant')), go('freezer', 23, -24), go('smoke', 45, -17), go('cut', 28, 25), go('cab', 45.4, 27.4), go('prep', 57, 6), go('grill', 68, 6),
-      hold('richard', 70, 6, () => G.bossE.gone), go('dawn', 102.9, 6, { near: 0.5, press: [104, 6, 'use'], until: () => G.mode === 'win' }),
-    ],
-  };
-
   const kit = (m) => m.beats.flatMap((b) => {
     const steps = [];
-    for (const [k, x, z] of b.before || []) steps.push(go(b.id + ' ' + k, x, z));
-    steps.push(go(b.id, b.at[0], b.at[1], { beat: b.id }));
-    for (const [x, z, how = 'use', sx = x, sz = z] of b.use || []) steps.push({ id: b.id + ' ' + how, at: [sx, sz], near: 0.45, press: [x, z, how] });
+    for (const [k, x, z, y] of b.before || []) steps.push({ id: b.id + ' ' + k, at: [x, z, y] }); // y: which storey, where there are two
+    steps.push({ id: b.id, at: b.at, beat: b.id });
+    for (const [x, z, how = 'use', sx = x, sz = z, sy] of b.use || []) steps.push({ id: b.id + ' ' + how, at: [sx, sz, sy], near: 0.45, press: [x, z, how] });
     const done = () => !!G.flags['done_' + b.id];
     if (b.kind === 'arena' || b.kind === 'holdout' || b.kind === 'task') steps.push({ id: b.id + ' fight', at: b.at, near: 4, until: done, hunt: b.id, fight: true, beat: b.id });
     else if (b.kind === 'boss') steps.push({ id: b.id + ' fight', at: b.at, near: 4, until: () => G.bossE.gone || G.bossE.dead, hunt: b.id, fight: true, beat: b.id });
-    else if (b.foes) steps.push({ id: b.id + ' fight', at: b.at, near: 4, until: () => !G.enemies.some((e) => !e.dead && e.group === b.id), hunt: b.id, fight: true, beat: b.id });
+    else if (b.foes) steps.push({ id: b.id + ' fight', at: b.at, near: 4, loose: true, until: () => !G.enemies.some((e) => !e.dead && e.group === b.id), hunt: b.id, fight: true, beat: b.id });
     // stand a stride off the button's wall
     if (b.kind === 'exit') { const [bx, bz, side] = b.button, [ox, oz] = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] }[side]; steps.push({ id: b.id + ' button', at: [bx + ox * 0.9, bz + oz * 0.9], near: 0.5, press: [bx, bz, 'use'], until: () => G.mode === 'win' }); }
     return steps;
   });
 
+  // What the nosy one gets up to between two steps: somewhere to climb, or something to press. Its own dice, as in bot.js.
+  const errands = () => {
+    let s = 0x1b873593 ^ Math.floor(Math.random() * 1e9), job = null, rest = 6, spent = 0; const rand = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; };
+    const been = new Map(), done = [], log = [], key = (q) => q.kind + Math.round(q.x) + ',' + Math.round(q.z), said = [];
+    const speak = G.say; G.say = function (t) { if (job && job.did && !job.heard) job.heard = t; return speak.apply(this, arguments); };
+    const pick = () => {
+      const p = G.player, N = G.nav, C = [];
+      for (const q of G.world.props) if (q.alive && q.use && Math.hypot(q.x - p.x, q.z - p.z) < 26 && !/^(button)$/.test(q.type)) C.push({ kind: 'press', x: q.x, z: q.z, y: q.sec ? G.world.fl(q.sec, q.x, q.z) : p.y, name: q.type, thing: q });
+      for (const d of G.doors) if (!d.open && (d.locked || d.shut) && Math.hypot(d.x - p.x, d.z - p.z) < 26) C.push({ kind: 'press', x: d.x, z: d.z, y: p.y, name: d.sec.id, thing: d });
+      for (let i = 0; i < 120; i++) { const a = rand() * TAU, r = 4 + rand() * 20, k = N.idx(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, p.y + rand() * 5); if (k < 0 || !N.ok[k] || N.cost[k] > 1) continue; if (Math.abs(N.y[k] - p.y) > 0.8) C.push({ kind: 'climb', x: N.cx(k), z: N.cz(k), y: N.y[k], name: N.sec[k].id }); }
+      const fresh = C.filter((q) => q.kind === 'press' && !been.has(key(q))); // buttons before ledges, as people do
+      for (let i = 0; i < 8 && C.length; i++) {
+        const q = fresh.length && rand() < 0.7 ? fresh.splice((rand() * fresh.length) | 0, 1)[0] : C.splice((rand() * C.length) | 0, 1)[0]; if ((been.get(key(q)) || 0) > 1) continue;
+        const near = q.kind === 'press' ? N.nearest(q.x, q.z, null, q.y) : N.idx(q.x, q.z, q.y); if (near < 0) continue;
+        const way = N.path(p.x, p.z, N.cx(near), N.cz(near), 20000, true, 0.8, p.y, N.y[near]); if (way && way.length < 60) { q.way = way; q.i = way.length > 1 ? 1 : 0; return q; }
+      }
+      return null;
+    };
+    return {
+      log, said, did: (x, z) => done.some((q) => Math.hypot(q[0] - x, q[1] - z) < 0.7),
+      // the controls for this tick, or null to get on with the level
+      go(dt) {
+        const p = G.player;
+        if (!job) { if ((rest -= dt) > 0) return null; job = pick(); rest = 3 + rand() * 7; if (!job) return null; spent = 0; been.set(key(job), (been.get(key(job)) || 0) + 1); }
+        spent += dt; const inp = {}, end = (how) => { log.push([job.kind, job.name, how]); job = null; };
+        if (spent > 16) { end('gave up'); return null; }
+        if (job.i < job.way.length) {
+          const q = job.way[job.i], d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 0.4 && Math.abs(q.y - p.y) < 1.2) { job.i++; return {}; }
+          const off = angDiff(yawTo(q.x - p.x, q.z - p.z), p.yaw); p.yaw += clamp(off, -7 * dt, 7 * dt); p.pitch *= 0.9; inp.fwd = Math.abs(off) < 0.5;
+          if (q.hop && inp.fwd && q.y > p.y + 0.4 && d < 2.2) { job.up = (job.up || 0) + dt; inp.jump = job.up % 0.5 < 0.1; }
+          return inp;
+        }
+        if (job.kind === 'climb') { end(Math.abs(p.y - job.y) < 0.7 ? 'got up' : 'fell short'); return null; }
+        const off = angDiff(yawTo(job.x - p.x, job.z - p.z), p.yaw); p.yaw += clamp(off, -7 * dt, 7 * dt); job.t = (job.t || 0) + dt;
+        if (Math.abs(off) < 0.1 && job.t > 0.3) { if (!job.did) { job.did = true; done.push([job.x, job.z]); inp.use = true; return inp; } if (job.t > 0.6) { if (job.thing.sec && G.doors.includes(job.thing) && job.heard) said.push([job.name, job.heard]); end('pressed'); } }
+        return inp;
+      },
+    };
+  };
+
   const create = (level) => {
-    const steps = level.spec ? kit(level.spec) : HAND[level.id];
-    if (!steps) throw new Error('No route for level ' + level.id + ': add one to eval/routes.js');
+    const steps = level.spec && kit(level.spec);
+    if (!steps) throw new Error('No route for level ' + level.id + ': only kit maps have one');
+    const order = level.spec && level.spec.beats.map((b) => b.id);
     let i = 0, since = 0, stage = 0, wait = 0, tries = 0;
+    let nose = null;
     const next = () => { i++; since = 0; stage = 0; wait = 0; tries = 0; };
     // returns the controls for one tick
     const drive = (dt, bot) => {
       const p = G.player;
       let s = steps[i];
       while (s && s.until && !s.press && !s.shoot && s.until()) { next(); s = steps[i]; }
+      // a chase can carry the bot into the next beat, whose doors shut behind it: do not walk back for a spot already passed, or for a straggler
+      while (s && order && s.beat && (!s.until || s.loose) && !s.press && G.cp && order.indexOf(G.cp.id) > order.indexOf(s.beat)) { next(); s = steps[i]; while (s && s.until && !s.press && !s.shoot && s.until()) { next(); s = steps[i]; } }
+      if (nose && s && s.press && !s.until && stage === 0 && nose.did(...s.press)) { next(); return {}; } // it pressed that one already
       if (!s) return bot.input(dt, null);
+      if (bot.persona && bot.persona.nosy && !bot.target && stage === 0 && !p.dirs.length) { bot.watch(dt); if (!bot.target) { nose = nose || errands(); const q = nose.go(dt); if (q) return q; } }
       since += dt;
-      const [x, z] = s.at, d = Math.hypot(x - p.x, z - p.z), near = s.near || 0.8;
+      const [x, z, y] = s.at, up = y !== undefined && Math.abs(y - p.y) > 1.2, d = Math.hypot(x - p.x, z - p.z) + (up ? 9 : 0), near = s.near || 0.8;
       const fighting = !!bot.target;
       if (stage === 1) { // at the spot: face the thing and work it
         const [tx, tz, how] = s.press, yaw = yawTo(tx - p.x, tz - p.z), off = angDiff(yaw, p.yaw);
@@ -85,9 +104,9 @@ var Routes = (() => {
         if (s.press) { stage = 1; return {}; }
         if (!s.until) { next(); return {}; }
       }
-      return bot.input(dt, { x, z, near, hunt: s.hunt && since > 6 ? s.hunt : null });
+      return bot.input(dt, { x, z, y, near, hunt: s.hunt && since > 6 ? s.hunt : null });
     };
-    return { drive, steps, get i() { return i; }, get since() { return since; }, get step() { return steps[Math.min(i, steps.length - 1)]; } };
+    return { drive, steps, get nose() { return nose; }, get i() { return i; }, get since() { return since; }, get step() { return steps[Math.min(i, steps.length - 1)]; } };
   };
-  return { create, HAND };
+  return { create };
 })();

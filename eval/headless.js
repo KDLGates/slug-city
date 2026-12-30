@@ -26,7 +26,7 @@ function stub() {
 // the scripts, in the order the page loads them, then the map kit, the tools and the maps
 const pageScripts = () => [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<script src="((?:js|maps)\/[^"]+)"/g)].map((m) => m[1]);
 const EXTRA = ['tools/dbg.js', 'tools/mapcheck.js', 'js/mapkit.js'];
-const mapFiles = () => fs.readdirSync(path.join(ROOT, 'maps')).filter((f) => f.endsWith('.js')).sort().map((f) => 'maps/' + f);
+const mapFiles = () => { const page = pageScripts().filter((f) => f.startsWith('maps/')); return [...page, ...fs.readdirSync(path.join(ROOT, 'maps')).filter((f) => f.endsWith('.js')).sort().map((f) => 'maps/' + f).filter((f) => !page.includes(f))]; };
 const cache = new Map();
 const compile = (file) => { let s = cache.get(file); if (!s) cache.set(file, (s = new vm.Script(fs.readFileSync(path.join(ROOT, file), 'utf8'), { filename: file }))); return s; };
 

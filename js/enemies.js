@@ -24,7 +24,7 @@ class Enemy {
     const T = ETYPE[type];
     Object.assign(this, { type, T, x, z, r: T.r, h: T.h, hp: T.hp * [0.8, 1, 1.25][G.opts.difficulty] * (G.spoil ? G.spoil.tough : 1), yaw: 0, vx: 0, vz: 0, kx: 0, kz: 0, awake: false, dead: false, state: 'idle', t: 0, frame: 0, anim: rnd(4), path: null, pi: 0, seenT: 0, lostT: 99, suppress: 0, cool: rnd(0.5, 1.2), burst: 0, flash: 0, muzzleT: 0, cover: null, fails: 0, senseT: rnd(0.15), canSee: false, stuck: 0, group: null, flyY: 1.5, strafe: pick([-1, 1]), slow: 0, fear: 0, tellT: 0.8, hearT: 0, waits: 0, ...o });
     this.sec = G.world.find(x, z); this.y = o.y !== undefined ? o.y : G.world.fl(this.sec, x, z); this.hpMax = this.hp;
-    this.home = { x, z }; this.last = null; this.shield = T.shield || 0; this.thrown = 0; this.aimT = 0; this.peeks = 0; this.dist = 99; const looks = G.level.looks; this.look = type === 'goon' ? looks[(hash2((x * 10) | 0, (z * 10) | 0, 5) * looks.length) | 0] : T.look || type;
+    this.home = { x, z, y: this.y }; this.last = null; this.shield = T.shield || 0; this.thrown = 0; this.aimT = 0; this.peeks = 0; this.dist = 99; const looks = G.level.looks; this.look = type === 'goon' ? looks[(hash2((x * 10) | 0, (z * 10) | 0, 5) * looks.length) | 0] : T.look || type;
     if (T.boss) Object.assign(this, { phase: 'intro', pt: 2.2, armorT: 0, taken: 0, wave: 0 });
   }
   get low() { return this.state === 'hide' || this.state === 'flip' || this.state === 'reload'; }
@@ -105,7 +105,7 @@ class Enemy {
     return false;
   }
   // highest thing between here and the landing spot
-  hopTop(q) { const N = G.nav, n = Math.ceil(Math.hypot(q.x - this.x, q.z - this.z) / 0.25); let t = -99; for (let i = 0; i <= n; i++) { const k = N.idx(lerp(this.x, q.x, i / n), lerp(this.z, q.z, i / n)); if (k >= 0 && N.top[k] < 90) t = Math.max(t, N.top[k]); } return t; }
+  hopTop(q) { const N = G.nav, n = Math.ceil(Math.hypot(q.x - this.x, q.z - this.z) / 0.25); let t = -99; for (let i = 0; i <= n; i++) { const k = N.idx(lerp(this.x, q.x, i / n), lerp(this.z, q.z, i / n), this.y); if (k >= 0 && N.top[k] < 90) t = Math.max(t, N.top[k]); } return t; }
   hopping(dt) {
     const h = this.hop, q = h.to; h.t += dt / h.dur; const k = Math.min(1, h.t); this.x = lerp(h.x, q.x, k); this.z = lerp(h.z, q.z, k); this.y = k < 0.5 ? lerp(h.y, h.top, Math.sin(k * Math.PI)) : lerp(q.y, h.top, Math.sin(k * Math.PI)); this.sec = G.world.find(this.x, this.z, this.sec) || this.sec; this.face(q.x, q.z, dt, 12); if (k >= 1) { this.hop = null; this.y = q.y; Snd.play('land', this, 0.6); }
   }
@@ -149,24 +149,24 @@ class Enemy {
     // a table begging to be flipped?
     if (this.type === 'goon' || this.type === 'enforcer') for (const t of W.props) if (t.type === 'table' && t.alive && !t.flipped && !t.claim) {
       const d = Math.hypot(t.x - this.x, t.z - this.z), pd = Math.hypot(t.x - ex, t.z - ez); if (d > 5.5 || pd < 4.5 || Math.abs(t.y - this.y) > 0.5) continue;
-      const ax = (t.x - ex) / pd, az = (t.z - ez) / pd, X = Math.abs(ax) > Math.abs(az), sx = X ? Math.sign(ax) : 0, sz = X ? 0 : Math.sign(az), off = (X ? (t.r & 1 ? 0.5 : 0.8) : t.r & 1 ? 0.8 : 0.5) + 0.5, k = N.idx(t.x + sx * off, t.z + sz * off);
-      if (k >= 0 && N.ok[k]) { best = { x: N.cx(k), z: N.cz(k), kind: 'up', table: t, ux: sx, uz: sz }; bs = 3.4 - d * 0.3; }
+      const ax = (t.x - ex) / pd, az = (t.z - ez) / pd, X = Math.abs(ax) > Math.abs(az), sx = X ? Math.sign(ax) : 0, sz = X ? 0 : Math.sign(az), off = (X ? (t.r & 1 ? 0.5 : 0.8) : t.r & 1 ? 0.8 : 0.5) + 0.5, k = N.idx(t.x + sx * off, t.z + sz * off, this.y);
+      if (k >= 0 && N.ok[k]) { best = { x: N.cx(k), z: N.cz(k), y: N.y[k], kind: 'up', table: t, ux: sx, uz: sz }; bs = 3.4 - d * 0.3; }
     }
     const fy = p.yaw;
     for (let i = 0; i < 64; i++) {
-      const a = rnd(TAU), rr = Math.sqrt(Math.random()) * (flank ? 13 : 9) + (flank ? 1.5 : 0), k = N.idx(this.x + Math.cos(a) * rr, this.z + Math.sin(a) * rr); if (k < 0 || !N.ok[k] || N.sec[k].hurt || N.sec[k].hot) continue;
+      const a = rnd(TAU), rr = Math.sqrt(Math.random()) * (flank ? 13 : 9) + (flank ? 1.5 : 0), k = N.idx(this.x + Math.cos(a) * rr, this.z + Math.sin(a) * rr, this.y); if (k < 0 || !N.ok[k] || N.sec[k].hurt || N.sec[k].hot) continue;
       const x = N.cx(k), z = N.cz(k), y = N.y[k], pd = Math.hypot(x - ex, z - ez); if (pd < 4 || pd > 24 || Math.abs(y - this.y) > 2) continue;
       if (G.enemies.some((e) => e !== this && !e.dead && e.cover && Math.hypot(e.cover.x - x, e.cover.z - z) < 1.3)) continue;
       if (W.los(x, y + 0.6, z, ex, ey, ez, N.sec[k])) continue; // not protected
       let c = null;
-      if (W.los(x, y + 1.5, z, ex, ey, ez, N.sec[k])) c = { x, z, kind: 'up' };
-      else for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = N.idx(x + ox, z + oz); if (q >= 0 && N.ok[q] && Math.abs(N.y[q] - y) < 0.3 && W.los(x + ox * 0.9, y + 1.45, z + oz * 0.9, ex, ey, ez, N.sec[q])) { c = { x, z, kind: 'side', px: x + ox * 0.9, pz: z + oz * 0.9 }; break; } }
+      if (W.los(x, y + 1.5, z, ex, ey, ez, N.sec[k])) c = { x, z, y, kind: 'up' };
+      else for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = N.idx(x + ox, z + oz, y); if (q >= 0 && N.ok[q] && Math.abs(N.y[q] - y) < 0.3 && W.los(x + ox * 0.9, y + 1.45, z + oz * 0.9, ex, ey, ez, N.sec[q])) { c = { x, z, y, kind: 'side', px: x + ox * 0.9, pz: z + oz * 0.9 }; break; } }
       if (!c) continue;
       let s = (c.kind === 'up' ? 3 : 2.2) - rr * (flank ? 0.14 : 0.3) - Math.abs(pd - want) * (flank === 'push' ? 0.32 : 0.2) + rnd(0.9);
       if (flank && flank !== 'push') s += Math.min(1.6, Math.abs(angDiff(yawTo(x - ex, z - ez), fy))) * 2;
       if (s > bs) { bs = s; best = c; }
     }
-    if (!best || !this.goto(best.x, best.z)) return false;
+    if (!best || !this.goto(best.x, best.z, best.y)) return false;
     if (this.cover && this.cover.table) this.cover.table.claim = null; if (best.table) best.table.claim = this;
     this.cover = best; this.state = 'run'; this.peeks = 0; return true;
   }
@@ -179,7 +179,7 @@ class Enemy {
     const mates = this.pals().filter((e) => e.T.rate), going = mates.some((e) => e.role === 'flank' && e.state === 'run'), r = Math.random();
     const plan = this.fails > 1 || (p.coverT > 3.5 && r < 0.55) || (mates.length && !going && r < 0.5) ? 'flank' : r > (this.dist > 13 ? 0.35 : 0.68) ? 'push' : null; this.role = plan || 'pin';
     if (this.fails < 5 && this.findCover(plan)) { bark(this, this.role, 0.22); return; }
-    this.state = 'advance'; this.t = rnd(1.2, 2.4); if (this.last) this.goto(this.last.x, this.last.z);
+    this.state = 'advance'; this.t = rnd(1.2, 2.4); if (this.last) this.goto(this.last.x, this.last.z, this.last.y);
   }
   tossNade() {
     const p = this.mark(), d = Math.hypot(p.x - this.x, p.z - this.z); if (G.nadeCool > 0 || d < 6 || d > 19 || Math.random() > this.T.nade) return false;
@@ -240,7 +240,7 @@ class Enemy {
         if (d < 1.9 && this.canSee) { this.releaseToken(); this.burst = 0; this.state = 'bash'; this.t = 0.42; this.did = false; break; }
         if (this.burst > 0) { this.gap -= dt; if (this.gap <= 0) { this.gap = this.T.rate; this.burst--; this.shoot(1); this.muzzle('tommy'); if (!this.burst) { this.releaseToken(); this.cool = rnd(1.1, 1.8); } } break; }
         if (this.canSee && d < 15 && this.cool <= 0 && Math.abs(angDiff(yawTo(p.x - this.x, p.z - this.z), this.yaw)) < 0.3 && this.takeToken()) { this.burst = 7; this.gap = 0.3; break; }
-        this.rep -= dt; if (this.rep <= 0) { this.rep = 0.8 + rnd(0.3); if (!this.goto(l.x, l.z)) this.path = null; }
+        this.rep -= dt; if (this.rep <= 0) { this.rep = 0.8 + rnd(0.3); if (!this.goto(l.x, l.z, l.y)) this.path = null; }
         if (this.path && (d > 2.6 || !this.canSee)) { const y = this.yaw; this.follow(dt, this.shield > 0 ? 1 : 1.5); if (this.canSee) this.yaw = y; } break;
       }
       case 'bash': this.face(p.x, p.z, dt, 4); if (this.t < 0.16 && !this.did) { this.did = true; Snd.play('kick', this); if (this.reach(p, 2.1)) { p.hurt(14, this, 'melee'); Snd.play('shield', this); p.leaveCover(); p.vx += fwdX(this.yaw) * 10; p.vz += fwdZ(this.yaw) * 10; } } if (this.t <= 0) { this.state = 'press'; this.cool = 0.5; } break;
@@ -296,7 +296,7 @@ class Enemy {
       case 'chase': {
         if (this.dist < 1.8 && this.canSee) { this.state = 'melee'; this.t = 0.5; this.did = false; break; }
         if (this.canSee && this.dist < 9.5 && this.cool <= 0) { this.state = 'windup'; this.t = 0.5; break; }
-        this.rep = (this.rep || 0) - dt; if (this.rep <= 0) { this.rep = 0.6 + rnd(0.3); const l = this.lostT < 3 ? p : this.last || p; if (!this.goto(l.x, l.z)) this.path = null; if (this.lostT > 7) this.last = { x: p.x, z: p.z }; }
+        this.rep = (this.rep || 0) - dt; if (this.rep <= 0) { this.rep = 0.6 + rnd(0.3); const l = this.lostT < 3 ? p : this.last || p; if (!this.goto(l.x, l.z, l.y)) this.path = null; if (this.lostT > 7) this.last = { x: p.x, z: p.z }; }
         if (this.dist > 3.2 || !this.canSee) this.follow(dt, this.hp < this.hpMax * 0.4 ? 1.45 : 1); else this.face(p.x, p.z, dt); break;
       }
       case 'windup': this.face(p.x, p.z, dt, 5); if (this.t <= 0) { for (let i = 0; i < this.T.pellets; i++) this.shoot(1); this.muzzle('shotgun'); this.cool = rnd(1.2, 1.8); this.state = 'chase'; this.t = 0; } break;
@@ -330,6 +330,7 @@ class Enemy {
         if (this.pt <= 0) { this.phase = 'crawl'; this.pt = rnd(1.4, 2.4); } break;
       }
       case 'mortar': this.face(p.x, p.z, dt, 2); if (this.pt <= 0) { if (this.n-- > 0) { this.pt = 0.38; const T = clamp(dist / 11, 0.9, 1.6), tx = p.x + p.vx * T * 0.5 + rnd(-1.4, 1.4) - this.x, tz = p.z + p.vz * T * 0.5 + rnd(-1.4, 1.4) - this.z; G.projectiles.push(new Projectile('glob', this.x, this.y + 3, this.z, tx / T, 5.5 * T - 3 / T, tz / T, 'enemy', 55)); Snd.play('glob', this, 1.5); } else { this.phase = 'crawl'; this.pt = rnd(1.2, 2); } } break;
+      case 'stun': if (this.pt <= 0) { this.phase = 'crawl'; this.pt = 1; } break; // salted: see the hopper in props3.js
       case 'shell': if (this.pt <= 0) { this.phase = 'mortar'; this.pt = 0.4; this.n = 4; this.taken = 0; Snd.play('roar', this); } break;
     }
   }
