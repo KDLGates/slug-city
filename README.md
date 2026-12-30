@@ -1,4 +1,4 @@
-# Slug City: Last Call
+# Slug City
 
 A four-level browser FPS episode with a Build-engine look: sectors and portals, 256 colours, sheared pitch and 8-way sprites, drawn with Three.js r128. Textures, sprites, sound and music are all generated in code. There is no build step.
 
@@ -70,7 +70,8 @@ Weapons and ammo carry over. Any level can be started from the menu with a suita
 - `js/props2.js`, `js/textures2.js`: props and art for levels 2 to 4
 - `js/rush.js`: Salt Rush, kill chains, and slow motion
 - `js/grime.js`: stains, litter, rain, lightning and street props
-- `js/audio.js`: sound effects and music
+- `js/audio.js`: sound effects
+- `js/music.js`: the five songs and the synth band that plays them
 - `js/world.js`, `js/render.js`: sectors, ray casts, navigation, drawing
 - `tools/dbg.js`: test helpers; load it in the page console, then try `T.start()`, `T.run()` (level 1 start to finish), `T.tour(1)` to `T.tour(3)` (levels 2 to 4), `T.audit(i)` (map checks), `T.epi('richard')` (balance) or `T.soak(5000, i)`
 - `tools/playtest.js`: a bot that plays whole levels and reports what every enemy did; `docs/REVISION-2.md` has the findings, the plan and the results

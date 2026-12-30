@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Slug City: Last Call</title>
+<title>Slug City</title>
 <meta name="claude:search" content="A playable retro first-person shooter in the style of 1990s Build-engine games. Fight alien slug mobsters through a neon street, bar, kitchen and loading dock, using a cover system with peeking, blind fire, vaulting and tables you can flip. Low-resolution, 256-color look with billboard sprites and lots of interactive props. Needs a keyboard and mouse.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap">
@@ -16,7 +16,7 @@
   .screen { position: fixed; inset: 0; overflow: auto; padding: clamp(16px, 4vmin, 48px); display: flex; }
   .screen[hidden] { display: none; }
   #load { background: var(--ink); align-items: center; justify-content: center; font-family: var(--head); }
-  #menu { background: linear-gradient(90deg, rgba(11, 8, 18, 0.94) 0, rgba(11, 8, 18, 0.8) 38%, rgba(11, 8, 18, 0) 72%); }
+  #menu { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px), radial-gradient(ellipse 60% 55% at 0 0, rgba(255, 79, 168, 0.2), transparent 70%), radial-gradient(ellipse 55% 45% at 0 100%, rgba(182, 224, 74, 0.14), transparent 70%), linear-gradient(90deg, rgba(11, 8, 18, 0.96) 0, rgba(11, 8, 18, 0.84) 40%, rgba(11, 8, 18, 0) 72%); }
   #pause, #win { background: rgba(11, 8, 18, 0.82); justify-content: center; }
   .col { margin: auto 0; width: min(560px, 100%); }
   .card { margin: auto; width: min(620px, 100%); background: var(--panel); border: 3px solid var(--line); box-shadow: inset 3px 3px 0 #2c243b, inset -3px -3px 0 #0f0b17; padding: clamp(16px, 3vmin, 30px); }
@@ -44,9 +44,32 @@
   #tally { display: grid; grid-template-columns: 1fr auto; gap: 6px 20px; font-size: 28px; margin: 0 0 8px; } #tally dt { color: var(--dim); } #tally dd { margin: 0; text-align: right; color: var(--salt); font-variant-numeric: tabular-nums; }
   .touch { display: none; color: var(--pink); } @media (hover: none) and (pointer: coarse) { .touch { display: block; } }
   /* the menu shrinks with the window, so it never needs a scrollbar */
-  #menu { font-size: clamp(13px, 2.3vh, 22px); padding-block: clamp(8px, 3vh, 48px); scrollbar-width: none; } #menu::-webkit-scrollbar { display: none; }
-  #menu h1 { font-size: clamp(30px, 8vh, 84px); } #menu p { margin: 0.8em 0; max-width: none; } #menu .levels { margin-top: 0.8em; } #menu .levels button { font-size: 0.7em; padding: 0.6em 0.8em; }
+  #menu { font-size: clamp(13px, 2.3vh, 22px); padding-block: clamp(8px, 2vh, 40px); scrollbar-width: none; } #menu::-webkit-scrollbar { display: none; }
+  #menu h1 { font-size: clamp(30px, 7vh, 80px); } #menu p { margin: 0.6em 0; max-width: none; line-height: 1.1; } #menu .levels { margin-top: 0.8em; } #menu .levels button { font-size: 0.7em; padding: 0.6em 0.8em; }
   #menu .diffs { grid-template-columns: repeat(3, 1fr); margin: 0.6em 0 0.8em; } #menu .diffs button { font-size: 0.75em; padding: 0.8em; flex-direction: column; gap: 0.4em; } #menu .diffs small { font-size: 1.2em; } #menu .keys div { padding: 0.08em 0; }
+  /* the main menu is the front of a dive bar: neon sign, slime on the woodwork, a tab to pick from */
+  #menu h1 { line-height: 0.86; text-shadow: 0 5px 0 #b3245f, 0 10px 0 #46123a, 0 0 28px rgba(255, 79, 168, 0.75); }
+  #menu h1 { width: max-content; position: relative; padding-bottom: 0.24em; }
+  #menu h1::after { content: ''; position: absolute; left: 0; right: 0; bottom: -0.1em; height: 0.3em; background: var(--slime); -webkit-mask: var(--drips) center / 100% 100% no-repeat; mask: var(--drips) center / 100% 100% no-repeat; --drips: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 8' preserveAspectRatio='none'%3E%3Cpath d='M0 0h64v1h-64zM3 0h3v4h-3zM9 0h2v2h-2zM17 0h2v7h-2zM24 0h4v3h-4zM33 0h2v5h-2zM40 0h3v2h-3zM48 0h2v8h-2zM55 0h3v3h-3zM61 0h2v5h-2z'/%3E%3C/svg%3E"); }
+  #menu #sign { display: inline-block; font: 700 calc(clamp(30px, 7vh, 80px) * 0.42)/0.86 var(--head); margin-top: 0.35em; padding: 0.14em 0.55em 0.2em; color: var(--glow, #ffd6ea); letter-spacing: 0.18em; border: 3px solid var(--sign, var(--pink)); border-radius: 0.5em; text-shadow: 0 0 6px var(--sign, var(--pink)), 0 0 18px var(--sign, var(--pink)); box-shadow: 0 0 10px var(--sign, var(--pink)), inset 0 0 10px var(--sign, var(--pink)); animation: neon 6s linear infinite; }
+  @keyframes neon { 0%, 91%, 94%, 97%, 100% { opacity: 1; } 92%, 96% { opacity: 0.55; } }
+  #menu .step { display: flex; align-items: center; gap: 0.8em; margin: 0.7em 0 0.4em; font-size: 0.62em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--slime); }
+  #menu .step::after { content: ''; flex: 1; border-top: 3px dotted var(--line); }
+  #menu .levels { margin-top: 0; }
+  #menu .levels button { justify-content: flex-start; align-items: center; gap: 0.9em; border-left: 6px solid var(--tag); padding-block: 0.4em; }
+  #menu .levels b { font: 700 1.9em/1 var(--head); color: var(--tag); text-shadow: 0 0 10px var(--tag); }
+  #menu .levels small { display: block; margin-top: 0.1em; text-align: left; font-size: 1.45em; }
+  #menu .levels [data-level='0'] { --tag: #ff4fa8; } #menu .levels [data-level='1'] { --tag: #5ee0e6; } #menu .levels [data-level='2'] { --tag: #ffb347; } #menu .levels [data-level='3'] { --tag: #ff6a5a; }
+  #menu .levels [aria-pressed='true'] { border-left-color: #0b0812; box-shadow: inset 3px 3px 0 #dcff8a, inset -3px -3px 0 #5f7a1c, 0 0 14px rgba(182, 224, 74, 0.55); }
+  #menu .levels [aria-pressed='true'] :is(b, small) { color: #0b0812; text-shadow: none; }
+  #menu .diffs { margin-top: 0; }
+  #menu .diffs button { align-items: center; text-align: center; padding: 0.55em; gap: 0.3em; }
+  #menu .diffs small { text-align: center; }
+  #menu .diffs button::before { content: ''; width: 1.2em; height: 1.7em; background: var(--salt); -webkit-mask: var(--shaker) center / contain no-repeat; mask: var(--shaker) center / contain no-repeat; --shaker: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 10'%3E%3Cpath d='M1 0h1v1h-1zM3 0h1v1h-1zM5 0h1v1h-1zM1 2h5v1h-5zM0 3h7v7h-7zM1 4v2h1V4z'/%3E%3C/svg%3E"); }
+  #menu .diffs [data-diff='1']::before { width: 2.7em; --shaker: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1 0h1v1h-1zM3 0h1v1h-1zM5 0h1v1h-1zM1 2h5v1h-5zM0 3h7v7h-7zM1 4v2h1V4zM10 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM10 2h5v1h-5zM9 3h7v7h-7zM10 4v2h1V4z'/%3E%3C/svg%3E"); }
+  #menu .diffs [data-diff='2']::before { width: 4.3em; --shaker: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 25 10'%3E%3Cpath d='M1 0h1v1h-1zM3 0h1v1h-1zM5 0h1v1h-1zM1 2h5v1h-5zM0 3h7v7h-7zM1 4v2h1V4zM10 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM10 2h5v1h-5zM9 3h7v7h-7zM10 4v2h1V4zM19 0h1v1h-1zM21 0h1v1h-1zM23 0h1v1h-1zM19 2h5v1h-5zM18 3h7v7h-7zM19 4v2h1V4z'/%3E%3C/svg%3E"); background: #ff6a5a; }
+  #menu .keys { padding: 0.5em 0.9em; background: rgba(26, 21, 36, 0.8); border: 3px solid var(--line); box-shadow: inset 3px 3px 0 #2c243b, inset -3px -3px 0 #0f0b17; }
+  @media (prefers-reduced-motion: reduce) { #menu #sign { animation: none; } }
   /* the title row spans the window, so Full screen sits top right; the rest keeps to its column */
   #menu .col { width: 100%; } #menu .col > :not(.title) { max-width: 560px; }
   .title { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
@@ -67,15 +90,19 @@
 <section class="screen" id="menu" hidden>
   <div class="col">
     <div class="title">
-      <h1>Slug City<span>Last Call</span></h1>
+      <div><h1>Slug City</h1><div id="sign">Last Call</div></div>
       <button class="fsbtn" hidden>Full screen</button>
     </div>
-    <p>Alien slug mobsters own the bar on 9th. You are a licensed exterminator with a shotgun full of rock salt. Four levels, one long night. Pick where to start, then how much it should sting.</p>
+    <p>Alien slug mobsters own the bar on 9th. You are a licensed exterminator with a shotgun full of rock salt. Four levels, one long night.</p>
     <p class="touch">This one needs a keyboard and mouse.</p>
+    <h2 class="step">Where to start</h2>
     <div class="levels" role="group" aria-label="Start at level">
-      <button data-level="0" aria-pressed="true">1. Last Call</button><button data-level="1" aria-pressed="false">2. The Wet Spot</button>
-      <button data-level="2" aria-pressed="false">3. Snug Harbor</button><button data-level="3" aria-pressed="false">4. Big Richard's</button>
+      <button data-level="0" aria-pressed="true"><b>1</b><span>Last Call<small>the bar on 9th</small></span></button>
+      <button data-level="1" aria-pressed="false"><b>2</b><span>The Wet Spot<small>laundromat and bathhouse</small></span></button>
+      <button data-level="2" aria-pressed="false"><b>3</b><span>Snug Harbor<small>motel, pool and pier</small></span></button>
+      <button data-level="3" aria-pressed="false"><b>4</b><span>Big Richard's<small>the sausage factory</small></span></button>
     </div>
+    <h2 class="step">How much should it sting?</h2>
     <div class="diffs">
       <button data-diff="0">Pinch of salt <small>easy</small></button>
       <button data-diff="1">Well seasoned <small>normal</small></button>
@@ -98,12 +125,12 @@
   <div class="card">
     <h2>Smoke break</h2>
     <div class="opts">
+      <label class="fsopt" hidden>Full screen <input type="checkbox" id="fullscreen"></label>
       <label>Mouse sensitivity <input type="range" min="0.2" max="3" step="0.05" data-opt="sens"></label>
       <label>Field of view <input type="range" min="70" max="115" step="1" data-opt="fov"></label>
       <label>Sound <input type="range" min="0" max="1" step="0.05" data-opt="vol"></label>
       <label>Music <input type="range" min="0" max="1" step="0.05" data-opt="music"></label>
       <label>Resolution <select data-opt="res"><option value="200">200 lines (1996)</option><option value="270">270 lines</option><option value="400">400 lines</option><option value="540">540 lines</option></select></label>
-      <label class="fsopt" hidden>Full screen <input type="checkbox" id="fullscreen"></label>
       <label>256-color palette <input type="checkbox" data-opt="palette"></label>
       <label>Build-style look shear <input type="checkbox" data-opt="shear"></label>
       <label>Invert mouse <input type="checkbox" data-opt="invert"></label>
@@ -126,6 +153,7 @@
 <script src="js/render.js"></script>
 <script src="js/models.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/music.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/props.js"></script>
 <script src="js/weapons.js"></script>

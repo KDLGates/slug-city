@@ -93,6 +93,8 @@ const MapKit = (() => {
     const all = [...(m.rooms || []), ...(m.stairs || []), ...(m.lifts || []), ...(m.links || []), ...(m.closets || [])].map((q) => q.id);
     need(new Set(all).size === all.length, 'two parts share an id');
     for (const r of m.rooms) { need(!r.style || STYLES[r.style], 'room ' + r.id + ': unknown style ' + r.style); need(!r.hazard || HAZARDS[r.hazard], 'room ' + r.id + ': unknown hazard ' + r.hazard); need(r.hazard !== 'conveyor' || r.push, 'room ' + r.id + ': a conveyor needs push'); need(r.rect || r.poly, 'room ' + r.id + ': needs rect or poly'); need(!r.in || rooms.has(r.in), 'room ' + r.id + ': is in unknown room ' + r.in); need(!r.secret || r.tell, 'room ' + r.id + ': a secret needs a tell'); }
+    need((m.props || []).some((p) => p.type === 'jukebox'), 'no jukebox: every map needs one the player can reach');
+    need(Number.isInteger(m.music) && !!Music.tracks[m.music], 'music: name a default track, 0 to ' + (Music.tracks.length - 1));
     for (const l of m.links) need(LINKS[l.type], 'link ' + l.id + ': unknown type ' + l.type);
     for (const c of m.closets || []) need((m.rooms.find((r) => r.id === c.room) || {}).rect && SIDE[c.side] !== undefined, 'closet ' + c.id + ': needs a rectangular room and a side');
     const foe = (list, where) => { for (const f of list || []) need(ETYPE[f[0]], where + ': unknown enemy ' + f[0]); };
@@ -159,7 +161,7 @@ const MapKit = (() => {
       open: (v) => (seals[v] ? seals[v].open() : doors[v].free()), close: (v) => (seals[v] ? seals[v].close() : doors[v].seal(true)), unlock: (v) => doors[v].free(),
       blow: (v) => walls[v].blow(), checkpoint: (v) => G.checkpoint(v), reward: (v) => reward(v)(), quake: (v) => G.quake(v), stinger: () => Snd.play('stinger'),
       lift: (v) => lifts[v].toggle(),
-      hold: (v) => { if (!run.hold && !run.done[v]) { const b = beat(v); run.hold = { b, t: 0, i: 0 }; G.setObjective(v); G.checkpoint(v); Music.cue(3); Snd.play('stinger'); } },
+      hold: (v) => { if (!run.hold && !run.done[v]) { const b = beat(v); run.hold = { b, t: 0, i: 0 }; G.setObjective(v); G.checkpoint(v); Snd.play('stinger'); } },
       count: (v) => { const b = beat(v), n = (run.count[v] = (run.count[v] || 0) + 1); if (n === b.need) { G.count = null; finish(b); } },
     };
     const act = (list) => { for (const a of list || []) for (const [k, v] of Object.entries(a)) ACT[k](v); };
@@ -208,11 +210,11 @@ const MapKit = (() => {
       for (const s of b.seal || []) seals[s] ? seals[s].close() : doors[s].seal(true);
       if (b.kind === 'task') { run.count[b.id] = run.count[b.id] || 0; if (!run.done[b.id]) G.count = () => run.count[b.id] + '/' + b.need; }
       if (b.kind === 'holdout' && !b.manual) ACT.hold(b.id);
-      if (b.kind === 'arena') { Music.cue(3); Snd.play('stinger'); }
-      if (b.kind === 'boss') { G.bossE.awake = true; Music.cue(3); Snd.play('stinger'); Snd.play('roar', G.bossE); }
+      if (b.kind === 'arena') Snd.play('stinger');
+      if (b.kind === 'boss') { G.bossE.awake = true; Music.cue(1); Snd.play('stinger'); Snd.play('roar', G.bossE); }
     };
     wireLevel(enter);
-    if (boss) G.onBossDead = () => { for (const e of G.enemies) if (!e.dead && String(e.group).startsWith('w' + BOSSES[boss.boss[0]])) e.hurt(999, { blast: true, src: 'player', dx: 0, dz: 0 }); finish(boss); };
+    if (boss) G.onBossDead = () => { for (const e of G.enemies) if (!e.dead && String(e.group).startsWith('w' + BOSSES[boss.boss[0]])) e.hurt(999, { blast: true, src: 'player', dx: 0, dz: 0 }); Music.cue(G.level.music); finish(boss); };
 
     // things the player does that the map is waiting for
     const waiting = [];
@@ -248,7 +250,7 @@ const MapKit = (() => {
     const obj = {}; for (const b of m.beats) if (b.objective) obj[b.id] = b.objective;
     const keyObj = { ...(m.keyObj || {}) };
     const level = {
-      id: m.id, name: m.name, par: m.par, music: m.music || 0, loud: m.loud, rain: m.rain, won: m.won, quips: m.quips, looks: m.looks || ['goon', 'goonb'], kit: m.kit, size: m.size || 'level',
+      id: m.id, name: m.name, par: m.par, music: m.music, loud: m.loud, rain: m.rain, won: m.won, quips: m.quips, looks: m.looks || ['goon', 'goonb'], kit: m.kit, size: m.size || 'level',
       sectors: sectorsOf(m), obj, keyObj, first: Object.keys(obj)[0], start: [m.start[0], m.start[1], YAW[m.start[2]]], marks: m.marks || [], beats: m.beats, spec: m, build: build(m),
     };
     const old = LEVELS.findIndex((l) => l.id === m.id);

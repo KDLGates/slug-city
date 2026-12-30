@@ -379,11 +379,10 @@ function buildM1() {
   const enter = {
     road: () => { G.setObjective('street'); }, walkN: () => G.checkpoint('road'), shop: () => { G.wake('shop'); },
     garage: () => G.checkpoint('garage'), bar: () => { G.setObjective('bar'); G.checkpoint('bar'); G.say('SMELLS LIKE BRINE AND BAD DECISIONS.'); },
-    wc: () => { G.wake('wc'); G.say('OCCUPIED!'); }, office: () => G.checkpoint('office'), platform: () => { G.setObjective('yard'); G.checkpoint('platform'); Music.cue(0); }, breach: () => G.setObjective('boss'),
-    kitchen: () => Music.cue(2),
+    wc: () => { G.wake('wc'); G.say('OCCUPIED!'); }, office: () => G.checkpoint('office'), platform: () => { G.setObjective('yard'); G.checkpoint('platform'); }, breach: () => G.setObjective('boss'),
   };
   // the Don waits until you are properly inside, then shuts the door behind you
-  zone(61.4, -24, 85, 2, () => { G.checkpoint('arena'); nestSeal.close(); G.setObjective('boss'); Snd.play('stinger'); Snd.play('roar', G.bossE); G.bossE.awake = true; G.say('"YOU TRACK SALT INTO MY HOUSE? NOBODY LEAVES."'); Music.queued = undefined; Music.setTrack(1); });
+  zone(61.4, -24, 85, 2, () => { G.checkpoint('arena'); nestSeal.close(); G.setObjective('boss'); Snd.play('stinger'); Snd.play('roar', G.bossE); G.bossE.awake = true; G.say('"YOU TRACK SALT INTO MY HOUSE? NOBODY LEAVES."'); Music.cue(1); });
   wireLevel(enter);
   G.onBossDead = () => { nestSeal.open(); exitDoor.free(); G.setObjective('exit'); G.say("BAR'S CLOSED, DON."); for (const e of G.enemies) if (!e.dead && String(e.group).startsWith('warena')) e.hurt(999, { blast: true, src: 'player', dx: 0, dz: 0 }); };
 }

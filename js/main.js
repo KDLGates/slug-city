@@ -36,7 +36,7 @@ function newGame(i = G.levelI || 0, kit = LEVELS[i].kit) {
   for (const k in R.sheets) { R.sheets[k].batch.begin(); R.sheets[k].batch.end(); }
   const P = R.decals.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, -99); P.needsUpdate = true; R.decalOwner.fill(null);
   FX.reset(); Rush.reset(); Object.assign(G, { chains: [], zones: [], slowT: 0, fightT: 0, enemies: [], pickups: [], projectiles: [], doors: [], lifts: [], breakwalls: [], mirrors: [], flags: {}, keys: {}, tokens: new Set(), navQ: [], nadeCool: 10, aiBudget: 1, objective: null, bossE: null, camdesk: null, time: 0, quakeT: 0, cp: null, hitStop: 0 });
-  G.stats = { kills: 0, total: 0, secrets: 0, secretTotal: 0, shots: 0, hits: 0, heads: 0, time: 0, deaths: 0 }; HUD.msgs = []; HUD.goo = []; HUD.quip = null; HUD.hintT = 0; Music.setTrack(G.level.music); Music.queued = undefined; Music.on = true; Music.heat = 0;
+  G.stats = { kills: 0, total: 0, secrets: 0, secretTotal: 0, shots: 0, hits: 0, heads: 0, time: 0, deaths: 0 }; HUD.msgs = []; HUD.goo = []; HUD.quip = null; HUD.hintT = 0; Music.level(G.level.music);
   G.world = new World(G.level.sectors.map((s) => ({ ...s })));
   for (const s of G.world.sectors) R.buildSector(s);
   const st = G.level.start; G.player = new Player(...st); equip(G.player, kit); G.keys = {};
@@ -191,12 +191,21 @@ function syncOpts() { for (const e of document.querySelectorAll('[data-opt]')) {
 function bindOpts() {
   for (const e of document.querySelectorAll('[data-opt]')) e.addEventListener('input', () => { G.opts[e.dataset.opt] = e.type === 'checkbox' ? e.checked : +e.value; if (e.dataset.opt === 'res') resize(); Snd.setVol(); saveOpts(); syncOpts(); });
   for (const b of document.querySelectorAll('[data-diff]')) b.addEventListener('click', () => { G.opts.difficulty = +b.dataset.diff; saveOpts(); newGame(G.pickLevel || 0); play(); });
-  for (const b of document.querySelectorAll('[data-level]')) b.addEventListener('click', () => { G.pickLevel = +b.dataset.level; for (const q of document.querySelectorAll('[data-level]')) q.setAttribute('aria-pressed', q === b); });
+  for (const b of document.querySelectorAll('[data-level]')) b.addEventListener('click', () => { G.pickLevel = +b.dataset.level; for (const q of document.querySelectorAll('[data-level]')) q.setAttribute('aria-pressed', q === b); showSign(b); });
   $('resume').addEventListener('click', play); $('restart').addEventListener('click', () => { newGame(G.levelI, G.kit); play(); }); $('next').addEventListener('click', () => { newGame(G.levelI + 1, packUp()); play(); });
   // only the desktop release can close itself, and it has its own window for full screen
   const desktop = /[?&]desktop=1/.test(location.search); if (!desktop) bindFullscreen();
   if (desktop) for (const b of document.querySelectorAll('.quitapp')) { b.hidden = false; b.addEventListener('click', () => window.close()); }
   for (const id of ['again', 'quit']) $(id).addEventListener('click', () => { newGame(0); G.mode = 'menu'; show('menu'); });
+}
+
+// The neon sign under the title names the level picked, in that level's colour.
+function showSign(b) {
+  const s = $('sign'), own = b.dataset.level !== '0'; // the first keeps the sign's own pink
+  s.textContent = b.querySelector('span').firstChild.textContent;
+  s.style.setProperty('--sign', own ? getComputedStyle(b).getPropertyValue('--tag') : '');
+  s.style.setProperty('--glow', own ? '#fff' : '');
+  fitMenu();
 }
 
 // ---------------------------------------------------------------- full screen (docs/SPEC-FULLSCREEN.md)
