@@ -94,22 +94,25 @@ var Bots = (() => {
       return path[pi];
     };
 
-    // something worth a short detour
+    // something worth a short detour. Once chosen, stay with it unless something is clearly nearer: two things about
+    // as far off in opposite directions had the bot turning between them until it gave both up
+    let chase = null, hunting = null;
     const loot = () => {
       const p = G.player, A = p.arms; let best = null, bd = 16;
       for (const q of G.pickups) {
         if (skipped.has(q) || Math.abs(q.y - p.y) > 1.4) continue;
-        const d = Math.hypot(q.x - p.x, q.z - p.z); if (d >= bd) continue;
+        const d = Math.hypot(q.x - p.x, q.z - p.z); if (d >= bd && q !== chase) continue;
         if (d < 0.6) { skipped.add(q); continue; } // standing on it and it was not taken: no use for it
         if (/medkit|snack|soda|footlong/.test(q.type) && p.hp > 75) continue;
         if (q.type === 'vest' && p.armor >= 80) continue;
-        if (!G.world.los(p.x, p.y + 1.2, p.z, q.x, q.y + 0.5, q.z) && d > 9) continue;
+        if (q !== chase && d > 9 && !G.world.los(p.x, p.y + 1.2, p.z, q.x, q.y + 0.5, q.z)) continue;
         if (/bullets/.test(q.type) && A.res.cal >= AMMO_MAX.cal) continue;
         const way = G.nav.path(p.x, p.z, q.x, q.z, 900, false, 0.8, p.y, q.y); if (!way) continue;
         let far = 0, a = p; for (const b of way) { far += Math.hypot(b.x - a.x, b.z - a.z); a = b; }
+        if (q === chase) far -= 4;
         if (far < bd) { bd = far; best = q; }
       }
-      return best;
+      return chase = best;
     };
 
     // out of puddles and off burning floors, over shockwaves, out of the water. Belts only move you: walk across them.
@@ -176,11 +179,13 @@ var Bots = (() => {
           detour = loot();
           if (detour) { const n = (wantT.get(detour) || 0) + dt; wantT.set(detour, n); if (n > 9) skipped.add(detour); gx = detour.x; gz = detour.z; gy = detour.y; }
         }
-        const arrived = !detour && goal && gd < (goal.near || 0.7) && (goal.y === undefined || Math.abs(goal.y - p.y) < 1.2);
+        if (!goal || goal.hunt !== hunting) hunting = null;
+        const arrived = !detour && goal && (hunting || gd < (goal.near || 0.7) && (goal.y === undefined || Math.abs(goal.y - p.y) < 1.2));
         if (from && (arrived || p.dirs.length)) aim(from.x, p.camY, from.z, dt, false);
         if (goal && (!arrived || goal.hunt)) {
           if (arrived && goal.hunt) { // go and find whoever is left
             let b = null, bd = 1e9; for (const e of G.enemies) if (!e.dead && (e.group === goal.hunt || e.awake)) { const d = flat(e, p) + (e.group === goal.hunt ? 0 : 50); if (d < bd) { bd = d; b = e; } }
+            hunting = b ? goal.hunt : null; // see it through: the way up to a deck may start outside the fight's circle
             if (b) { gx = b.x; gz = b.z; gy = b.type === 'drone' ? undefined : b.y; }
           }
           const q = route(gx, gz, gy);
@@ -216,7 +221,7 @@ var Bots = (() => {
       return inp;
     };
 
-    return { input, persona: P, watch(dt) { if ((look -= dt) <= 0) { look = 0.1; eyes(); target = choose(); } }, reset() { known.clear(); target = null; path = null; skipped.clear(); wantT.clear(); }, get target() { return target; }, seen: () => [...known].filter(([, k]) => k.vis).map(([e]) => e), get blocked() { return blockedT; } };
+    return { input, persona: P, watch(dt) { if ((look -= dt) <= 0) { look = 0.1; eyes(); target = choose(); } }, reset() { known.clear(); target = null; path = null; skipped.clear(); wantT.clear(); chase = hunting = null; }, get target() { return target; }, seen: () => [...known].filter(([, k]) => k.vis).map(([e]) => e), get blocked() { return blockedT; } };
   };
 
   return { create, PERSONAS };
