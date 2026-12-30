@@ -202,7 +202,7 @@
       { id: 'bait', kind: 'explore', room: 'bait', at: [58, 17.6], objective: 'TRY THE BAIT SHOP', foes: [['kegger', 60, 19], ['goon', 57, 22.6]] },
       { id: 'pier', kind: 'skirmish', room: 'pierA', at: [67.4, 5.6], checkpoint: true, objective: 'WALK THE PIER TO THE LIGHTHOUSE', foes: [['goon', 83, 5.6], ['bellhop', 87, 6.4], ['marksman', 85.4, -1.4], ['enforcer', 86, 3], ['marksman', 98.6, -1], ['goon', 93.4, 0.6], ['drone', 86, 3], ['drone', 92, 1]], say: 'THAT IS ONE LONG PIER. SOMEBODY IS COMPENSATING.' },
       { id: 'light', kind: 'arena', room: 'light', at: [103.4, -0.4], objective: 'CLEAR THE LIGHTHOUSE', seal: ['piergate'], doors: ['steps1', 'steps2', 'steps3', 'bridgeup'],
-        foes: [['enforcer', 118, 8], ['goon', 115, 11], ['goon', 113, -7.6], ['sudser', 118.4, -3.4], ['marksman', 107.6, 4, 'W', { on: 'ringW' }]],
+        foes: [['enforcer', 118, 8], ['goon', 115, 11], ['goon', 113, -7.6], ['sudser', 118.4, -3.4], ['marksman', 107.4, 0.5, 'W', { on: 'ringN' }]],
         squads: [[['bellhop', 'bellhop', 'peeper', 'marksman'], '"EXPRESS CHECKOUT!"'], [['griller', 'masseur', 'kegger'], '"WHO BRINGS A FLAMETHROWER TO A PIER? WE DO!"'], [['shellback', 'enforcer', 'drone', 'drone', 'goon'], '"ROUND THE BACK OF THE TOWER!"'], [['bruiser', 'griller', 'sudser'], '"HE DOES NOT GET THE BOAT!"']],
         reward: ['medkit', 'rockets', 'shells'], after: 'ALL QUIET. EXCEPT THE LIGHT. IT IS QUIET ANYWAY.' },
       { id: 'aboard', kind: 'explore', room: 'aftA', at: [124.4, 8], needs: 'light', early: 'NOT WITH THE LIGHTHOUSE STILL FULL OF THEM.', checkpoint: true, objective: 'BOARD THE PEARL NECKLACE. TAKE THE HELM', say: 'PERMISSION TO COME ABOARD?', use: [[133.4, 9.8, 'use', 132.5, 9.8]] },
