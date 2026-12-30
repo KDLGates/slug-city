@@ -39,7 +39,12 @@ reason to be there, keep it quieter than a gun, and use one as the tell for a se
 | `stairs` | `{ id, rect, from, to, dir, style, c }` | treads of 0.5 m or less, climbing toward `dir` |
 | `lifts` | `{ id, rect, from, to, speed, style, c }` | the player rides it; enemies cannot |
 | `closets` | `{ id, room, side, at, skin, style }` | a staff door and a small room behind it, where reserves come from. `at` is metres along that wall from its west or north end |
-| `landings` | `{ id, at: [x, z] }` | a spot in the open where reserves turn up, usable wherever a closet id is: a gangplank, a rail they climb |
+| `landings` | `{ id, at: [x, z, y], machine, small }` | a spot in the open where reserves turn up (with `y`, on a deck), usable wherever a closet id is: a gangplank, a rail they climb. With `machine: <prop id>` they fall out of that washer or dryer in front of you (arenas only; the prop needs `exit: true` or type `bigdryer`; `small` ones hold only leeches and drones) |
+| `decks` | `{ id, rect, y, thick, t, edge, under, rail, railT, railH, legs }` | a floor above the floor: walk on it and under it. `y` is its top. Leave 2.05 m under it and 1.9 m above. `rail: 'NES'` names the sides with a rail, which opens by itself where steps, stairs, another deck or a room's floor meets it. `railT` makes the rail a solid panel, which is cover. `legs: true` or a texture |
+| `steps` | `{ id, rect, from, to, dir, t, edge }` | a free-standing flight onto a deck. Treads of 0.5 m or more; leave a metre of clear floor at the foot |
+
+Dirt suits the floor's texture; `grime: 'street' | 'bar' | 'wet' | 'shop'` picks another, `grime: false` none. A map's own textures and props
+live in `js/art/<map>.js`; a prop there sets `p.shelter = true` if it is cover and `p.toy = true` if it is a toy, so the checks count it.
 
 Any sector field (`ft`, `ct`, `wt`, `loT`, `light`, `c`…) set on a room or lift overrides its style; links take `ft`, `ct`, `wt`, `light` and
 `skin` (the door's texture). `ct: null` is open sky, and `c` is then how high the walls stand. A room given both `poly` and `rect` has the poly's
@@ -90,7 +95,7 @@ Reserves walk out of their closet before doing anything else, so any enemy type 
 
 **Actions**, one key each: `say`, `talk` (`[[speaker, line], …]`), `objective` (beat id), `wave`, `wake`, `open`, `close`,
 `unlock`, `blow`, `lift`, `checkpoint`, `reward` (pickup list), `quake`, `stinger`, `count` (a task beat), `hold` (start a holdout),
-`topple` (prop id: whatever that prop does when it goes), `swap` (`{ id, t, lamp }`, another picture on a sign), `flag` (raises
+`topple` (prop id: whatever that prop does when it goes), `drop` (deck id: it comes down with its rails and legs), `swap` (`{ id, t, lamp }`, another picture on a sign), `flag` (raises
 `G.flags[name]`, which props can watch), `warp` (`{ from: [x, z], to: [x, z] }`, moves the player by that much without a cut, for two copies of
 the same place). `lift` takes one id or a list. Floors in a list belong to what works them: the player cannot send one back from on top.
 
@@ -102,7 +107,11 @@ its `do`; `dawn: true` brings the morning), `polesign` (a lit sign where walls a
 
 The map's script, in order. One place decides pacing, and it is this list.
 
-Every beat: `{ id, kind, room, at }` plus any of `objective, say, talk, checkpoint, seal, foes, ambush, reward, after, then`.
+Every beat: `{ id, kind, room, at }` plus any of `objective, during, say, talk, checkpoint, seal, shut, foes, ambush, reward, after, then, needs, early, either`.
+Fights, tasks and the exit wait for every earlier fight and task. `needs: <beat>` asks the same of any other beat, or of a prop; `early`
+is what is said meanwhile. Beats sharing an `either` go in any order. `shut` is what a sealed door says, `during` the objective once a holdout runs.
+On a deck: `at` and `before` take its height as one more number, `use` as a sixth, and a foe takes `{ on: <deck id> }` as its fifth entry.
+A trigger's `done` may be a list (all of them), and `not` a beat that must still be open.
 `at` is where the bot heads. `seal` lists shutters or doors shut while the fight runs; they go back when it ends.
 `before: [[label, x, z]]` are points the bot visits first; `use: [[x, z, 'use' | 'kick', standX, standZ]]` things it works there.
 

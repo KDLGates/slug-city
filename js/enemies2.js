@@ -29,7 +29,7 @@ Object.assign(Enemy.prototype, {
   // walk straight at something in view, otherwise follow the map
   close(p, dt, k = 1, weave = 0) {
     if (this.canSee && Math.abs(p.y - this.y) < 0.8 && !(this.round > G.time)) { this.path = null; const x0 = this.x, z0 = this.z, dx = p.x - this.x, dz = p.z - this.z, d = Math.hypot(dx, dz) || 1, a = Math.sin(G.time * 3 + this.home.x * 5) * weave, c = Math.cos(a), s = Math.sin(a), sp = this.T.speed * k * (this.slow > 0 ? 0.6 : 1); this.face(p.x, p.z, dt, 9); this.vx = ((dx * c - dz * s) / d) * sp; this.vz = ((dx * s + dz * c) / d) * sp; this.move(dt); this.bumped(dt, x0, z0, sp); return; }
-    this.rep = (this.rep || 0) - dt; if (this.rep <= 0) { this.rep = 0.55 + rnd(0.3); const l = this.lostT < 5 ? p : this.last || p; if (!this.goto(l.x, l.z)) this.path = null; if (this.lostT > 6) this.last = { x: p.x, z: p.z }; } if (this.path) this.follow(dt, k);
+    this.rep = (this.rep || 0) - dt; if (this.rep <= 0) { this.rep = 0.55 + rnd(0.3); const l = this.lostT < 5 ? p : this.last || p; if (!this.goto(l.x, l.z, l.y)) this.path = null; if (this.lostT > 6) this.last = { x: p.x, z: p.z }; } if (this.path) this.follow(dt, k);
   },
   // he can see you over a crate he cannot walk through: go round it
   bumped(dt, x0, z0, sp) { if (Math.hypot(this.x - x0, this.z - z0) < sp * dt * 0.35) { if ((this.bumpT = (this.bumpT || 0) + dt) > 0.25) { this.bumpT = 0; this.round = G.time + 1.4; this.rep = 0; } } else this.bumpT = Math.max(0, (this.bumpT || 0) - dt); },
@@ -79,14 +79,14 @@ const AI2 = {
     if (this.canSee && this.cool <= 0 && d > 3 && d < 17 && p.y - this.y > -0.6 && p.y - this.y < 1.6 && G.time > (G.ramT || 0)) { G.ramT = G.time + 1.3; this.state = 'rev'; this.t = 0.75; Snd.play('bell', this); return; }
     if (this.reach(p, 1.8) && this.canSee) { this.state = 'melee'; this.t = 0.45; this.did = false; return; } this.close(p, dt, 1);
   },
-  rev(dt, p) { if (this.t > 0.2) this.face(p.x + p.vx * 0.25, p.z + p.vz * 0.25, dt, 6); this.vx = -fwdX(this.yaw) * 0.8; this.vz = -fwdZ(this.yaw) * 0.8; this.move(dt); if (this.t <= 0) { this.state = 'ram'; this.t = 1.5; this.did = false; Snd.play('ram', this); } },
+  rev(dt, p) { if (this.t > 0.2) this.face(p.x + p.vx * 0.25, p.z + p.vz * 0.25, dt, 6); this.vx = -fwdX(this.yaw) * 0.8; this.vz = -fwdZ(this.yaw) * 0.8; this.move(dt); if (this.t <= 0) { this.state = 'ram'; this.t = 1.5; this.did = false; this.t0 = { x: this.x, z: this.z }; Snd.play('ram', this); } },
   ram(dt, p) {
     const fx = fwdX(this.yaw), fz = fwdZ(this.yaw), bump = G.world.slide(this, fx * 13 * dt, fz * 13 * dt); this.anim += dt * 14; if (Math.random() < dt * 25) FX.part({ tex: 'fx_dust', x: this.x, y: this.y + 0.05, z: this.z, vy: 0.5, life: 0.4, size: 0.3, sec: this.sec });
     if (this.touch && p.y > this.y + 0.6 && Math.abs(p.y - this.touch.y1) < 0.3 && p.x > this.touch.x0 - 0.3 && p.x < this.touch.x1 + 0.3 && p.z > this.touch.z0 - 0.3 && p.z < this.touch.z1 + 0.3) { p.hurt(12, this, 'melee'); p.vx = -fx * 6; p.vz = -fz * 6; p.vy = 4; p.ground = false; } // shaken off your perch
     if (this.touch && this.touch.alive && this.touch.hp < Infinity) this.touch.hit(200, { x: this.x, y: this.y + 0.6, z: this.z, nx: -fx, ny: 0, nz: -fz, dx: fx, dz: fz }, 'blast'); this.touch = null;
     if (!this.did && flat(p, this) < this.r + 0.75 && Math.abs(p.y - this.y) < 1.1 && this.clear(p)) { this.did = true; p.leaveCover(); p.hurt(this.T.dmg, this, 'melee'); Snd.play('slam', this); p.vx += fx * 15; p.vz += fz * 15; p.vy = 3.5; p.ground = false; this.t = Math.min(this.t, 0.25); }
     for (const e of G.enemies) if (e !== this && !e.dead && !e.T.boss && flat(e, this) < this.r + e.r + 0.25) { e.hurt(45, { dx: fx, dz: fz, src: 'player', stagger: true, knock: 13 }); }
-    if (bump) { Snd.play('slam', this, 1.3); G.player.shake += 0.15; FX.burst('fx_dust', 8, this.x + fx * 0.6, this.y + 0.8, this.z + fz * 0.6, 3, { size: 0.3, g: 0, life: 0.6, sec: this.sec }); this.state = 'dazed'; this.t = 2.4; this.cool = 1; if (!G.flags.ram) { G.flags.ram = true; G.say('NO BRAKES, NO BRAINS. BIG TIPPER THOUGH.'); } }
+    if (bump) { Snd.play('slam', this, 1.3); G.player.shake += 0.15; FX.burst('fx_dust', 8, this.x + fx * 0.6, this.y + 0.8, this.z + fz * 0.6, 3, { size: 0.3, g: 0, life: 0.6, sec: this.sec }); this.state = 'dazed'; this.t = 2.4; this.cool = 1; if (this.t0 && Math.hypot(this.x - this.t0.x, this.z - this.t0.z) < 2.5) { this.cool = 5; this.round = G.time + 6; } /* straight into the furniture: go round it next */ if (!G.flags.ram) { G.flags.ram = true; G.say('NO BRAKES, NO BRAINS. BIG TIPPER THOUGH.'); } }
     else if (this.t <= 0) { this.state = 'ride'; this.cool = rnd(1.4, 2.2); }
   },
   // ---- griller

@@ -126,7 +126,7 @@ class Player {
   haul() {
     const W = G.world, N = G.nav; let to = null, bs = 1e9;
     for (let dz = -7; dz <= 7; dz++) for (let dx = -7; dx <= 7; dx++) {
-      const k = N.idx(this.x + dx * N.c, this.z + dz * N.c); if (k < 0 || !N.ok[k] || N.cost[k] > 1 || N.y[k] - this.y > 1.9) continue;
+      const k = N.idx(this.x + dx * N.c, this.z + dz * N.c, this.y); if (k < 0 || !N.ok[k] || N.cost[k] > 1 || N.y[k] - this.y > 1.9) continue;
       const x = N.cx(k), z = N.cz(k), d = Math.hypot(x - this.x, z - this.z), s = d * (1.6 - ((x - this.x) * fwdX(this.yaw) + (z - this.z) * fwdZ(this.yaw)) / (d || 1)); if (d > 3.5 || s >= bs || !W.los(this.x, N.y[k] + 1.35, this.z, x, N.y[k] + 1.35, z, this.sec)) continue; bs = s; to = { x, z, y: N.y[k] };
     }
     if (!to) return false; this.vault = { t: 0, dur: 0.55, fx: this.x, fy: this.y, fz: this.z, to, top: to.y + 1.15 }; this.leaveCover(); this.crouch = false; Snd.play('splash', null, 0.6); return true;
@@ -328,6 +328,7 @@ class Player {
     // ---- vertical
     this.vy -= 17 * dt; let ny = this.y + this.vy * dt; const g = W.ground(this.x, this.z, this.y, this.r, this.sec);
     if (!this.sec.sky && ny + this.h > this.sec.c - 0.03 && this.vy > 0) { ny = this.sec.c - 0.03 - this.h; this.vy = 0; }
+    if (this.vy > 0) for (const q of G.nav.decks) if (q.y0 >= this.y + this.h - 0.1 && ny + this.h > q.y0 && this.x > q.x0 - 0.2 && this.x < q.x1 + 0.2 && this.z > q.z0 - 0.2 && this.z < q.z1 + 0.2) { ny = Math.max(this.y, q.y0 - this.h); this.vy = 0; } // the floor above
     const snap = this.ground && this.vy <= 0 && this.y - g.y < 0.6;
     if (ny <= g.y || snap) {
       if (!this.ground && this.vy < -4) { this.landK = Math.min(0.35, -this.vy * 0.025); Snd.play('land', null, clamp(-this.vy / 12, 0.2, 1)); if (this.vy < -13) this.hurt((-this.vy - 13) * 6, null, 'fall'); }

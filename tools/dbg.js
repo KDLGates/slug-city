@@ -6,7 +6,7 @@ window.T = {
   off(){const c=document.getElementById('dbg'); if(c)c.remove();},
   fresh(){ newGame(); T.start(); }
 };
-T.go=(x,z,o={})=>{ const p=G.player; let n=0,best=1e9,stall=0; const path=o.direct?[{x,z}]:(G.nav.path(p.x,p.z,x,z,60000)||[{x,z}]); if(path.length>1)path.shift(); path.push({x,z});
+T.go=(x,z,o={})=>{ const p=G.player; let n=0,best=1e9,stall=0; const path=o.direct?[{x,z}]:(G.nav.path(p.x,p.z,x,z,60000,false,0.8,p.y,o.y)||[{x,z}]); if(path.length>1)path.shift(); path.push({x,z});
   for(const q of path){ let m=0; while(Math.hypot(q.x-p.x,q.z-p.z)>0.3 && m++<400){ p.yaw=yawTo(q.x-p.x,q.z-p.z); const inp={fwd:true,sprint:o.sprint}; const u=p.useTarget; if(m%30===10&&u&&u.door&&!u.door.open) inp.use=true; tick(1/60,inp); n++; } if(m>=400) return {ok:false,at:[+p.x.toFixed(2),+p.z.toFixed(2),+p.y.toFixed(2)],want:[q.x,q.z],sec:p.sec.id}; }
   return {ok:true,t:+(n/60).toFixed(1),sec:p.sec.id}; };
 T.quiet=()=>{ G.enemies.forEach(e=>{e.ambush=true;e.sense=()=>{};}); G._n=G.noise; G.noise=()=>{}; G.wake=()=>{}; };
@@ -80,7 +80,7 @@ T.range=()=>{ const lot={rect:[-10,-20,100,30],f:0,c:8,ft:'asphalt',ct:null,wt:'
 T.audit=(i)=>{ T.level(i); const W=G.world, out={sectors:W.sectors.length,props:W.props.length,enemies:G.enemies.length,overlap:[],voids:[],stuck:[],unlinked:[]}; const up=(s)=>{const r=[];while(s.def&&s.def.in){s=W.byId[s.def.in];r.push(s);}return r;}; const seen={};
   const b=W.bounds; for(let x=b[0]+.13;x<b[2];x+=.37)for(let z=b[1]+.17;z<b[3];z+=.37){ const h=W.sectors.filter(s=>W.inside(s,x,z)); if(h.length>1){ const k=h.map(s=>s.id).join('+'); if(!seen[k]){seen[k]=1;out.overlap.push(k+'@'+x.toFixed(1)+','+z.toFixed(1));} } }
   for(const s of W.sectors){ if(!s.walls.some(w=>w.nb)) out.unlinked.push(s.id); }
-  for(const p of W.props) if(!W.find(p.x,p.z)) out.voids.push(p.type+'@'+p.x+','+p.z); for(const p of G.pickups) { const s=W.find(p.x,p.z); if(!s||!W.fits(p.x,p.z,W.fl(s,p.x,p.z),0.05,0.3)) out.stuck.push((p.type||p.kind||p.id)+'@'+p.x+','+p.z+(s?' in prop':' void')); }
+  for(const p of W.props) if(!W.find(p.x,p.z)) out.voids.push(p.type+'@'+p.x+','+p.z); for(const p of G.pickups) { const s=W.find(p.x,p.z); if(!s||!W.fits(p.x,p.z,Math.max(p.y||0,W.fl(s,p.x,p.z)),0.05,0.3)) out.stuck.push((p.type||p.kind||p.id)+'@'+p.x+','+p.z+(s?' in prop':' void')); }
   out.spawns=JSON.parse(T.spawns()); return out; };
 // overlapping solid props
 T.clash=()=>{ const P=G.world.props.filter(p=>p.solid&&p.alive),r=[]; for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j]; const ox=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0),oz=Math.min(a.z1,b.z1)-Math.max(a.z0,b.z0),oy=Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0); if(ox>.06&&oz>.06&&oy>.06)r.push(a.type+'/'+b.type+'@'+a.x.toFixed(1)+','+a.z.toFixed(1));} return r; };

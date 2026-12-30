@@ -13,8 +13,10 @@ window.MapCheck = (() => {
     leech: [0.25, 'rusher'], kegger: [1.5, 'rusher'], masseur: [2, 'rusher'], peeper: [1.5, 'flanker'], drone: [1, 'flyer'], sudser: [1.5, 'lobber'],
     boss: [12, 'boss'], richard: [12, 'boss'],
   };
-  const COVER = new Set(['crate', 'cratemetal', 'barrier', 'sandbags', 'lowwall', 'car', 'column', 'counter', 'dumpster', 'table', 'sofa', 'shelf', 'washers', 'dryers', 'lockers', 'boiler', 'tanker', 'piano', 'vending', 'slab', 'bed']);
+  // a prop of a map's own (js/art) says what it is with `p.shelter = true` (cover) or `p.toy = true`
+  const COVER = new Set(['bigdryer', 'crate', 'cratemetal', 'barrier', 'sandbags', 'lowwall', 'car', 'column', 'counter', 'dumpster', 'table', 'sofa', 'shelf', 'washers', 'dryers', 'lockers', 'boiler', 'tanker', 'piano', 'vending', 'slab', 'bed']);
   const TOYS = new Set(['propane', 'barrel', 'soapdrum', 'firebarrel', 'steamjet', 'tanker', 'glass', 'fence', 'grate', 'hydrant', 'vending', 'jukebox', 'arcade', 'valve', 'links']);
+  const built = (p) => (p.at ? G.world.props.find((q) => q.type === p.type && q.x === p.at[0] && q.z === p.at[1]) || {} : p), isCover = (p) => COVER.has(p.type) || !!built(p).shelter, isToy = (p) => TOYS.has(p.type) || !!built(p).toy;
   // damage in one unit of ammunition, from the weapon that eats it
   const perRound = () => { const o = {}; for (const w of Object.values(WEAPONS)) if (w.ammo) o[w.ammo] = w.dmg * (w.pellets || 1); return o; };
   const GIVES = { bullets: ['cal', 18], shells: ['shells', 8], drum: ['drum', 40], rockets: ['rockets', 2], fuel: ['fuel', 40] };
@@ -40,10 +42,10 @@ window.MapCheck = (() => {
   };
   const ground = (secs) => {
     const W = G.world, area = [...secs].reduce((n, s) => n + Math.abs(World.area(s.loops[0])), 0);
-    const props = W.props.filter((p) => within(p, secs)), hide = props.filter((p) => p.solid && COVER.has(p.type));
+    const props = W.props.filter((p) => within(p, secs)), hide = props.filter((p) => p.solid && isCover(p));
     const cells = cellsOf(secs), far = hide.length ? Math.max(0, ...cells.map((c) => Math.min(...hide.map((p) => gap(c, p))))) : 999, see = sight(cells);
     const heights = new Set([...secs].map((s) => Math.round(s.f * 2))).size + (W.sectors.some((s) => !s.door && [...secs].some((a) => a !== s && a.walls.some((w) => w.nb === s) && Math.abs(s.f - a.f) > 0.9)) ? 1 : 0);
-    return { area: Math.round(area), cover: hide.length, per: hide.length ? Math.round(area / hide.length) : null, toys: props.filter((p) => TOYS.has(p.type)).length, far: +far.toFixed(1), see: Math.round((100 * see.reduce((n, v) => n + v, 0)) / Math.max(1, see.length)), heights, cells, seen: see };
+    return { area: Math.round(area), cover: hide.length, per: hide.length ? Math.round(area / hide.length) : null, toys: props.filter((p) => isToy(p)).length, far: +far.toFixed(1), see: Math.round((100 * see.reduce((n, v) => n + v, 0)) / Math.max(1, see.length)), heights, cells, seen: see };
   };
   // the fights of a level: a kit map says which beats they are, a shipped one has only its chains
   const fightsOf = () => {
@@ -100,7 +102,7 @@ window.MapCheck = (() => {
     rule(out, 'P2', 'enemies in the first beat', typesIn(B[0]).length, 0, 0);
     const asks = B.filter(fight).map((b) => threatOf(typesIn(b)));
     rule(out, 'P3', 'fights asking less than the one before (' + asks.join(' -> ') + ')', asks.filter((v, i) => i && v < asks[i - 1]).length, 0, 0);
-    const bare = B.filter((b) => { if (b.kind !== 'explore' || b.say) return false; const r = m.rooms.find((q) => q.id === b.room); return !r.secret && !b.talk && !m.pickups.some(([, x, z]) => inRoom(r, x, z)) && !(m.props || []).some((p) => TOYS.has(p.type) && inRoom(r, ...p.at)); });
+    const bare = B.filter((b) => { if (b.kind !== 'explore' || b.say) return false; const r = m.rooms.find((q) => q.id === b.room); if (!r) return !b.talk; return !r.secret && !b.talk && !m.pickups.some(([, x, z]) => inRoom(r, x, z)) && !(m.props || []).some((p) => isToy(p) && inRoom(r, ...p.at)); });
     rule(out, 'P4', 'quiet beats with nothing to find', bare.length, 0, 0);
     const met = new Set(), thrown = [];
     for (const b of B) { const n = {}; for (const t of typesIn(b)) if ((FOE[t] || [0, ''])[1] !== 'boss') n[t] = (n[t] || 0) + 1; for (const t in n) if (!met.has(t)) { met.add(t); if (n[t] * (FOE[t] || [1])[0] > 4) thrown.push(t + ' x' + n[t]); } }
@@ -108,7 +110,7 @@ window.MapCheck = (() => {
     rule(out, 'F4', 'arenas with other than 2-4 squads of 2-6', B.filter((b) => b.kind === 'arena' && (b.squads.length < 2 || b.squads.length > 4 || b.squads.some((s) => s[0].length < 2 || s[0].length > 6))).length, 0, 0);
     const holds = B.filter((b) => b.kind === 'holdout');
     rule(out, 'H1', 'holdouts outside 20-60 s or with one wave', holds.filter((b) => b.secs < 20 || b.secs > 60 || b.waves.length < 2).length, 0, 0);
-    const bare2 = B.filter((b) => { if (b.kind !== 'boss') return false; const r = m.rooms.find((q) => q.id === b.room); return (m.props || []).filter((p) => COVER.has(p.type) && inRoom(r, ...p.at)).length < 4 || m.pickups.filter(([, x, z]) => inRoom(r, x, z)).length < 3; });
+    const bare2 = B.filter((b) => { if (b.kind !== 'boss') return false; const r = m.rooms.find((q) => q.id === b.room); return (m.props || []).filter((p) => isCover(p) && inRoom(r, ...p.at)).length < 4 || m.pickups.filter(([, x, z]) => inRoom(r, x, z)).length < 3; });
     rule(out, 'H2', 'boss rooms short of cover or supplies', bare2.length, 0, 0);
     // every wave has a warning: its own line, a line beside it, or the player's own hand on the switch
     const quiet = [];
@@ -123,6 +125,7 @@ window.MapCheck = (() => {
       const part = (r, id) => r.id === id || (id && r.of === id), here = M.rooms.filter((r) => part(r, b.room)), prev = M.rooms.filter((r) => part(r, M.beats[n - 1]?.room)); // of: a room made of parts
       for (const l of M.links) {
         if (!here.some((r) => touch(box(r), l.rect)) || prev.some((r) => touch(box(r), l.rect))) continue;
+        if (M.rooms.filter((r) => touch(box(r), l.rect)).every((r) => part(r, b.room))) continue; // from one part of the fight's room to another
         // a sill too high to jump to is a view, not a way; a scripted wall is one only the story opens
         const high = l.type === 'window' && here.every((r) => (l.f || 0) - (r.f || 0) >= 1.8), story = l.scripted && /break/.test(l.type);
         const shut = high || l.type === 'barred' || story || (b.seal || []).includes(l.id) || l.type === 'staff' || l.type === 'hidden' || (l.type === 'locked' && !l.key);
@@ -314,7 +317,7 @@ window.MapCheck = (() => {
       g.strokeStyle = q.secret ? '#ffd24a' : '#000'; g.lineWidth = q.secret ? 2 : 1; g.stroke();
     }
     for (const f of s.fights) f.cells.forEach((q, n) => { g.fillStyle = 'rgba(255,60,40,' + (f.seen[n] * 0.55).toFixed(2) + ')'; g.fillRect(X(q.x) - k * 0.7, Z(q.z) - k * 0.7, k * 1.4, k * 1.4); });
-    for (const p of W.props) if (p.alive && (p.solid && COVER.has(p.type) || TOYS.has(p.type))) box(p, TOYS.has(p.type) ? '#ff9a2a' : '#8fd0ff');
+    for (const p of W.props) if (p.alive && (p.solid && isCover(p) || isToy(p))) box(p, isToy(p) ? '#ff9a2a' : '#8fd0ff');
     for (const q of G.pickups) dot(q.x, q.z, 3, /key/.test(q.type) ? '#ffd24a' : '#4ade80');
     for (const e of G.enemies) { dot(e.x, e.z, 5, e.T.boss ? '#ff00c8' : '#ff3b30'); text(e.type.slice(0, 2), e.x, e.z - 0.6); }
     for (const c2 of G.chains) for (const d of c2.doors) { dot(d.x, d.z, 6, '#c084fc'); text('in', d.x, d.z - 0.8); }
