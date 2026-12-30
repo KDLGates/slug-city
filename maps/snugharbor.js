@@ -44,11 +44,11 @@
     quips: ['CHECKED OUT.', 'DO NOT DISTURB. TOO LATE.', 'HE WAS PAID UP TO THE HOUR.', 'LEAVE THE TIP ON THE DRESSER.', 'CONTINENTAL BREAKFAST. OF PAIN.', 'MAN OVERBOARD. OH WELL.'],
     marks: [['park', 'gr_tyre', -6, 8, 4], ['r12', 'gr_outline', 25, -17, 1.6], ['step2', 'gr_outline', 28, -2.6, 1.6]],
     rooms: [
-      { id: 'park', style: 'lot', rect: [-20, 0, 4, 18], c: 3, high: { E: [6.6, 'snugwall'], N: [6, 'snugwall'] }, wt: 'snugwall', band: undefined, light: [0.42, 0.4, 0.56] },
+      { id: 'park', style: 'lot', rect: [-20, 0, 4, 18], c: 3, high: { E: [6.6, 'snugwall'], N: [6, 'snugwall'] }, wt: 'snugwall', band: undefined, trim: { cornice: { t: 'white', h: 0.22, d: 0.16 } }, light: [0.42, 0.4, 0.56] },
       { id: 'lobby', style: 'lounge', rect: [5, 2, 19, 17], c: 6.4, ft: 'shag', ct: 'ceil', wt: 'wpmotel', light: [0.8, 0.66, 0.5] },
       { id: 'mgr', style: 'office', rect: [6, -9, 15, 1], c: 3 },
       // the court: a sunk garden three steps down, the pool in the middle of it, and two storeys of motel looking on
-      { id: 'court', rect: [20, -12, 51, 22], c: 4.6, high: { N: [7.5, 'snugwall'], W: [7.5, 'snugwall'], S: [7.5, 'snugwall'] }, ft: 'sidewalk', ct: null, wt: 'snugwall', light: [0.62, 0.56, 0.72] },
+      { id: 'court', rect: [20, -12, 51, 22], c: 4.6, high: { N: [7.5, 'snugwall'], W: [7.5, 'snugwall'], S: [7.5, 'snugwall'] }, ft: 'sidewalk', ct: null, wt: 'snugwall', trim: { cornice: { t: 'white', h: 0.22, d: 0.16 } }, light: [0.62, 0.56, 0.72] },
       { id: 'step1', in: 'court', rect: [24.8, -6.4, 47, 17.2], f: -0.5, c: 4.6, ft: 'concrete', ct: null, wt: 'snugwall', loT: 'pooltile', light: [0.48, 0.47, 0.62] },
       { id: 'step2', in: 'step1', rect: [25.7, -5.5, 46.1, 16.3], f: -1, c: 4.6, ft: 'sidewalk', ct: null, wt: 'snugwall', loT: 'pooltile', light: [0.48, 0.5, 0.64] },
       { id: 'pool1', in: 'step2', rect: [30, 0, 41, 10.4], f: -1.5, c: 4.6, ft: 'pooltile', ct: null, wt: 'pooltile', loT: 'pooltile', light: [0.5, 0.74, 0.84] },
