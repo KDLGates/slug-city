@@ -50,7 +50,7 @@ const open = async ({ warp, seed = 1, bot = 'regular' }, spoiler = null) => {
 
 module.exports = {
   id: 'slug-city',
-  title: 'Slug City: Last Call',
+  title: 'Slug City',
   root: ROOT,
   promise: 'Fights that could go wrong, won by a player who feels unstoppable, in places somebody will want to tell a friend about.',
   tempo: { tick: DT, look: 0.5, beat: 6, dull: 14, keep: 60, limit: 900 },
@@ -74,6 +74,6 @@ module.exports = {
   rubric: path.join(__dirname, 'rubric.md'),
   heuristics: { low: 0.3, back: 0.25 },
   rules: ruleset(sizes),
-  metrics: (run) => ({ deaths: run.events.filter((e) => e.kind === 'death').length, stuck: run.events.some((e) => e.kind === 'stuck') ? 1 : 0 }),
-  open: (o) => open(o),
+  metrics: (run) => ({ deaths: run.events.filter((e) => e.kind === 'death').length, stuck: run.events.some((e) => e.kind === 'stuck') ? 1 : 0, kinds: run.events.filter((e) => e.kind === 'kind').length }),
+  open: (o) => open(o, process.env.SLUG_SPOIL || null), // eval/faults.js plants one this way
 };

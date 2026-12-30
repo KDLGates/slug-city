@@ -10,10 +10,13 @@ var Telemetry = (() => {
     const i = LEVELS.findIndex((l) => l.id === id); if (i < 0) throw new Error('No level ' + id);
     if (spoiler === 'toothless') G.spoil = { bite: 0.1, tough: 1 };
     if (spoiler === 'grinder') G.spoil = { bite: 3, tough: 1 };
+    if (spoiler === 'sponge') G.spoil = { bite: 1, tough: 3 };
     T.level(i, diff); G.god = false; G.mode = 'play';
+    const DROP = { starved: /medkit|vest|snack|soda|footlong/, stingy: /shells|bullets|rockets|fuel|drum|grenades/, nokeys: /^key/ }[spoiler];
+    if (DROP) G.pickups = G.pickups.filter((q) => !DROP.test(q.type)); // what is placed at the start; drops and gifts still come
     if (spoiler === 'monotone') { const to = (e) => { if (!e.T.boss) { e.type = 'goon'; e.T = ETYPE.goon; e.hp = e.hpMax = ETYPE.goon.hp; e.r = e.T.r; e.h = e.T.h; e.shield = 0; } }; G.enemies.forEach(to); const ar = G.arrive; G.arrive = (type, ...a) => ar(type === 'boss' || type === 'richard' ? type : 'goon', ...a); }
     bot = Bots.create(name); route = Routes.create(G.level); over = null; clock = 0; base = 0; deadT = 0; helped = false; events = []; idleT = 0; beat = null; per = {}; heat = new Map(); damage = 0; kills = 0;
-    last = { step: 0, kills: 0, pickups: G.pickups.length, secrets: 0, done: new Set(), chains: new Set(), begun: new Set(), hp: G.player.hp, x: G.player.x, z: G.player.z };
+    last = { step: 0, kills: 0, pickups: G.pickups.length, secrets: 0, done: new Set(), kinds: new Set(), chains: new Set(), begun: new Set(), hp: G.player.hp, x: G.player.x, z: G.player.z };
   };
 
   const now = () => base;
@@ -44,6 +47,7 @@ var Telemetry = (() => {
     for (const c of G.chains) { if (c.begun && !last.begun.has(c.id)) { last.begun.add(c.id); say('fight', `fight begins: ${c.id}`, 2); } if (c.over && !last.chains.has(c.id)) { last.chains.add(c.id); say('won', `fight won: ${c.id}`, 2); } }
     if (G.level.spec) for (const q of G.level.spec.beats) if (G.flags['done_' + q.id] && !last.done.has(q.id)) { last.done.add(q.id); say('beat', `done: ${q.id}`, 1); }
     if (G.stats.secrets > last.secrets) { last.secrets = G.stats.secrets; say('secret', 'found a secret in ' + G.player.sec.id, 1); }
+    for (const e of G.enemies) if (e.dead && !last.kinds.has(e.type)) { last.kinds.add(e.type); say('kind', 'first ' + e.type + ' down', 0); }
     if (route.i !== last.step) { last.step = route.i; idleT = 0; say('step', 'on to ' + room(), 0); }
     if (G.stats.kills !== last.kills) { last.kills = G.stats.kills; idleT = 0; } else idleT += DT;
     if (G.mode === 'win') over = { win: true, why: 'reached the exit' };

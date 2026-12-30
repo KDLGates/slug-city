@@ -24,6 +24,8 @@ module.exports = (sizes) => {
     { id: 'O2', text: 'length is in the spec range', check: outcome('mins', (r) => r.end / 60, ' min') },
     { id: 'O3', text: 'deaths are in the spec range', check: outcome('deaths', deaths, ' deaths') },
     { id: 'O4', text: 'close calls are in the spec range', check: outcome('close', (r) => r.sum.closeCalls, ' close calls') },
+    { id: 'V1', text: 'a map puts several kinds of enemy in front of the player: 6 in a level, 4 in a section', proposed: true, check: (runs) => each(runs, 'regular', 1, (R, size) => {
+      const v = mean(R.map((r) => r.events.filter((e) => e.kind === 'kind').length)), want = size === 'section' ? 4 : 6; return v < want ? `${+v.toFixed(1)} kinds (want ${want})` : null; }) },
     { id: 'S1', text: 'playing better pays: the veteran dies less than the rookie', proposed: true, check: (runs) => {
       const v = runs.filter((r) => r.bot === 'veteran'), k = runs.filter((r) => r.bot === 'rookie'); if (v.length < 3 || k.length < 3) return null;
       const a = mean(v.map(deaths)), b = mean(k.map(deaths)); return { ok: a < b || (a === 0 && b === 0 ? null : false), saw: `veteran ${a.toFixed(2)}, rookie ${b.toFixed(2)} deaths a run` }; } },
