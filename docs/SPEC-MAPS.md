@@ -139,7 +139,7 @@ Threat per enemy (R1) climbs through the episode. Bot runs on normal:
 | E1M1 Last Call | 5.1 min, 0 deaths, 1.3 close | 7.1 min, 0.6 deaths, 7.3 close | 4.9 min, 0 deaths, 0.8 close |
 | E1M2 The Wet Spot | 4.3 min, 0 deaths, 1.3 close | 6.0 min, 2.6 deaths, 7.5 close | 4.0 min, 0 deaths, 0.4 close |
 | E1M3 Snug Harbor | 4.5 min, 0.1 deaths, 1.6 close | 6.6 min, 2.9 deaths, 10.1 close | 4.5 min, 0 deaths, 0.9 close |
-| E1M4 Big Richard's | 5.4 min, 0.6 deaths, 2.4 close | 7.4 min, 2.6 deaths, 8.3 close | 5.2 min, 1.3 deaths, 2.8 close |
+| E1M4 Big Richard's | 5.4 min, 0.5 deaths, 2.5 close | 7.5 min, 3.5 deaths, 9.4 close | 5.2 min, 1.1 deaths, 2.9 close |
 
 The regular bot on the other difficulties (5 runs each):
 
