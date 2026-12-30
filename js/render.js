@@ -32,7 +32,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const WORLD_FS = `
-uniform sampler2D atlas; uniform float time; uniform vec4 clip;
+uniform sampler2D atlas; uniform float time, fade; uniform vec4 clip;
 varying vec3 wp, nrm, lit; varying vec2 vuv; varying vec4 tile; varying float fx;
 ${LIGHT_GLSL}
 float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -48,7 +48,7 @@ void main(){
   if (fx > 2.5 && fx < 3.5 && t.a < 0.75) { vec2 c = floor(vuv / 32.0); float b = floor(time * 2.13); float r = h2(c + b * 0.37); t.rgb = mix(hue(floor(r * 7.0) / 7.0), vec3(1.0), 0.12) * (h2(c * 1.7 + b) > 0.42 ? 0.95 : 0.22); }
   vec3 L = shadeAt(lit, wp, nrm, 1.0);
   if (t.a < 0.75) L = max(L, vec3(1.0));
-  gl_FragColor = vec4(t.rgb * L, 1.0);
+  gl_FragColor = vec4(t.rgb * L, fade);
 }`;
 const SPR_VS = `
 attribute vec2 off; attribute vec2 auv; attribute vec4 col; // rgb light, bright flag
@@ -207,9 +207,10 @@ function initRenderer(canvas) {
   const lp = [], lc = [];
   for (let i = 0; i < MAX_LIGHTS; i++) { lp.push(new THREE.Vector4()); lc.push(new THREE.Vector3()); }
   R.shared = { lp: { value: lp }, lc: { value: lc }, ln: { value: 0 }, eye: { value: new THREE.Vector3() }, vis: { value: 0.017 }, clip: { value: new THREE.Vector4(0, 0, 0, 1) }, time: { value: 0 } };
-  const U = () => ({ ...R.shared, atlas: { value: R.atlasTex }, secLight: { value: R.secTex }, tint: { value: new THREE.Vector3(1, 1, 1) } });
+  const U = () => ({ ...R.shared, atlas: { value: R.atlasTex }, secLight: { value: R.secTex }, tint: { value: new THREE.Vector3(1, 1, 1) }, fade: { value: 1 } });
   R.worldMat = new THREE.ShaderMaterial({ vertexShader: WORLD_VS, fragmentShader: WORLD_FS, uniforms: U(), side: THREE.DoubleSide });
   R.decalMat = new THREE.ShaderMaterial({ vertexShader: WORLD_VS, fragmentShader: WORLD_FS, uniforms: U(), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  R.stainMat = new THREE.ShaderMaterial({ vertexShader: WORLD_VS, fragmentShader: WORLD_FS, uniforms: { ...U(), fade: { value: 0.5 } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); // dirt you can see the wall through
 
   R.scene = new THREE.Scene(); R.scene.autoUpdate = true;
   R.cam = new THREE.PerspectiveCamera(60, 16 / 9, 0.04, 220); R.cam.rotation.order = 'YXZ';
@@ -309,8 +310,81 @@ R.buildSector = (s) => {
       } else seg(nc, nc, sc, sc, ut, s.f);
     }
   }
+  if (s.trim) R.trim(b, s, c0, ceil);
   const m = b.mesh();
   R.sectorMeshes[s.idx] = m; R.scene.add(m);
+};
+// the windows painted on the facades, given sills, lintels and now and then something on the sill
+R.sills = (bar, w, s, top, q) => {
+  for (let y = s.band[0], j = 0; y + 3.2 < top; y += 4, j++) for (let i = Math.floor(w.u0 / 4); i * 4 < w.u0 + w.len; i++) for (const u of [0.56, 2.5]) {
+    const a = i * 4 + u - w.u0, v = a + 0.94; if (a < 0.15 || v > w.len - 0.15) continue;
+    const r = hash2(Math.round(w.ax * 7 + w.az * 13) + i * 31 + u * 2, j * 17 + 3, 9);
+    bar(w, a - 0.13, v + 0.13, y + 0.97, y + 1.12, 0.16, q.t); bar(w, a - 0.1, v + 0.1, y + 2.97, y + 3.14, 0.1, q.t); bar(w, a - 0.09, a, y + 1.12, y + 2.97, 0.06, q.t); bar(w, v, v + 0.09, y + 1.12, y + 2.97, 0.06, q.t);
+    if (r < 0.16) { bar(w, a + 0.1, v - 0.1, y + 1.12, y + 1.62, 0.42, 'metal'); bar(w, a + 0.16, v - 0.16, y + 1.18, y + 1.56, 0.44, 'grate'); } // an air conditioner
+    else if (r < 0.3) { bar(w, a, v, y + 1.12, y + 1.32, 0.24, 'crate'); bar(w, a + 0.05, v - 0.05, y + 1.32, y + 1.5, 0.18, 'greenpaint'); } // a window box
+  }
+};
+// Woodwork, ironwork and stonework that stands out from the walls. To look at only: nothing here stops a boot or a bullet.
+//   skirt, rail, cornice, ledge: { t, h, d, y }   strips along the walls, broken by whatever opens in them
+//   posts: { t, w, d, every, h }                  uprights against the walls
+//   pipes: [{ t, y, r }]                          along the walls, on brackets
+//   frame: { t, w, d }                            round doorways
+//   beams: { t, w, h, every, dir }                under the ceiling
+//   sills: { t }                                  under and over the windows painted on a facade
+R.trim = (b, s, c0, ceil) => {
+  const W = G.world, T = s.trim, near = (a, c) => Math.abs(a[0] - c[0]) < 0.01 && Math.abs(a[1] - c[1]) < 0.01;
+  // a bar along a wall from u to v metres, standing d out from it
+  const bar = (w, u, v, y0, y1, d, t) => {
+    if (v - u < 0.02 || y1 - y0 < 0.01) return;
+    const ax = w.nz, az = -w.nx, sgn = (w.bx - w.ax) * ax + (w.bz - w.az) * az < 0 ? -1 : 1, X = ax * sgn, Z = az * sgn, P = (a, y, o) => [w.ax + X * a + w.nx * o, y, w.az + Z * a + w.nz * o], n = [w.nx, 0, w.nz], q = Tex[t], L = (v - u) * PPM, H = (y1 - y0) * PPM, D = Math.max(1, d * PPM), E = 0.02;
+    b.quad(P(u, y1, d), P(v, y1, d), P(v, y0, d), P(u, y0, d), n, [E, E, L - E, E, L - E, H - E, E, H - E], t);
+    b.quad(P(u, y1, 0), P(v, y1, 0), P(v, y1, d), P(u, y1, d), [0, 1, 0], [E, E, L - E, E, L - E, D - E, E, D - E], t);
+    b.quad(P(u, y0, d), P(v, y0, d), P(v, y0, 0), P(u, y0, 0), [0, -1, 0], [E, E, L - E, E, L - E, D - E, E, D - E], t);
+    b.quad(P(u, y1, 0), P(u, y1, d), P(u, y0, d), P(u, y0, 0), [-X, 0, -Z], [E, E, D - E, E, D - E, H - E, E, H - E], t);
+    b.quad(P(v, y1, d), P(v, y1, 0), P(v, y0, 0), P(v, y0, d), [X, 0, Z], [E, E, D - E, E, D - E, H - E, E, H - E], t);
+    void q;
+  };
+  const tube = (w, u, v, y, r, off, t) => {
+    const ax = (w.bx - w.ax) / w.len, az = (w.bz - w.az) / w.len, L = (v - u) * PPM, N = 6;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * TAU, c = ((i + 1) / N) * TAU, P = (l, g) => [w.ax + ax * l + w.nx * (off + Math.cos(g) * r), y + Math.sin(g) * r, w.az + az * l + w.nz * (off + Math.cos(g) * r)], m = (a + c) / 2, h = (TAU / N) * r * PPM;
+      b.quad(P(u, c), P(v, c), P(v, a), P(u, a), [w.nx * Math.cos(m), Math.sin(m), w.nz * Math.cos(m)], [0.02, i * h, L, i * h, L, (i + 1) * h, 0.02, (i + 1) * h], t);
+    }
+  };
+  // outside corners: the strip runs on by its own depth so that the two meet
+  const ends = (w, d) => {
+    const A = [w.ax, w.az], B = [w.bx, w.bz], dx = (w.bx - w.ax) / w.len, dz = (w.bz - w.az) / w.len; let u = 0, v = w.len;
+    for (const q of s.walls) if (q !== w) {
+      const far = near([q.ax, q.az], A) || near([q.ax, q.az], B) ? [q.bx, q.bz] : near([q.bx, q.bz], A) || near([q.bx, q.bz], B) ? [q.ax, q.az] : null; if (!far) continue;
+      const behind = (far[0] - w.ax) * w.nx + (far[1] - w.az) * w.nz < -0.01; if (!behind) continue; void dx; void dz;
+      if (near([q.ax, q.az], A) || near([q.bx, q.bz], A)) u = -d; else v = w.len + d;
+    }
+    return [u, v];
+  };
+  for (const w of s.walls) {
+    const f = Math.max(W.fl(s, w.ax, w.az), W.fl(s, w.bx, w.bz)), nb = w.nb, top = w.top || c0, open = nb && !nb.swing ? ceil(nb) : nb ? nb.openC : 0, sill = nb ? Math.max(W.fl(nb, w.ax, w.az), W.fl(nb, w.bx, w.bz)) : 0;
+    const solid = (y0, y1) => !nb || y0 >= (nb.sky && s.sky ? 1e9 : nb.upT ? nb.openC : open) - 0.01 || (y1 <= sill + 0.01 && sill > f + 0.6);
+    const strip = (q, y0, y1) => { if (y1 <= top + 0.01 && y0 >= f - 0.01 && solid(y0, y1)) { const [u, v] = ends(w, q.d); bar(w, u, v, y0, y1, q.d, q.t); } };
+    if (T.skirt) strip(T.skirt, f, f + T.skirt.h);
+    if (T.rail) strip(T.rail, f + T.rail.y, f + T.rail.y + T.rail.h);
+    if (T.cornice) { strip(T.cornice, top - T.cornice.h, top); if (T.cornice.step) strip({ ...T.cornice, d: T.cornice.d * 0.5 }, top - T.cornice.h * 1.6, top - T.cornice.h); }
+    if (T.ledge) strip(T.ledge, s.f + T.ledge.y, s.f + T.ledge.y + T.ledge.h);
+    if (w.len > 0.6) for (const q of T.pipes || []) { const y = q.y < 0 ? top + q.y : f + q.y; if (y + q.r < top && solid(y - q.r, y + q.r)) { tube(w, 0, w.len, y, q.r, q.r + 0.06, q.t || 'metal'); for (let a = 0.5; a < w.len; a += 2.2) bar(w, a, a + 0.08, y - q.r - 0.05, y + q.r + 0.05, q.r + 0.05, q.k || 'black'); } }
+    if (T.posts && !nb && w.len > T.posts.every * 0.8) { const q = T.posts, n = Math.max(1, Math.round(w.len / q.every)); for (let i = 1; i < n; i++) { const a = (w.len * i) / n; bar(w, a - q.w / 2, a + q.w / 2, f, q.h ? f + q.h : top, q.d, q.t); bar(w, a - q.w / 2 - 0.05, a + q.w / 2 + 0.05, f, f + 0.25, q.d + 0.04, q.t); } }
+    if (T.sills && !nb && s.band && top > s.band[0] + 1) R.sills(bar, w, s, top, T.sills);
+    // a frame round a doorway: on the walls beside it, and over it
+    if (T.frame && nb && w.len > 0.7 && w.len < 7 && open < top - 0.1 && open - sill > 1.2 && Math.abs(sill - f) < 1.4 && !nb.in) {
+      const q = T.frame, up = nb.upT ? nb.openC : open; bar(w, -q.w, 0, f, up + q.w, q.d, q.t); bar(w, w.len, w.len + q.w, f, up + q.w, q.d, q.t); bar(w, 0, w.len, up, up + q.w, q.d, q.t);
+      if (sill > f + 0.3) bar(w, -q.w - 0.06, w.len + q.w + 0.06, sill - 0.08, sill, q.d + 0.08, q.t);
+    }
+  }
+  if (T.beams && !s.sky) {
+    const q = T.beams, L = s.loops, xs = L[0].map((p) => p[0]), zs = L[0].map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), ew = q.dir ? q.dir === 'EW' : x1 - x0 < z1 - z0, lo = ew ? z0 : x0, hi = ew ? z1 : x1, n = Math.max(1, Math.round((hi - lo) / q.every));
+    for (let i = 1; i < n; i++) {
+      const at = lo + ((hi - lo) * i) / n, cuts = []; for (const l of L) for (let k = 0; k < l.length; k++) { const a = l[k], c = l[(k + 1) % l.length], [au, av, cu, cv] = ew ? [a[0], a[1], c[0], c[1]] : [a[1], a[0], c[1], c[0]]; if (av > at !== cv > at) cuts.push(au + ((cu - au) * (at - av)) / (cv - av)); }
+      cuts.sort((a, c) => a - c); for (let k = 0; k + 1 < cuts.length; k += 2) { const u = cuts[k], v = cuts[k + 1]; if (ew) b.box(u, c0 - q.h, at - q.w / 2, v, c0, at + q.w / 2, q.t, { skip: 'top' }); else b.box(at - q.w / 2, c0 - q.h, u, at + q.w / 2, c0, v, q.t, { skip: 'top' }); }
+    }
+  }
 };
 R.dirty = new Set();
 R.touchSector = (s) => { R.dirty.add(s); for (const w of s.walls) if (w.nb) R.dirty.add(w.nb); };
