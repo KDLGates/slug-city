@@ -61,6 +61,13 @@ Object.assign(TYPES, {
     p.build = (b) => { b.cyl(0, 0, 0.5, 1.7, 0.8, 'cratemetal', p.empty ? 'black' : 'saltpile', 8, 0.95, { wrap: 4 }); b.cyl(0, 0, 0, 0.5, 0.3, 'hazard', 'black', 8, 0.8, { wrap: 2 }); b.box(-0.03, 1.7, -0.03, 0.03, top - p.y, 0.03, 'chrome'); if (p.empty) b.cyl(0, 0, fl - p.y, fl - p.y + 0.3, 1.5, 'saltpile', 'saltpile', 9, 0.3); else b.cyl(0, 0, fl - p.y, fl - p.y + 0.06, 0.6, 'saltpile', 'saltpile', 8, 0.4); };
     p.destroy = () => { if (p.empty) return; p.empty = true; p.hp = Infinity; p.shootable = false; L.k = 0.3; p.rebuild(); Snd.play('clang', p); Snd.play('gas', p, 1.2); FX.after(0.25, () => { saltDump(p.x, p.z, p.sec, 3, 300); Snd.play('crash', p); }); if (!G.flags.hopper) { G.flags.hopper = true; G.say('SEASON TO TASTE.'); } };
   },
+  // ---- a floor above the floor: walked on, walked under, stood on by anybody (Nav keeps a second storey for these)
+  deck(p, o) { p.hw = o.w / 2; p.hd = o.d / 2; p.h = o.thick; p.mat = o.mat || 'metal'; p.deck = true; p.build = (b) => b.box(-p.hw, 0, -p.hd, p.hw, p.h, p.hd, { top: o.t || 'metalfloor', side: o.edge || 'metal', bottom: o.under || 'ceildark' }); },
+  rail(p, o) { // 'pipe' can be shot through, 'panel' (with a texture) is cover
+    p.hw = o.w / 2; p.hd = 0.05; p.h = o.h || 1; p.mat = o.t ? 'wood' : 'metal'; if (!o.t) { p.shootable = false; p.seeThru = true; }
+    p.build = (b) => { if (o.t) { b.box(-p.hw, 0, -0.05, p.hw, p.h, 0.05, o.t); return; } const n = Math.max(1, Math.round(p.hw * 2 / 1.4)); for (let i = 0; i <= n; i++) { const x = lerp(-p.hw + 0.03, p.hw - 0.03, i / n); b.box(x - 0.03, 0, -0.03, x + 0.03, p.h, 0.03, 'black'); } for (const y of [p.h * 0.5, p.h - 0.06]) b.box(-p.hw, y, -0.035, p.hw, y + 0.06, 0.035, o.pipe || 'chrome'); };
+  },
+  leg(p, o) { p.hw = p.hd = 0.12; p.h = o.h; p.mat = 'metal'; p.build = (b) => { b.box(-0.12, 0, -0.12, 0.12, p.h, 0.12, o.t || 'metal'); b.box(-0.2, 0, -0.2, 0.2, 0.08, 0.2, 'black'); }; },
   // ---- the great duck, in parts that stand on a floating floor (float: true in the map)
   duckhead(p) {
     p.hw = 1.9; p.hd = 2; p.h = 4.2; p.mat = 'soft'; p.label = 'BOOP'; const L = FX.lamp(p.x, p.y + 2.6, p.z - 2.6, 9, [1, 0.85, 0.35], 0.9), squeak = () => { if (G.time > (p.next || 0)) { p.next = G.time + 0.25; Snd.play('quack', p, 1.2); } return false; };

@@ -82,12 +82,12 @@ var Bots = (() => {
       inp.fwd = f / L > 0.35; inp.back = f / L < -0.35; inp.right = r / L > 0.35; inp.left = r / L < -0.35;
     };
 
-    const route = (x, z) => {
+    const route = (x, z, y) => {
       const p = G.player;
-      if (!path || (pathT -= 1) <= 0 || Math.hypot(path.gx - x, path.gz - z) > 0.6) {
-        const found = G.nav.path(p.x, p.z, x, z, 60000);
+      if (!path || (pathT -= 1) <= 0 || Math.hypot(path.gx - x, path.gz - z) > 0.6 || path.gy !== y) {
+        const found = G.nav.path(p.x, p.z, x, z, 60000, false, 0.8, p.y, y);
         path = found ? found.slice(found.length > 1 ? 1 : 0).concat([{ x, z }]) : [{ x, z }];
-        path.gx = x; path.gz = z; path.none = !found; pi = 0; pathT = 30;
+        path.gx = x; path.gz = z; path.gy = y; path.none = !found; pi = 0; pathT = 30;
       }
       while (pi < path.length - 1 && Math.hypot(path[pi].x - p.x, path[pi].z - p.z) < 0.4) pi++;
       return path[pi];
@@ -104,7 +104,7 @@ var Bots = (() => {
         if (q.type === 'vest' && p.armor >= 80) continue;
         if (!G.world.los(p.x, p.y + 1.2, p.z, q.x, q.y + 0.5, q.z) && d > 9) continue;
         if (/bullets/.test(q.type) && A.res.cal >= AMMO_MAX.cal) continue;
-        const way = G.nav.path(p.x, p.z, q.x, q.z, 900); if (!way) continue;
+        const way = G.nav.path(p.x, p.z, q.x, q.z, 900, false, 0.8, p.y, q.y); if (!way) continue;
         let far = 0, a = p; for (const b of way) { far += Math.hypot(b.x - a.x, b.z - a.z); a = b; }
         if (far < bd) { bd = far; best = q; }
       }
@@ -170,19 +170,19 @@ var Bots = (() => {
         let from = null;
         if (p.dirs.length) from = p.dirs[p.dirs.length - 1];
         else { let bt = 2.5; for (const [e, k] of known) { const age = G.time - k.last; if (e.awake && age < bt) { bt = age; from = k; } } }
-        let gx = goal ? goal.x : p.x, gz = goal ? goal.z : p.z, detour = null;
+        let gx = goal ? goal.x : p.x, gz = goal ? goal.z : p.z, gy = goal ? goal.y : undefined, detour = null;
         if (P.loot && !from) {
           detour = loot();
-          if (detour) { const n = (wantT.get(detour) || 0) + dt; wantT.set(detour, n); if (n > 9) skipped.add(detour); gx = detour.x; gz = detour.z; }
+          if (detour) { const n = (wantT.get(detour) || 0) + dt; wantT.set(detour, n); if (n > 9) skipped.add(detour); gx = detour.x; gz = detour.z; gy = detour.y; }
         }
-        const arrived = !detour && goal && gd < (goal.near || 0.7);
+        const arrived = !detour && goal && gd < (goal.near || 0.7) && (goal.y === undefined || Math.abs(goal.y - p.y) < 1.2);
         if (from && (arrived || p.dirs.length)) aim(from.x, p.camY, from.z, dt, false);
         if (goal && (!arrived || goal.hunt)) {
           if (arrived && goal.hunt) { // go and find whoever is left
-            let b = null, bd = 1e9; for (const e of G.enemies) if (!e.dead && e.group === goal.hunt) { const d = flat(e, p); if (d < bd) { bd = d; b = e; } }
-            if (b) { gx = b.x; gz = b.z; }
+            let b = null, bd = 1e9; for (const e of G.enemies) if (!e.dead && (e.group === goal.hunt || e.awake)) { const d = flat(e, p) + (e.group === goal.hunt ? 0 : 50); if (d < bd) { bd = d; b = e; } }
+            if (b) { gx = b.x; gz = b.z; gy = b.type === 'drone' ? undefined : b.y; }
           }
-          const q = route(gx, gz);
+          const q = route(gx, gz, gy);
           if (q && Math.hypot(q.x - p.x, q.z - p.z) > 0.25) {
             if (!(from && p.dirs.length)) aim(q.x, p.camY, q.z, dt, false);
             wx = q.x - p.x; wz = q.z - p.z; going = true;

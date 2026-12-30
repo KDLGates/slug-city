@@ -42,7 +42,7 @@ const MapKit = (() => {
   const YAW = { N: 0, S: Math.PI, W: Math.PI / 2, E: -Math.PI / 2 }, SIDE = { N: 0, E: 3, S: 2, W: 1 };
   const KINDS = ['explore', 'skirmish', 'task', 'arena', 'holdout', 'boss', 'exit'];
   const FIGHT = ['arena', 'holdout', 'boss'];
-  const VERBS = ['say', 'talk', 'objective', 'wave', 'wake', 'open', 'close', 'unlock', 'blow', 'checkpoint', 'reward', 'quake', 'stinger', 'count', 'lift', 'hold', 'swap', 'topple', 'warp', 'flag'];
+  const VERBS = ['say', 'talk', 'objective', 'wave', 'wake', 'open', 'close', 'unlock', 'blow', 'checkpoint', 'reward', 'quake', 'stinger', 'count', 'lift', 'hold', 'swap', 'topple', 'drop', 'warp', 'flag'];
   const BOSSES = { boss: 'arena', richard: 'rich' }; // the names each boss calls its help by
 
   const linkSector = (l) => {
@@ -86,6 +86,24 @@ const MapKit = (() => {
       return { ...style, id: s.id + '_' + k, rect, f, c: s.c === undefined ? top + style.c : s.c };
     });
   };
+  // decks: { id, rect, y, thick, t, edge, under, rail: 'NESW', railT, legs } floors above the floor, y at the top.
+  // steps: { id, rect, from, to, dir, t } a free-standing flight onto one. Rails open by themselves where steps, stairs, another
+  // deck or a room's floor meets the edge.
+  const flight = (s) => {
+    const [x0, z0, x1, z1] = s.rect, d = s.dir, ew = d === 'E' || d === 'W', n = Math.max(1, Math.ceil(Math.abs(s.to - s.from) / 0.5 - 1e-6) - 1), len = (ew ? x1 - x0 : z1 - z0) / n;
+    return Array.from({ length: n }, (_, k) => { const a = d === 'W' || d === 'N' ? n - 1 - k : k; return { y: +(s.from + ((s.to - s.from) * (k + 1)) / (n + 1)).toFixed(3), rect: ew ? [x0 + a * len, z0, x0 + (a + 1) * len, z1] : [x0, z0 + a * len, x1, z0 + (a + 1) * len] }; });
+  };
+  const railsOf = (m, d) => {
+    const [x0, z0, x1, z1] = d.rect, near = 0.12, out = [];
+    const meets = [...(m.decks || []).filter((q) => q !== d).map((q) => [q.rect, q.y]), ...(m.steps || []).flatMap((s) => flight(s).map((q) => [q.rect, q.y])), ...sectorsOf(m).filter((s) => s.rect && !s.in).map((s) => [s.rect, s.f])].filter(([, y]) => Math.abs(y - d.y) <= 0.55);
+    for (const side of d.rail || '') {
+      const ns = side === 'N' || side === 'S', at = side === 'N' ? z0 : side === 'S' ? z1 : side === 'W' ? x0 : x1, a = ns ? x0 : z0, b = ns ? x1 : z1;
+      let bits = [[a, b]];
+      for (const [q] of meets) { const lo = ns ? q[1] : q[0], hi = ns ? q[3] : q[2]; if (lo > at + near || hi < at - near) continue; const u = ns ? q[0] : q[1], v = ns ? q[2] : q[3]; bits = bits.flatMap(([s, e]) => (v <= s || u >= e ? [[s, e]] : [[s, u], [v, e]])).filter(([s, e]) => e - s > 0.3); }
+      for (const [s, e] of bits) out.push({ side, x: ns ? (s + e) / 2 : at + (side === 'W' ? 0.05 : -0.05), z: ns ? at + (side === 'N' ? 0.05 : -0.05) : (s + e) / 2, r: ns ? 0 : 1, w: e - s });
+    }
+    return out;
+  };
   const sectorsOf = (m) => [
     ...m.rooms.map(room),
     ...(m.stairs || []).flatMap(stairs),
@@ -117,12 +135,24 @@ const MapKit = (() => {
         if (k === 'blow') need(m.links.some((l) => l.id === v && LINKS[l.type] && LINKS[l.type].crack), where + ': no breakable wall called ' + v);
         if (k === 'count' || k === 'hold' || k === 'objective') need(beats.has(v), where + ': no beat called ' + v);
         if (k === 'swap') need((m.props || []).some((p) => p.id === v.id) && v.t, where + ': no prop with id ' + v.id + ', or no texture to swap to');
+        if (k === 'drop') need((m.decks || []).some((d) => d.id === v), where + ': no deck called ' + v);
         if (k === 'topple') need((m.props || []).some((p) => p.id === v), where + ': no prop with id ' + v);
         if (k === 'lift') for (const q of [].concat(v)) need(lifts.has(q), where + ': no lift called ' + q);
       }
     };
     for (const p of m.props || []) { need(TYPES[p.type], 'unknown prop ' + p.type); acts(p.do, 'prop ' + p.type); }
     for (const [t] of m.pickups || []) need(PICK[t], 'unknown pickup ' + t);
+    const roomAt = (x, z) => m.rooms.filter((r) => { const q = r.rect || [Math.min(...r.poly.map((p) => p[0])), Math.min(...r.poly.map((p) => p[1])), Math.max(...r.poly.map((p) => p[0])), Math.max(...r.poly.map((p) => p[1]))]; return x > q[0] && x < q[2] && z > q[1] && z < q[3]; });
+    for (const d of m.decks || []) {
+      const w = 'deck ' + d.id; if (!d.id || !Array.isArray(d.rect) || typeof d.y !== 'number') { bad.push(w + ': needs id, rect and y'); continue; }
+      const under = roomAt((d.rect[0] + d.rect[2]) / 2, (d.rect[1] + d.rect[3]) / 2), r = under[under.length - 1]; need(r, w + ': no room under it'); if (!r) continue;
+      const gap = d.y - (d.thick || 0.25) - (r.f || 0), top = (r.c === undefined ? (r.f || 0) + ((STYLES[r.style] || {}).c || 9) : r.c) - d.y, sky = r.ct === null || (STYLES[r.style] || {}).ct === null;
+      need(gap >= 2.05, w + ': ' + gap.toFixed(2) + ' m under it, needs 2.05 to walk under'); need(sky || top >= 1.9, w + ': ' + top.toFixed(2) + ' m above it, needs 1.9');
+      need(Math.min(d.rect[2] - d.rect[0], d.rect[3] - d.rect[1]) >= 1.5, w + ': narrower than 1.5 m'); need(/^[NESW]*$/.test(d.rail || ''), w + ': rail is any of N, E, S, W');
+      for (const q of m.decks) if (q !== d && Math.min(q.rect[2], d.rect[2]) - Math.max(q.rect[0], d.rect[0]) > 0.01 && Math.min(q.rect[3], d.rect[3]) - Math.max(q.rect[1], d.rect[1]) > 0.01) bad.push(w + ' overlaps deck ' + q.id + ': one storey above the ground is all there is');
+    }
+    for (const s of m.steps || []) { const w = 'steps ' + s.id; need(Array.isArray(s.rect) && SIDE[s.dir] !== undefined && s.to > s.from, w + ': need rect, from, to and dir'); if (Array.isArray(s.rect)) { const n = flight(s).length, L = (s.dir === 'E' || s.dir === 'W' ? s.rect[2] - s.rect[0] : s.rect[3] - s.rect[1]) / n; need(L >= 0.5, w + ': treads of ' + L.toFixed(2) + ' m, need 0.5: make it longer'); } }
+    for (const b of m.beats) for (const f of b.foes || []) if (f[4] && f[4].on) need((m.decks || []).some((d) => d.id === f[4].on), 'beat ' + b.id + ': no deck called ' + f[4].on);
     for (const n of m.npcs || []) need(CAST[n.who], 'unknown person ' + n.who);
     for (const [n, w] of Object.entries(m.waves || {})) { foe(w.foes, 'wave ' + n); for (const v of w.via || []) need(closets.has(v), 'wave ' + n + ': no closet called ' + v); }
     for (const l of m.landings || []) if (l.machine) { const p = (m.props || []).find((q) => q.id === l.machine); need(p && (p.exit || p.type === 'bigdryer'), 'landing ' + l.id + ': no machine called ' + l.machine + ' that opens (exit: true)'); need(!m.beats.some((b) => (b.doors || []).includes(l.id) && b.kind !== 'arena'), 'landing ' + l.id + ': machines only serve arenas'); }
@@ -151,7 +181,8 @@ const MapKit = (() => {
   };
 
   // ---------------------------------------------------------------- building
-  const foe = ([type, x, z, face = 'W', o], beat) => E(type, x, z, YAW[face], { group: beat.id, ambush: beat.ambush ?? !!beat.seal, post: type === 'marksman', ...o });
+  // o.on: the deck he stands on
+  const foe = ([type, x, z, face = 'W', o], beat) => E(type, x, z, YAW[face], { ...(o && o.on ? { y: G.level.spec.decks.find((d) => d.id === o.on).y } : {}), group: beat.id, ambush: beat.ambush ?? !!beat.seal, post: type === 'marksman', ...o });
 
   const build = (m) => () => {
     // reserves wait until the player is in the room: one sent out to a fight started from the doorway was left behind the shutter
@@ -168,7 +199,7 @@ const MapKit = (() => {
       }
     }
     for (const c of m.closets || []) { doors[c.id] = new Door(c.id, { staff: true, auto: 2.5 }); via[c.id] = closet(c, m.rooms).point; }
-    for (const l of m.landings || []) via[l.id] = { x: l.at[0], z: l.at[1], small: l.small }; // where boarders come over the side
+    for (const l of m.landings || []) via[l.id] = { x: l.at[0], z: l.at[1], y: l.at[2], small: l.small }; // where boarders come over the side
     for (const l of m.lifts || []) lifts[l.id] = new Lift(l.id, l.to, l.speed, l.delay);
     // floors that move together belong to whatever works them: standing on one part must not send it back alone
     for (const q of [...(m.props || []), ...(m.triggers || []), ...m.beats.map((b) => ({ do: b.then }))]) for (const a of q.do || []) if (Array.isArray(a.lift)) for (const id of a.lift) lifts[id].fixed = true;
@@ -187,6 +218,7 @@ const MapKit = (() => {
       warp: ({ from, to }) => { const p = G.player; p.x += to[0] - from[0]; p.z += to[1] - from[1]; if (!G.world.find(p.x, p.z)) [p.x, p.z] = to; p.sec = G.world.find(p.x, p.z); p.y = G.world.fl(p.sec, p.x, p.z); p.vault = p.cover = null; G.projectiles = []; G.quake(0.7); G.onEnter(p.sec); },
       flag: (v) => { G.flags[v] = true; },
       topple: (v) => made[v].topple(),
+      drop: (v) => { for (const p of floors[v].splice(0)) p.destroy(); }, // a deck comes down, with its rails and legs
       hold: (v) => { if (!run.hold && !run.done[v]) { const b = beat(v), first = owed(b); if (first) return wait(b, first); run.hold = { b, t: 0, i: 0 }; for (const s of b.seal || []) if (doors[s]) doors[s].why = b.shut; G.setObjective(b.during ? v + '_on' : v); G.checkpoint(v); Snd.play('stinger'); } },
       count: (v) => { const b = beat(v), n = (run.count[v] = (run.count[v] || 0) + 1); if (n === b.need) { G.count = null; finish(b); } },
     };
@@ -209,6 +241,15 @@ const MapKit = (() => {
       if (next) G.setObjective(next.id, !!mate);
     };
 
+    const floors = {};
+    for (const d of m.decks || []) {
+      const [x0, z0, x1, z1] = d.rect, thick = d.thick || 0.25;
+      const F = (floors[d.id] = []);
+      F.push(S('deck', (x0 + x1) / 2, (z0 + z1) / 2, 0, { y: d.y - thick, w: x1 - x0, d: z1 - z0, thick, t: d.t, edge: d.edge, under: d.under, mat: d.mat }));
+      for (const q of railsOf(m, d)) F.push(S('rail', q.x, q.z, q.r, { y: d.y, w: q.w, t: d.railT, h: d.railH }));
+      if (d.legs) for (const x of [x0 + 0.3, ...Array.from({ length: Math.max(0, Math.round((x1 - x0) / 5) - 1) }, (_, i, n = Math.round((x1 - x0) / 5)) => x0 + (x1 - x0) * (i + 1) / n), x1 - 0.3]) for (const z of z1 - z0 > 1 ? [z0 + 0.3, z1 - 0.3] : [(z0 + z1) / 2]) { const s = G.world.find(x, z); if (s) F.push(S('leg', x, z, 0, { h: d.y - thick - G.world.fl(s, x, z), t: typeof d.legs === 'string' ? d.legs : undefined })); }
+    }
+    for (const s of m.steps || []) for (const q of flight(s)) S('deck', (q.rect[0] + q.rect[2]) / 2, (q.rect[1] + q.rect[3]) / 2, 0, { y: s.from, w: q.rect[2] - q.rect[0], d: q.rect[3] - q.rect[1], thick: q.y - s.from, t: s.t || 'metalfloor', edge: s.edge || 'metal', under: 'black' });
     for (const p of m.props || []) {
       const { type, at, r = 0, do: does, id, float, ...o } = p;
       const q = S(type, at[0], at[1], r, does ? { ...o, act: () => act(does) } : o);
@@ -300,7 +341,7 @@ const MapKit = (() => {
     function recall(b) {
       for (const e of G.enemies) {
         if (e.group !== b.id || e.dead || e.sec.id === b.room || e.sec.in === b.room || e.sec.of === b.room) continue;
-        e.x = e.home.x; e.z = e.home.z; e.sec = G.world.find(e.x, e.z); e.y = G.world.fl(e.sec, e.x, e.z); e.path = null;
+        e.x = e.home.x; e.z = e.home.z; e.sec = G.world.find(e.x, e.z); e.y = e.home.y ?? G.world.fl(e.sec, e.x, e.z); e.path = null;
       }
     }
   };
@@ -324,9 +365,9 @@ const MapKit = (() => {
   const warps = (m) => [...(m.props || []), ...(m.triggers || []), ...m.beats.map((b) => ({ do: b.then }))].flatMap((q) => (q.do || []).filter((a) => a.warp).map((a) => a.warp.to));
   const route = (m) => async (g, w) => {
     for (const b of m.beats) {
-      for (const [k, x, z] of b.before || []) await g(b.id + ' ' + k, x, z);
-      await g(b.id, b.at[0], b.at[1]);
-      for (const [x, z, how = 'use', sx = x, sz = z] of b.use || []) { await g(b.id + ' use', sx, sz); pUse(how, x, z); }
+      for (const [k, x, z, y] of b.before || []) await g(b.id + ' ' + k, x, z, { y });
+      await g(b.id, b.at[0], b.at[1], { y: b.at[2] });
+      for (const [x, z, how = 'use', sx = x, sz = z, sy] of b.use || []) { await g(b.id + ' use', sx, sz, { y: sy }); pUse(how, x, z); }
       if (b.kind === 'arena') w(b.id, await PT.hold(() => G.flags['done_' + b.id], 240, b.id)); // the shutters lift a moment after the last squad falls
       else if (b.kind === 'holdout' || b.kind === 'task') w(b.id, await PT.hold(() => G.flags['done_' + b.id], (b.secs || 30) + 120, b.id));
       else if (b.kind === 'boss') w(b.id, await PT.hold(() => G.bossE.dead, 300, b.id));

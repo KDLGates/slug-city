@@ -51,11 +51,13 @@ Arenas, holdouts and bosses are **fights**.
 | P3 | each fight asks at least as much as the one before (threat) | yes | yes |
 | P4 | quiet beats with nothing to find (no pickup, secret, toy or line) | none | none |
 | K1 | locked doors whose key cannot be had before them | none | none |
+| K2 | fights that can be walked or climbed round | none | none |
 | L1 | rooms that overlap | none | none |
 | L2 | props, pickups or enemies outside the map | none | none |
 | L3 | overlaps, gaps, or anything that spawns inside something | none | none |
 | L4 | ground or pickups that cannot be reached, fittings off their wall | none | none |
 | L5 | low outdoor walls with the back of another room showing over them | none | none |
+| L6 | taps, switches and signs with no wall behind them | none | none |
 | N1 | letters in the name, so it fits the screen | 1–18 | 1–18 |
 | V1 | parts the kit does not know, or names that point at nothing | none | none |
 
