@@ -5,12 +5,13 @@
 //
 // 1. Tell a friend: you take the wheel of the PEARL NECKLACE, blow the horn, and fight the last fight at sea, with the
 //    lighthouse you have been walking towards all level sliding away behind you.
-// 2. New in each room: the lobby (bellhops ride luggage carts at you), the court (a pool to be kicked into, a gallery to hold),
-//    the suite (a heart-shaped bed, and the whole floor awake once you have the key), the bait shop (rockets and a view of the
-//    next half hour), the pier (snipers in a straight line, water on both sides), the light (an arena with a tower in it that
-//    blinds and shows by turns), the boat (nowhere to back off to).
-// 3. Best spots. Court: the gallery, until carts come along it from the stairs. Light: behind the tower, until they come round
-//    both sides of it. Boat: the poop, until boarders come over the rail beside it.
+// 2. New in each room: the lobby (bellhops ride luggage carts at you, one more waits on the landing), the court (a pool to be
+//    kicked into, and a gallery round three sides to fight along or under), the suite (a heart-shaped bed, and the whole floor
+//    awake once you have the key), the bait shop (rockets and a view of the next half hour), the pier (snipers in a straight
+//    line, a loading stage to go over or round, a net of cod to drop), the light (an arena with a tower in it that blinds and
+//    shows by turns, a ring four metres up), the boat (nowhere to back off to but up).
+// 3. Best spots. Court: the gallery, until they come along it from the linen room. Light: the ring, until they come over the
+//    bridge. Boat: the flybridge, until boarders land on it.
 // 4. Tells: a television left on behind a wardrobe; a flare burning on a raft; both are in plain view of the way through.
 // 5. Slugs on expenses: nobody signs a real name, and the sausages go out by boat at night.
 // ================================================================
@@ -47,7 +48,7 @@
       { id: 'lobby', style: 'lounge', rect: [5, 2, 19, 17], c: 6.4, ft: 'shag', ct: 'ceil', wt: 'wpmotel', light: [0.8, 0.66, 0.5] },
       { id: 'mgr', style: 'office', rect: [6, -9, 15, 1], c: 3 },
       // the court: a sunk garden three steps down, the pool in the middle of it, and two storeys of motel looking on
-      { id: 'court', rect: [20, -12, 51, 22], c: 4.6, high: { N: [7.5, 'snugwall'], W: [7.5, 'snugwall'], S: [7.5, 'snugwall'] }, ft: 'sidewalk', ct: null, wt: 'snugwall', light: [0.46, 0.44, 0.6] },
+      { id: 'court', rect: [20, -12, 51, 22], c: 4.6, high: { N: [7.5, 'snugwall'], W: [7.5, 'snugwall'], S: [7.5, 'snugwall'] }, ft: 'sidewalk', ct: null, wt: 'snugwall', light: [0.62, 0.56, 0.72] },
       { id: 'step1', in: 'court', rect: [24.8, -6.4, 47, 17.2], f: -0.5, c: 4.6, ft: 'concrete', ct: null, wt: 'snugwall', loT: 'pooltile', light: [0.48, 0.47, 0.62] },
       { id: 'step2', in: 'step1', rect: [25.7, -5.5, 46.1, 16.3], f: -1, c: 4.6, ft: 'sidewalk', ct: null, wt: 'snugwall', loT: 'pooltile', light: [0.48, 0.5, 0.64] },
       { id: 'pool1', in: 'step2', rect: [30, 0, 41, 10.4], f: -1.5, c: 4.6, ft: 'pooltile', ct: null, wt: 'pooltile', loT: 'pooltile', light: [0.5, 0.74, 0.84] },
