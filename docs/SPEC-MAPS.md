@@ -139,7 +139,7 @@ Threat per enemy (R1) climbs through the episode. Bot runs on normal:
 | E1M1 Last Call | 5.1 min, 0 deaths, 1.3 close | 7.1 min, 0.6 deaths, 7.3 close | 4.9 min, 0 deaths, 0.8 close |
 | E1M2 The Wet Spot | 4.3 min, 0 deaths, 1.3 close | 6.0 min, 2.6 deaths, 7.5 close | 4.0 min, 0 deaths, 0.4 close |
 | E1M3 Snug Harbor | 4.5 min, 0.1 deaths, 1.6 close | 6.6 min, 2.9 deaths, 10.1 close | 4.5 min, 0 deaths, 0.9 close |
-| E1M4 Big Richard's | 5.2 min, 0.5 deaths, 2.3 close | 7.1 min, 3.0 deaths, 9.8 close | 4.5 min, 1.0 deaths, 1.9 close |
+| E1M4 Big Richard's | 5.4 min, 0.6 deaths, 2.4 close | 7.4 min, 2.6 deaths, 8.3 close | 5.2 min, 1.3 deaths, 2.8 close |
 
 The regular bot on the other difficulties (5 runs each):
 
@@ -148,7 +148,7 @@ The regular bot on the other difficulties (5 runs each):
 | E1M1 | 5.1 min, 0 deaths, 0 close | 5.8 min, 2.2 deaths, 5.8 close |
 | E1M2 | 4.6 min, 0 deaths, 0 close | 4.6 min, 1.8 deaths, 6.8 close |
 | E1M3 | 4.4 min, 0 deaths, 0.2 close | 4.6 min, 1.8 deaths, 6.4 close |
-| E1M4 | 4.2 min, 0 deaths, 0 close | 5.9 min, 4.4 deaths, 8.6 close |
+| E1M4 | 5.3 min, 0 deaths, 0.6 close | 6.2 min, 5.8 deaths, 10.2 close |
 
 Every run finished. Three figures miss the length targets: The Wet Spot on normal (4.3 min against 4.5), and The Wet Spot and Snug Harbor on
 hard (4.6 against 5). Bots do not explore, so people should take longer.
