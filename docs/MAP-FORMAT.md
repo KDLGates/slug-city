@@ -45,6 +45,10 @@ Any sector field (`ft`, `ct`, `wt`, `loT`, `light`, `c`…) set on a room or lif
 `skin` (the door's texture). `ct: null` is open sky, and `c` is then how high the walls stand. A room given both `poly` and `rect` has the poly's
 outline, and closets measure from the rect. Lifts also take `poly`, `in` and `delay` (seconds before moving).
 
+`high: { W: 6, S: [4, 'stucco'] }` builds up one side of an outdoor room (its height, then a texture if it differs). Everything is drawn, so a
+low wall with a building behind it shows that building's back in empty space (rule L5): build that side up, and keep it low where the view is
+sky or sea. `outside: true` marks a room or link meant to be seen from outside, such as a boat.
+
 **A room in parts:** `of: roomId` on a room or lift makes it part of that room. Entering any part counts once, and a fight there covers them all.
 **Belts:** `load: true` on a `conveyor` sends meat along it, as far as its `grinder`.
 
@@ -62,7 +66,7 @@ outline, and closets measure from the rect. Lifts also take `poly`, `in` and `de
 | `staff` | only script and enemies use it |
 | `hidden` | a shelf that is a door |
 | `seal` | a shutter the story lowers and raises |
-| `break`, `bigbreak` | a cracked wall an explosion opens |
+| `break`, `bigbreak` | a cracked wall the player's explosives open. With `scripted: true` only the story opens it, and it looks like the wall around it: cracks are a promise to the player |
 
 ## Contents
 

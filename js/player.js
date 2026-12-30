@@ -203,7 +203,7 @@ class Player {
         if (h.kind === 'prop') { h.dx = f[0]; h.dz = f[1]; h.prop.hit(35, h, 'kick'); hit = true; break; }
         if (h.kind === 'wall') wall = h;
       }
-      if (!hit && wall) { const nb = wall.wall.nb, d = nb && G.doors.find((d) => d.sec === nb); if (d) d.kick(); hit = true; for (const b of G.breakwalls) if (!b.broken && nb === b.sec) b.poke(); }
+      if (!hit && wall) { const nb = wall.wall.nb, d = nb && G.doors.find((d) => d.sec === nb); if (d) d.kick(); hit = true; for (const b of G.breakwalls) if (!b.broken && !b.scripted && nb === b.sec) b.poke(); }
     }
     if (hit) { Snd.play('kickhit'); this.shake += 0.18; if (this.ground) { this.vx -= f[0] * 1.5; this.vz -= f[1] * 1.5; } G.noise(this.x, this.z, 9); }
   }

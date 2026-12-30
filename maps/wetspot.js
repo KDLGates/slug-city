@@ -47,7 +47,7 @@ MapKit.register({
     { id: 'boiler', style: 'factory', rect: [71, -6, 95, 22], poly: [[75, -6], [91, -6], [95, -2], [95, 18], [91, 22], [75, 22], [71, 18], [71, -2]], c: 9, light: [0.66, 0.46, 0.34] },
     { id: 'plinthA', in: 'boiler', style: 'factory', rect: [77, 2, 89, 14], f: 0.5, c: 9, loT: 'hazard', light: [0.76, 0.48, 0.3] },
     { id: 'plinthB', in: 'plinthA', style: 'factory', rect: [78.4, 3.4, 87.6, 12.6], f: 1, c: 9, loT: 'hazard', light: [0.84, 0.5, 0.28] },
-    { id: 'alley', style: 'lot', rect: [96, -2, 110, 18], c: 5 },
+    { id: 'alley', style: 'lot', rect: [96, -2, 110, 18], c: 5, high: { W: 9, N: 7.4, S: 7.4 } },
   ],
   stairs: [{ id: 'gs', rect: [62, 8.6, 65, 12.6], from: 0, to: 1.9, dir: 'N', style: 'factory', c: 5.2 }],
   // the bath fills: both pools, the steps out of them, and the duck on top of it all

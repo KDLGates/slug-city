@@ -35,7 +35,7 @@ Left alone, a map comes out as boxes in a row with a door between each. Decide t
 - **A landmark** that names the place, seen from three or more beats and reached at the end. From one screenshot a stranger should be able to say where this is.
 - **No two rooms alike:** vary size, outline (use `poly`), ceiling, floor height and light. Outdoors, indoors, tight, tall.
 - **A real second level** in at least one fight that the player can get to, fight from, and be chased off.
-- **Open sky where the place is open.** A lot, a pier or a field walled in by tall brick reads as a courtyard. Low walls, fences, a far skyline.
+- **Open sky where the place is open.** A lot, a pier or a field walled in by tall brick reads as a courtyard. Low walls, fences, a far skyline. But a low wall shows whatever is behind it: build up the sides that have a building behind (`high`), and stand on every roof and look all the way round.
 - **The landmark is seen before it matters.** In trials the set piece was often hidden until the last beat.
 - **Light to read by.** Dark is mood; black is a fault. Put a lamp where the next way is and where enemies come from.
 

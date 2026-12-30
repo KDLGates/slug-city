@@ -57,7 +57,7 @@ function fireBullet(ox, oy, oz, dx, dy, dz, o) {
       const q = h.prop; h.dx = dx; h.dz = dz;
       q.hit(dmg, h, 'bullet');
       if (q.pen && o.pen && i < 3) { dmg *= o.pen; skip.add(q); continue; }
-    } else if (h.kind === 'wall' && h.wall && h.wall.nb) for (const b of G.breakwalls) if (!b.broken && b.sec === h.wall.nb) b.poke();
+    } else if (h.kind === 'wall' && h.wall && h.wall.nb) for (const b of G.breakwalls) if (!b.broken && !b.scripted && b.sec === h.wall.nb) b.poke();
     if (o.src === 'player') for (const e of G.enemies) if (!e.dead && Math.hypot(e.x - h.x, e.z - h.z) < 1.6) e.suppress = Math.min(2, (e.suppress || 0) + 0.35);
     break;
   }

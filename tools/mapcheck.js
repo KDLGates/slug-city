@@ -165,6 +165,34 @@ window.MapCheck = (() => {
     rule(out, 'W2', 'beats that cannot be reached without a hazard floor ' + wet.join(' '), wet.length, 0, 0);
   };
 
+  // Everything is drawn, seen through a doorway or not, so a wall too low to hide the next building shows that building's back
+  // standing in empty space. From where the player can stand under the sky, level or looking up: which walls do that, and from
+  // how many places. A sector with `outside: true` is meant to be looked at from outside (a boat).
+  const behind = (W) => {
+    const backs = [], out = new Map();
+    for (const s of W.sectors) if (!s.outside) for (const w of s.walls) { const c = w.top || s.c; if (!w.nb) backs.push([w, s.f, c, s]); else if (w.nb.c < c && !(w.nb.sky && s.sky)) backs.push([w, w.nb.c, c, s]); }
+    for (const s of W.sectors) {
+      if (!s.sky || s.hurt || s.drown) continue;
+      const xs = s.loops[0].map((p) => p[0]), zs = s.loops[0].map((p) => p[1]);
+      for (let x = Math.min(...xs) + 0.4; x < Math.max(...xs) - 0.3; x += 2) for (let z = Math.min(...zs) + 0.4; z < Math.max(...zs) - 0.3; z += 2) {
+        if (!W.inside(s, x, z)) continue;
+        const y = W.fl(s, x, z) + 1.65, saw = new Map();
+        for (let a = 0; a < 40; a++) for (const up of [0, 0.1, 0.25, 0.5]) {
+          const dx = Math.sin(a / 40 * TAU) * Math.cos(up), dz = Math.cos(a / 40 * TAU) * Math.cos(up), dy = Math.sin(up), h = W.ray(x, y, z, dx, dy, dz, 200, { sector: s, noProps: true });
+          if (h.kind !== 'sky' || h.sector.outside) continue;
+          for (const [w, y0, y1, b] of backs) {
+            const dn = dx * w.nx + dz * w.nz; if (dn < 1e-6) continue;
+            const t = ((w.ax - x) * w.nx + (w.az - z) * w.nz) / dn; if (t < h.t + 0.05) continue;
+            const al = (x + dx * t - w.ax) * w.nz - (z + dz * t - w.az) * w.nx, yy = y + dy * t;
+            if (al >= 0 && al <= w.len && yy >= y0 && yy <= y1) { const k = h.sector.id + ' shows ' + b.id; saw.set(k, (saw.get(k) || 0) + 1); break; }
+          }
+        }
+        for (const [k, n] of saw) if (n > 2) out.set(k, (out.get(k) || 0) + 1); // a sliver at a corner is no matter
+      }
+    }
+    return out;
+  };
+
   const check = (i) => {
     const L = LEVELS[i], Z = SIZE[L.size || 'level'], out = [];
     // new means not met in the shipped levels before this one; a map that is not one of the four comes after them all
@@ -179,6 +207,7 @@ window.MapCheck = (() => {
       const ports = new Set(L.spec.links.filter((l) => l.type === 'barred' || l.type === 'window' && L.spec.rooms.filter((q) => q.rect && q.rect[0] < l.rect[2] && q.rect[2] > l.rect[0] && q.rect[1] <= l.rect[3] && q.rect[3] >= l.rect[1]).every((q) => (l.f || 0) - (q.f || 0) >= 1.8)).map((l) => l.id));
       const cut = [...r.unreachable.filter((id) => !ports.has(id)), ...Object.keys(r.walkableButCutOff).filter((id) => !lifted.has(id) && !ports.has(id)), ...r.pickupsOutOfReach, ...r.offWall].map(String);
       rule(out, 'L4', 'places or pickups that cannot be reached, or fittings off the wall ' + cut.join(' '), cut.length, 0, 0);
+      const back = [...behind(G.world)].map(([k, n]) => k + ' x' + n); rule(out, 'L5', 'low walls that show the back of the scenery ' + back.join(', '), back.length, 0, 0);
       walkRules(out, L.spec);
     }
     rule(out, 'F1', 'fights', ar.length, ...Z.F1);

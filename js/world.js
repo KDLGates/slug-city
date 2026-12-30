@@ -84,6 +84,9 @@ class World {
     for (const w of edges.values()) {
       const o = edges.get(key([w.bx, w.bz], [w.ax, w.az]));
       if (o) w.nb = o.s;
+      // high: { W: 6 } or { W: [6, 'stucco'] }: one side built up past the rest, for a room with a building on that side and a view on another
+      const side = Math.abs(w.nx) > Math.abs(w.nz) ? (w.nx > 0 ? 'W' : 'E') : w.nz > 0 ? 'N' : 'S', h = w.s.high && w.s.high[side];
+      w.top = h ? h[0] || h : null; w.tex = (h && h[1]) || null;
     }
   }
   fl(s, x, z) { return s.fs ? s.f + s.fs[0] * (x - s.fs[2]) + s.fs[1] * (z - s.fs[3]) : s.f; }
@@ -140,7 +143,7 @@ class World {
         const hx = ox + dx * tw, hz = oz + dz * tw;
         if (y >= this.fl(nb, hx, hz) && y <= nb.c) { s = nb; t0 = tw; continue; }
         if (nb.sky && s.sky && y > nb.c) { s = nb; t0 = tw; continue; }
-      } else if (s.sky && y > s.c) { hit = { t: tw, kind: 'sky', nx: wall.nx, ny: 0, nz: wall.nz, mat: 'none', sector: s }; break; }
+      } else if (s.sky && y > (wall.top || s.c)) { hit = { t: tw, kind: 'sky', nx: wall.nx, ny: 0, nz: wall.nz, mat: 'none', sector: s }; break; }
       hit = { t: tw, kind: 'wall', nx: wall.nx, ny: 0, nz: wall.nz, mat: matOf((nb && nb.upT) || s.wt), sector: s, wall };
       break;
     }

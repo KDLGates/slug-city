@@ -23,9 +23,9 @@
     quips: ['THE WURST IS OVER.', 'LINKED, SMOKED AND STUFFED.', 'CONTENTS MAY VARY.', 'NOW THAT IS GROUND CHUCK.', 'HOLD THE MUSTARD.', 'BEST SERVED MESSY.'],
     marks: [['wharf', 'gr_tyre', -6, 8, 4], ['gift', 'gr_outline', 10.4, 11.4, 1.6]],
     rooms: [
-      { id: 'wharf', rect: [-32, 0, 6, 16], c: 5, ft: 'planks', ct: null, wt: 'factory', light: night, grime: 'street' },
+      { id: 'wharf', rect: [-32, 0, 6, 16], c: 5, high: { E: 8, N: 5.4 }, ft: 'planks', ct: null, wt: 'factory', light: night, grime: 'street' },
       { id: 'jetty', rect: [-14, 16, -8, 28], c: 1.35, ft: 'planks', ct: null, wt: 'planks', loT: 'darkwood', light: night },
-      { id: 'seaW', rect: [-32, 16, -14, 36], ...sea }, { id: 'seaE', rect: [-8, 16, 6, 36], ...sea },
+      { id: 'seaW', rect: [-32, 16, -14, 36], ...sea }, { id: 'seaE', rect: [-8, 16, 6, 36], ...sea, high: { E: [8, 'factory'] } },
       { id: 'gift', rect: [7, 1, 20, 15], c: 3.5, ft: 'floortile', ct: 'ceil', wt: 'meatwall', light: [0.86, 0.76, 0.66], grime: 'shop' },
       { id: 'souvenir', rect: [11, -5, 19, 0], c: 2.8, ft: 'concrete', ct: 'ceildark', wt: 'brick', light: [0.6, 0.46, 0.36], secret: true, tell: 'a hum and a draught behind the gift shop shelves' },
       { id: 'plant', rect: [21, -7, 53, 23], poly: [[21, -7], [53, -7], [53, 9], [48.4, 9], [48.4, 18.6], [33, 18.6], [33, 23], [21, 23]], ...fact, light: [0.62, 0.52, 0.48] },

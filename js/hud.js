@@ -92,7 +92,7 @@ const HUD = {
   },
   drawMap(W, H, k) {
     const c = this.c, p = G.player, z = 5.2 * k, X = (x) => W / 2 + (x - p.x) * z, Y = (y) => H / 2 + (y - p.z) * z; c.fillStyle = 'rgba(8,6,14,0.72)'; c.fillRect(0, 0, W, H); c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
-    for (const s of G.world.sectors) { if (!s.seen) continue; for (const w of s.walls) { const solid = !w.nb, door = w.nb && (w.nb.upT || s.upT); if (!solid && !door && Math.abs(w.nb.f - s.f) < 0.1) continue; c.strokeStyle = solid ? '#e8b860' : door ? '#5a90ff' : '#6e6a7c'; c.beginPath(); c.moveTo(X(w.ax), Y(w.az)); c.lineTo(X(w.bx), Y(w.bz)); c.stroke(); } }
+    for (const s of G.world.sectors) { if (!s.seen) continue; for (const w of s.walls) { const solid = !w.nb || (!w.nb.upT && w.nb.openC !== undefined && w.nb.c - w.nb.f < 0.1), door = w.nb && (w.nb.upT || s.upT); if (!solid && !door && Math.abs(w.nb.f - s.f) < 0.1) continue; c.strokeStyle = solid ? '#e8b860' : door ? '#5a90ff' : '#6e6a7c'; c.beginPath(); c.moveTo(X(w.ax), Y(w.az)); c.lineTo(X(w.bx), Y(w.bz)); c.stroke(); } }
     c.fillStyle = '#7a4a26'; for (const q of G.world.props) if (q.solid && q.alive && q.sec.seen) c.fillRect(X(q.x0), Y(q.z0), (q.x1 - q.x0) * z, (q.z1 - q.z0) * z);
     c.fillStyle = '#ff5040'; for (const e of G.enemies) if (!e.dead && e.awake && e.lostT < 3) c.fillRect(X(e.x) - 2, Y(e.z) - 2, 4, 4);
     c.strokeStyle = '#80ffa0'; const a = p.yaw, fx = fwdX(a), fz = fwdZ(a); c.beginPath(); c.moveTo(W / 2 - fx * 4 * k - fz * 3 * k, H / 2 - fz * 4 * k + fx * 3 * k); c.lineTo(W / 2 + fx * 6 * k, H / 2 + fz * 6 * k); c.lineTo(W / 2 - fx * 4 * k + fz * 3 * k, H / 2 - fz * 4 * k - fx * 3 * k); c.stroke(); c.restore();

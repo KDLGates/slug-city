@@ -15,15 +15,15 @@
 // 5. The slugs run the neighbourhood from the cellar behind the bar. Salt is the house joke, and the house weapon.
 //
 // The way through: east down the alley and 9th, south to the shop, back up into the bar, north through the kitchen, east for
-// the key, west over the roof, down into the yard and north into the den. The shaker is in sight for the first eight beats.
+// the key, west over the roof, down into the yard and north into the den. The shaker is in sight from 9th until it falls.
 // ================================================================
 MapKit.register({
   id: 'E1M1', name: 'LAST CALL', par: '10:00', rain: 0.2, loud: [33, 0, 58, 22], music: 0, looks: ['goon', 'goonb'],
   won: 'The Don is a stain, but his ledger survived. Every dirty dollar on 9th goes through one place: THE WET SPOT. Laundromat in front, bathhouse in back, happy endings by appointment.',
   start: [-26, 11.5, 'E'], keyObj: { blue: 'roof' },
   rooms: [
-    { id: 'alley', style: 'lot', rect: [-28, 9, -13, 14], c: 7 },
-    { id: 'lane', style: 'lot', rect: [-13, 2, -3, 22], c: 6 },
+    { id: 'alley', style: 'lot', rect: [-28, 9, -13, 14], c: 9 },
+    { id: 'lane', style: 'lot', rect: [-13, 2, -3, 22], c: 9 },
     { id: 'street', style: 'lot', rect: [-2, 0, 32, 20], c: 9, wt: 'brick', band: [4, 'facadeA'] },
     { id: 'stoop', style: 'street', rect: [6, 20, 21, 24], f: 1.1, c: 9, loT: 'concrete' },
     { id: 'ramp', style: 'street', rect: [21, 20, 26, 24], c: 9, slope: { dir: 'W', rise: 1.1 }, ft: 'metalfloor' },
@@ -39,11 +39,11 @@ MapKit.register({
     { id: 'larder', style: 'cold', rect: [44, -17, 52, -12], secret: true, tell: 'cold light and dripping behind cracked tiles' },
     { id: 'office', style: 'office', rect: [53, -11, 63, -1], wt: 'wainscot', ft: 'carpet' },
     { id: 'backhall', style: 'back', rect: [37, -15, 42, -12] },
-    { id: 'roof', style: 'roof', rect: [4, -16, 26, 0], f: 4.5, c: 5.8 },
+    { id: 'roof', style: 'roof', rect: [4, -16, 26, 0], f: 4.5, c: 9, band: [5.9, 'facadeA'] },
     { id: 'landing', style: 'roof', rect: [22, -20, 26, -16], f: 4.5, c: 5.8, ft: 'metalfloor' },
-    { id: 'yard', style: 'lot', rect: [-6, -34, 38, -16], poly: [[-6, -34], [38, -34], [38, -16], [34, -16], [34, -20], [22, -20], [22, -16], [-6, -16]], c: 8, wt: 'brickd', band: [4, 'facadeC'] },
-    { id: 'dock', style: 'lot', rect: [-13, -34, -6, -20], f: 1.2, c: 8, ft: 'concrete', loT: 'hazard' },
-    { id: 'dockramp', style: 'lot', rect: [-13, -20, -6, -16], c: 8, ft: 'metalfloor', slope: { dir: 'N', rise: 1.2 } },
+    { id: 'yard', style: 'lot', rect: [-6, -34, 38, -16], poly: [[-6, -34], [38, -34], [38, -16], [34, -16], [34, -20], [22, -20], [22, -16], [-6, -16]], c: 9, wt: 'brickd', band: [4, 'facadeC'] },
+    { id: 'dock', style: 'lot', rect: [-13, -34, -6, -20], f: 1.2, c: 9, ft: 'concrete', loT: 'hazard' },
+    { id: 'dockramp', style: 'lot', rect: [-13, -20, -6, -16], c: 9, ft: 'metalfloor', slope: { dir: 'N', rise: 1.2 } },
     { id: 'cellar', style: 'nest', rect: [6, -46, 24, -36], poly: [[9, -46], [21, -46], [24, -43], [24, -36], [6, -36], [6, -43]], c: 4.2, wt: 'brick', ct: 'ceildark', light: [0.6, 0.62, 0.44] },
     { id: 'den', style: 'nest', rect: [0.6, -71.9, 29.4, -47.5], poly: [[7, -71.9], [23, -71.9], [29.4, -65.5], [29.4, -53.9], [23, -47.5], [7, -47.5], [0.6, -53.9], [0.6, -65.5]], f: -0.5, c: 10, light: [0.9, 1, 0.76], fx: 'pulse' },
     { id: 'pool', in: 'den', style: 'nest', poly: [[12.6, -62.3], [17.4, -62.3], [19, -60.7], [19, -57.5], [17.4, -55.9], [12.6, -55.9], [11, -57.5], [11, -60.7]], f: -0.9, c: 10, ft: 'slime', ffx: 1, hurt: 14, light: [0.7, 0.9, 0.4] },
@@ -56,7 +56,7 @@ MapKit.register({
     { id: 'steps', rect: [3, 20, 6, 24], from: 0, to: 1.1, dir: 'E', style: 'street', c: 9 },
     { id: 'galstair', rect: [33, 18, 38, 22.5], from: 0, to: 2.2, dir: 'E', style: 'lounge', c: 5.4 },
     { id: 'backstair', rect: [27, -15, 37, -12], from: 0, to: 4.5, dir: 'W' },
-    { id: 'escape', rect: [26, -20, 34, -16], from: 0, to: 4.5, dir: 'W', style: 'lot', c: 8 },
+    { id: 'escape', rect: [26, -20, 34, -16], from: 0, to: 4.5, dir: 'W', style: 'lot', c: 9 },
   ],
   links: [
     { id: 'laneway', rect: [-3, 9, -2, 14], type: 'open', ft: 'asphalt', wt: 'brickd' },
@@ -155,7 +155,7 @@ MapKit.register({
   },
   cameras: [{ name: '9TH STREET', x: -1.4, y: 5.4, z: 1, yaw: -2.0, pitch: -0.35 }, { name: 'THE SALT LICK', x: 57.4, y: 4.8, z: 1, yaw: 2.4, pitch: -0.35 }, { name: 'THE YARD', x: 37, y: 6, z: -33, yaw: 2.2, pitch: -0.35 }, { name: 'THE CELLAR??', x: 31, y: 6, z: -70, yaw: 1.9, pitch: -0.4 }],
   triggers: [
-    { on: { zone: [-20, 9, -14, 14] }, do: [{ say: 'BIG SHAKER UP THERE. SOMEBODY IS COMPENSATING.' }] },
+    { on: { zone: [0, 12, 4, 20] }, do: [{ say: 'BIG SHAKER UP THERE. SOMEBODY IS COMPENSATING.' }] },
     { on: { enter: 'wc' }, do: [{ say: 'OCCUPIED! ...NEVER MIND.' }] }, { on: { enter: 'larder' }, do: [{ say: 'COLD CUTS. DO NOT ASK WHO.' }] },
     { on: { kill: 'office' }, do: [{ say: 'BLUE CARD, ON THE DESK. HE LEFT IT FOR ME.' }] },
     { on: { done: 'bar' }, do: [{ talk: [['DEE', 'KITCHEN IS OPEN. ROOF IS PAST THE BLUE DOOR.'], ['YOU', 'WHAT IS ON THE ROOF?'], ['DEE', 'ELEVEN METRES OF SALT ON TWO OLD CABLES, HANDSOME.']] }] },

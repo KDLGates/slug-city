@@ -55,6 +55,7 @@ Arenas, holdouts and bosses are **fights**.
 | L2 | props, pickups or enemies outside the map | none | none |
 | L3 | overlaps, gaps, or anything that spawns inside something | none | none |
 | L4 | ground or pickups that cannot be reached, fittings off their wall | none | none |
+| L5 | low outdoor walls with the back of another room showing over them | none | none |
 | N1 | letters in the name, so it fits the screen | 1–18 | 1–18 |
 | V1 | parts the kit does not know, or names that point at nothing | none | none |
 

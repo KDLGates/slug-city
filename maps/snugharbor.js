@@ -18,7 +18,7 @@
   // the same boat twice: once at the quay, once in open water
   const O = [0, 62], sea = { ct: null, wt: 'planks', light: [0.42, 0.46, 0.64] };
   const hull = (n, [dx, dz], of) => {
-    const R = (a, b, c, d) => [a + dx, b + dz, c + dx, d + dz], deck = { of, c: 1.3, ft: 'planks', loT: 'hull', ...sea };
+    const R = (a, b, c, d) => [a + dx, b + dz, c + dx, d + dz], deck = { of, outside: true, c: 1.3, ft: 'planks', loT: 'hull', ...sea };
     return [
       { id: 'aft' + n, ...deck, of: undefined, rect: R(122, 3, 134, 13), f: 0.4, c: 4.2 },
       { id: 'poop' + n, in: 'aft' + n, ...deck, of: undefined, rect: R(122.6, 4, 126, 12), f: 0.9, ft: 'stagewood' },
@@ -41,7 +41,7 @@
     quips: ['CHECKED OUT.', 'DO NOT DISTURB. TOO LATE.', 'HE WAS PAID UP TO THE HOUR.', 'LEAVE THE TIP ON THE DRESSER.', 'CONTINENTAL BREAKFAST. OF PAIN.', 'MAN OVERBOARD. OH WELL.'],
     marks: [['park', 'gr_tyre', -6, 8, 4], ['r12', 'gr_outline', 25, -15, 1.6]],
     rooms: [
-      { id: 'park', style: 'lot', rect: [-20, 0, 4, 18], c: 3.4, wt: 'stucco', band: undefined, light: [0.42, 0.4, 0.56] },
+      { id: 'park', style: 'lot', rect: [-20, 0, 4, 18], c: 3.4, high: { E: 6.4 }, wt: 'stucco', band: undefined, light: [0.42, 0.4, 0.56] },
       { id: 'lobby', style: 'lounge', rect: [5, 2, 19, 17], c: 3.6, ft: 'shag', ct: 'ceil', wt: 'wpmotel', light: [0.8, 0.66, 0.5] },
       { id: 'mgr', style: 'office', rect: [6, -9, 15, 1], c: 3 },
       { id: 'court', rect: [20, -10, 51, 18.4], poly: [[20, -6], [47, -6], [47, -10], [51, -10], [51, 18.4], [40, 18.4], [40, 14.6], [32, 14.6], [32, 18.4], [20, 18.4]], c: 6, ft: 'sidewalk', ct: null, wt: 'stucco', light: [0.46, 0.44, 0.6] },
@@ -53,7 +53,7 @@
       { id: 'suite', rect: [31, -25, 50, -11], poly: [[31, -25], [46, -25], [50, -21], [50, -11], [31, -11]], f: 2.2, c: 6, ft: 'carpet', ct: 'ceildark', wt: 'curtain', light: [0.8, 0.46, 0.56], fx: 'pulse' },
       { id: 'love', in: 'suite', rect: [36, -23.6, 44, -17], f: 2.65, c: 6, ft: 'shag', ct: 'ceildark', wt: 'curtain', loT: 'gold', light: [0.95, 0.42, 0.56] },
       { id: 'r1', rect: [26, 19.4, 35, 28.4], c: 3, ft: 'shag', ct: 'ceil', wt: 'wpmotel', light: [0.66, 0.54, 0.46] },
-      { id: 'boardwalk', rect: [52, -6, 64, 14], c: 1.2, ft: 'planks', ct: null, wt: 'planks', light: [0.46, 0.44, 0.6] },
+      { id: 'boardwalk', rect: [52, -6, 64, 14], c: 1.2, high: { W: [6.4, 'stucco'], S: 4.4 }, ft: 'planks', ct: null, wt: 'planks', light: [0.46, 0.44, 0.6] },
       { id: 'bait', style: 'office', rect: [53, 15, 64, 25], c: 3.2 },
       { id: 'pierA', rect: [64, 1.5, 80, 9.5], c: 0.4, ft: 'planks', ct: null, wt: 'planks', loT: 'darkwood', light: [0.42, 0.44, 0.62] },
       { id: 'pierB', of: 'pierA', rect: [80, -4, 90, 9.5], c: 0.4, ft: 'planks', ct: null, wt: 'planks', loT: 'darkwood', light: [0.42, 0.44, 0.62] },
@@ -64,7 +64,7 @@
       { id: 'rockA', in: 'light', rect: [106, -1, 116, 9], f: 0.5, c: 0.6, ft: 'concrete', ct: null, wt: 'concrete', loT: 'brickd', light: [0.52, 0.5, 0.62] },
       { id: 'rockB', in: 'rockA', rect: [107.4, 0.4, 114.6, 7.6], f: 1, c: 1, ft: 'concrete', ct: null, wt: 'concrete', loT: 'brickd', light: [0.58, 0.54, 0.62] },
       // ---- water: along the pier, round the light, and the open sea
-      ...[['seaN1', [64, -26, 80, 1.5]], ['seaN0', [52, -26, 64, -6]], ['seaN2', [80, -26, 101, -4]], ['seaS1', [65, 9.5, 74, 30]], ['seaS0', [64, 9.5, 65, 14.6]], ['seaS2', [74, 13.5, 78, 30]], ['seaS3', [78, 9.5, 90, 30]], ['seaS4', [90, 3, 100, 30]], ['seaE1', [121, -26, 160, 3]], ['seaE2', [121, 13, 160, 30]], ['seaF1', [101, -26, 121, -10]], ['seaF2', [101, 18, 121, 30]]].map(([id, rect]) => ({ id, rect, hazard: 'water', f: -1.4, c: -1, ...sea })),
+      ...[['seaN1', [64, -26, 80, 1.5]], ['seaN0', [52, -26, 64, -6]], ['seaN2', [80, -26, 101, -4]], ['seaS1', [65, 9.5, 74, 30]], ['seaS0', [64, 9.5, 65, 14.6]], ['seaS2', [74, 13.5, 78, 30]], ['seaS3', [78, 9.5, 90, 30]], ['seaS4', [90, 3, 100, 30]], ['seaE1', [121, -26, 160, 3]], ['seaE2', [121, 13, 160, 30]], ['seaF1', [101, -26, 121, -10]], ['seaF2', [101, 18, 121, 30]]].map(([id, rect]) => ({ id, rect, hazard: 'water', f: -1.4, c: -1, ...sea, high: { seaN0: { W: [6.4, 'stucco'] }, seaS0: { S: 4.4 }, seaS1: { W: 4.4 }, seaS4: { E: [1, 'concrete'] } }[id] })),
       { id: 'seaB1', rect: [96, 34, 190, 72], poly: [[96, 34], [190, 34], [190, 70], [157, 70], [151, 65], [122, 65], [122, 70], [96, 70]], hazard: 'water', f: -1.4, c: -1.2, ...sea }, { id: 'seaB2', rect: [96, 70, 190, 106], poly: [[96, 70], [122, 70], [122, 75], [130, 75], [130, 77.6], [134, 77.6], [134, 75], [151, 75], [157, 70], [190, 70], [190, 106], [96, 106]], hazard: 'water', f: -1.4, c: -1.2, ...sea },
       { id: 'launch', of: 'aftB', rect: [130, 75, 134, 77.6], f: 0.1, c: 0.6, ft: 'planks', loT: 'hull', ...sea },
       ...hull('A', [0, 0]), ...hull('B', O, 'aftB'),
@@ -76,7 +76,7 @@
       { id: 'courtdoor', rect: [19, 6, 20, 8.4], type: 'swing', skin: 'doorclub' }, { id: 'd12', rect: [24, -11, 25.4, -10], type: 'swing', f: 2.2 }, { id: 'dsuite', rect: [35, -11, 36.6, -10], type: 'swing', skin: 'doorclub', f: 2.2 },
       { id: 'wardrobe', rect: [23, -22, 24.4, -21], type: 'hidden', f: 2.2 }, { id: 'thinwall', rect: [30, -16, 31, -14], type: 'break', f: 2.2 }, { id: 'd1', rect: [28, 18.4, 29.4, 19.4], type: 'swing' },
       { id: 'gate', rect: [51, 4.6, 52, 8], type: 'locked', key: 'red', skin: 'doormetal', h: 2.9 }, { id: 'baitdoor', rect: [57, 14, 58.6, 15], type: 'swing' }, { id: 'baitwin', rect: [64, 17, 65, 22], type: 'barred', f: 1.1 },
-      { id: 'piergate', rect: [100, -3.4, 101, 2.4], type: 'seal', h: 3, ft: 'planks', wt: 'hull', ct: 'ceildark' }, { id: 'gang', rect: [121, 7, 122, 9], type: 'locked', skin: 'doormetal', f: 0.4, h: 2.2, auto: 0, msg: 'THE CREW IS STILL ON THE CLOCK.' },
+      { id: 'piergate', rect: [100, -3.4, 101, 2.4], type: 'seal', outside: true, h: 3, ft: 'planks', wt: 'hull', ct: 'ceildark' }, { id: 'gang', rect: [121, 7, 122, 9], type: 'locked', skin: 'doormetal', f: 0.4, h: 2.2, auto: 0, msg: 'THE CREW IS STILL ON THE CLOCK.' },
       { id: 'cabindoor', rect: [134, 7.3, 135, 8.7], type: 'swing', f: 0.4, h: 2.3 },
     ],
     closets: [

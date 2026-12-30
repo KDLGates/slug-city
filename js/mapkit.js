@@ -48,9 +48,9 @@ const MapKit = (() => {
   const linkSector = (l) => {
     const k = LINKS[l.type], f = l.f || 0, h = l.h || k.h;
     const base = { id: l.id, rect: l.rect, f, ft: k.ft || 'concrete', ct: k.ct || 'ceildark', wt: k.wt || 'concrete', light: [0.55, 0.52, 0.52] };
-    for (const o of ['ft', 'ct', 'wt', 'light']) if (l[o] !== undefined) base[o] = l[o];
+    for (const o of ['ft', 'ct', 'wt', 'light', 'outside']) if (l[o] !== undefined) base[o] = l[o];
     if (k.door) return { ...base, c: f, openC: f + h, upT: l.skin || k.door };
-    if (k.crack) return { ...base, c: f, openC: f + h, upT: l.tex || k.crack };
+    if (k.crack) return { ...base, c: f, openC: f + h, upT: l.tex || (l.scripted ? undefined : k.crack) }; // cracks are for walls the player can break: a scripted one looks like the wall around it
     return { ...base, c: f + h };
   };
   // A reserve's way in: a staff door in a wall and a small room behind it.
