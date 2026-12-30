@@ -20,7 +20,7 @@
   const hull = (n, [dx, dz], of) => {
     const R = (a, b, c, d) => [a + dx, b + dz, c + dx, d + dz], deck = { of, outside: true, c: 1.3, ft: 'planks', loT: 'hull', ...sea };
     return [
-      { id: 'aft' + n, ...deck, of: undefined, rect: R(122, 3, 134, 13), f: 0.4, c: 4.2 },
+      { id: 'aft' + n, ...deck, of: undefined, rect: R(122, 3, 134, 13), f: 0.4, c: 4.2, high: { E: [5.6, 'hull'] } },
       { id: 'poop' + n, in: 'aft' + n, ...deck, of: undefined, rect: R(122.6, 4, 126.4, 12), f: 0.9, ft: 'stagewood' },
       { id: 'pooptop' + n, in: 'poop' + n, ...deck, of: undefined, rect: R(123, 5, 125.6, 11), f: 1.4, c: 1.6, ft: 'stagewood' },
       { id: 'port' + n, ...deck, rect: R(134, 3, 142, 5.4), f: 0.4, c: 4.2 }, { id: 'star' + n, ...deck, rect: R(134, 10.6, 142, 13), f: 0.4, c: 4.2 },
@@ -30,10 +30,10 @@
     ].map((r) => { if (!r.of) delete r.of; return r; });
   };
   const fittings = ([dx, dz]) => [
-    ['crate', 131.4, 4.2], ['cratemetal', 129.4, 11.4], ['sandbags', 128, 7.4, 1], ['sandbags', 124.6, 4.6], ['sandbags', 124.6, 11.4], ['fishrack', 132.6, 12.2], ['barrel', 133.2, 3.7], ['icebox', 138, 3.6], ['crate', 139, 12.2], ['fishrack', 147, 4], ['snugpots', 144.4, 3.6], ['cratemetal', 146, 11.8], ['meatbin', 145.4, 7.6, 1], ['sandbags', 149.4, 7.9, 1], ['barrel', 143, 12.3], ['propane', 150.6, 4],
+    ['crate', 131.2, 6.6], ['cratemetal', 129.4, 11.4], ['sandbags', 128, 7.4, 1], ['sandbags', 124.6, 4.6], ['sandbags', 124.6, 11.4], ['fishrack', 132.6, 12.2], ['barrel', 133.2, 3.7], ['icebox', 138, 3.6], ['crate', 139, 12.2], ['fishrack', 147, 4], ['snugpots', 144.4, 3.6], ['cratemetal', 146, 11.8], ['meatbin', 145.4, 7.6, 1], ['sandbags', 149.4, 7.9, 1], ['barrel', 143, 12.3], ['propane', 150.6, 4],
   ].map(([type, x, z, r = 0, o = {}]) => ({ type, at: [x + dx, z + dz], r, ...o }));
   const wheelhouse = (n, [dx, dz]) => [
-    { type: 'neon', at: [133.98 + dx, 8 + dz], r: 3, y: 5, w: 3.6, h: 0.7, t: 'signnecklace', c: [1, 0.9, 0.8], lr: 5, tough: true }, { type: 'neon', at: [142.02 + dx, 8 + dz], r: 1, y: 3, w: 2.2, h: 0.96, t: 'signrich', c: [1, 0.55, 0.25], lr: 5, tough: true },
+    { type: 'neon', at: [133.98 + dx, 8 + dz], r: 3, y: 4.2, w: 3.6, h: 0.7, t: 'signnecklace', c: [1, 0.9, 0.8], lr: 5, tough: true }, { type: 'neon', at: [142.02 + dx, 8 + dz], r: 1, y: 3, w: 2.2, h: 0.96, t: 'signrich', c: [1, 0.55, 0.25], lr: 5, tough: true },
   ];
 
   MapKit.register({
@@ -71,14 +71,14 @@
       { id: 'stageW', of: 'pierA', rect: [80, -4, 82.6, 1], slope: { dir: 'E', rise: 1.2 }, c: 1.4, ft: 'planks', ct: null, wt: 'planks', loT: 'darkwood', light: [0.44, 0.46, 0.62] },
       { id: 'stage', of: 'pierA', rect: [82.6, -4, 87.4, 1], f: 1.2, c: 1.4, ft: 'planks', ct: null, wt: 'planks', loT: 'darkwood', light: [0.44, 0.46, 0.62] },
       { id: 'stageE', of: 'pierA', rect: [87.4, -4, 90, 1], slope: { dir: 'W', rise: 1.2 }, c: 1.4, ft: 'planks', ct: null, wt: 'planks', loT: 'darkwood', light: [0.44, 0.46, 0.62] },
-      { id: 'pierC', of: 'pierA', rect: [90, -4, 100, 3], c: 0.4, ft: 'planks', ct: null, wt: 'planks', loT: 'darkwood', light: [0.42, 0.44, 0.62] },
+      { id: 'pierC', of: 'pierA', rect: [90, -4, 100, 3], c: 0.4, high: { E: [1.85, 'concrete'] }, ft: 'planks', ct: null, wt: 'planks', loT: 'darkwood', light: [0.42, 0.44, 0.62] },
       { id: 'raft', rect: [74, 10.5, 78, 13.5], f: -1, c: 0.4, ft: 'planks', ct: null, wt: 'planks', loT: 'darkwood', light: [0.7, 0.42, 0.4], secret: true, tell: 'a flare burning on a raft below the pier' },
       { id: 'pontoon', of: 'pierA', rect: [74, 9.5, 78, 10.5], f: -0.5, c: 0.4, ft: 'planks', ct: null, wt: 'planks', loT: 'darkwood', light: [0.5, 0.42, 0.5] },
-      { id: 'light', rect: [101, -10, 121, 18], poly: [[101, -10], [117, -10], [121, -6], [121, 18], [101, 18]], c: 1, ft: 'concrete', ct: null, wt: 'concrete', loT: 'concrete', light: [0.46, 0.46, 0.62] },
+      { id: 'light', rect: [101, -10, 121, 18], poly: [[101, -10], [117, -10], [121, -6], [121, 18], [101, 18]], c: 1, high: { W: [2.4, 'concrete'] }, ft: 'concrete', ct: null, wt: 'concrete', loT: 'concrete', light: [0.46, 0.46, 0.62] },
       { id: 'rockA', in: 'light', rect: [106, -1, 116, 9], f: 0.5, c: 0.6, ft: 'concrete', ct: null, wt: 'concrete', loT: 'brickd', light: [0.52, 0.5, 0.62] },
       { id: 'rockB', in: 'rockA', rect: [107.4, 0.4, 114.6, 7.6], f: 1, c: 1, ft: 'concrete', ct: null, wt: 'concrete', loT: 'brickd', light: [0.58, 0.54, 0.62] },
       // ---- water: along the pier, round the light, and the open sea
-      ...[['seaN1', [64, -26, 80, 1.5]], ['seaN0', [52, -26, 64, -6]], ['seaN2', [80, -26, 101, -4]], ['seaS1', [65, 9.5, 74, 30]], ['seaS0', [64, 9.5, 65, 14.6]], ['seaS2', [74, 13.5, 78, 30]], ['seaS3', [78, 9.5, 90, 30]], ['seaS4', [90, 3, 100, 30]], ['seaE1', [121, -26, 160, 3]], ['seaE2', [121, 13, 160, 30]], ['seaF1', [101, -26, 121, -10]], ['seaF2', [101, 18, 121, 30]]].map(([id, rect]) => ({ id, rect, hazard: 'water', f: -1.4, c: -1, ...sea, high: { seaN0: { W: [7.6, 'snugwall'] }, seaS0: { S: 4.4 }, seaS1: { W: 4.4 }, seaS4: { E: [1, 'concrete'] } }[id] })),
+      ...[['seaN1', [64, -26, 80, 1.5]], ['seaN0', [52, -12, 64, -6]], ['seaN3', [52, -26, 64, -12]], ['seaN2', [80, -26, 101, -4]], ['seaS1', [65, 9.5, 74, 30]], ['seaS0', [64, 9.5, 65, 14.6]], ['seaS2', [74, 13.5, 78, 30]], ['seaS3', [78, 9.5, 90, 30]], ['seaS4', [90, 3, 100, 30]], ['seaE1', [121, -26, 160, 3]], ['seaE2', [121, 13, 160, 30]], ['seaF1', [101, -26, 121, -10]], ['seaF2', [101, 18, 121, 30]]].map(([id, rect]) => ({ id, rect, hazard: 'water', f: -1.4, c: -1, ...sea, high: { seaN3: { W: [7.6, 'snugwall'] }, seaN0: { W: [4.6, 'snugwall'] }, seaS0: { S: 4.4 }, seaS1: { W: 4.4 }, seaS4: { E: [2.4, 'concrete'] }, seaN2: { E: [2.4, 'concrete'] }, seaF2: { W: [2.4, 'concrete'] } }[id] })),
       { id: 'seaB1', rect: [96, 34, 190, 72], poly: [[96, 34], [190, 34], [190, 70], [157, 70], [151, 65], [122, 65], [122, 70], [96, 70]], hazard: 'water', f: -1.4, c: -1.2, ...sea }, { id: 'seaB2', rect: [96, 70, 190, 106], poly: [[96, 70], [122, 70], [122, 75], [130, 75], [130, 77.6], [134, 77.6], [134, 75], [151, 75], [157, 70], [190, 70], [190, 106], [96, 106]], hazard: 'water', f: -1.4, c: -1.2, ...sea },
       { id: 'launch', of: 'aftB', rect: [130, 75, 134, 77.6], f: 0.1, c: 0.6, ft: 'planks', loT: 'hull', ...sea },
       ...hull('A', [0, 0]), ...hull('B', O, 'aftB'),
@@ -166,8 +166,8 @@
       ['bullets', 25.8, 27.6], ['medkit', 21.4, 24], ['grenades', 28.6, 27.2], ['shells', 33.8, 23.8], ['drum', 44.6, 28], ['soda', 38, 27],
       ['shells', 54, -4.6], ['medkit', 62.6, 3.4], ['drum', 60.4, 11.6], ['rockets', 54.4, 23.6], ['grenades', 60, 22.4], ['drum', 56, 23.6], ['shells', 55.6, 16.6], 
       ['medkit', 81.4, 1.6], ['shells', 72.6, 5.6], ['drum', 88.6, 7.2], ['shells', 95, 1.6], ['rockets', 75.8, 12.4], ['vest', 76.2, 11.2], ['footlong', 74.8, 11],
-      ['medkit', 119.8, 1], ['shells', 105, -8.6], ['drum', 114, 15.6], ['rockets', 114.4, 4, 4], ['medkit', 112, -4, 4], ['shells', 118.4, 8], ['fuel', 103, 11], ['drum', 113.4, -8.6], ['shells', 104.4, 17],
-      ['medkit', 136, 9], ['drum', 131, 6.4], ['shells', 127, 9], ['rockets', 152, 8],
+      ['medkit', 119.8, 1], ['shells', 104.4, -5.4], ['drum', 114, 15.6], ['rockets', 114.4, 4, 4], ['medkit', 112, -4, 4], ['shells', 118.4, 8], ['fuel', 103, 11], ['drum', 113.4, -8.6], ['shells', 104.4, 17],
+      ['medkit', 136, 9], ['drum', 130, 9.4], ['shells', 127, 9], ['rockets', 152, 8],
       ['medkit', 123.4, 70], ['shells', 131, 67.6], ['rockets', 132.4, 70, 3.1], ['drum', 127.2, 71.6], ['shells', 144, 72.2], ['drum', 147.4, 68.2], ['rockets', 152, 69], ['shells', 136, 66.4], ['drum', 136, 73.8], ['snack', 144, 66.2],
     ],
     npcs: [{ who: 'lola', at: [13.4, 3.6], face: Math.PI, drop: [16.4, 6] }, { who: 'pearl', at: [130, 8.8], face: 1.57, drop: [130, 6] }],
@@ -193,7 +193,7 @@
       { id: 'park', kind: 'explore', room: 'park', at: [-6, 7], objective: 'CHECK IN AT THE SNUG HARBOR', talk: [['DEE', 'SNUG HARBOR. I HONEYMOONED THERE.'], ['YOU', 'ROMANTIC?'], ['DEE', 'HE FELL ASLEEP. I LEARNED TO PICK LOCKS.']] },
       { id: 'lobby', kind: 'skirmish', room: 'lobby', at: [8, 9.4], checkpoint: true, objective: 'GET THROUGH THE LOBBY', foes: [['goon', 16.4, 8.6], ['enforcer', 11.4, 10.8], ['bellhop', 17.4, 7.2], ['goon', 14.6, 11, 'W', { on: 'mezz' }]], say: 'I HAVE A RESERVATION. SEVERAL, ACTUALLY.' },
       { id: 'court', kind: 'arena', room: 'court', at: [24, 7.4], objective: 'CLEAR THE POOL COURT', seal: ['courtdoor', 'updoor', 'd12', 'dsuite', 'gate', 'd1', 'd2', 'icegap'], doors: ['courtW', 'courtS', 'linenup'],
-        foes: [['goon', 45, -2.4], ['goon', 38, -6.6], ['enforcer', 49, 7.4], ['marksman', 34, 20.4, 'N', { on: 'galS' }], ['goon', 40, -10.4, 'S', { on: 'galN' }], ['sudser', 36, 11.4]],
+        foes: [['goon', 45, -2.4], ['goon', 38, -6.6], ['enforcer', 49, 7.4], ['marksman', 32.4, 20.4, 'N', { on: 'galS' }], ['goon', 40, -10.4, 'S', { on: 'galN' }], ['sudser', 36, 11.4]],
         squads: [[['leech', 'leech', 'leech', 'leech', 'goon', 'goon'], 'POOL IS OPEN. SO ARE THEIR MOUTHS.'], [['bellhop', 'enforcer', 'drone', 'drone'], '"BAGGAGE COMING THROUGH!"'], [['marksman', 'peeper', 'sudser', 'enforcer', 'goon'], '"EVERYBODY WITH A ROOM NUMBER, GET ON THE BALCONY!"'], [['bellhop', 'griller', 'enforcer', 'kegger', 'goon'], '"DID SOMEBODY ORDER A BARBECUE?"']],
         reward: ['snack', 'shells', 'drum'], after: 'POOL IS CLOSED.' },
       { id: 'suite', kind: 'skirmish', room: 'suite', at: [36, -15.4], checkpoint: true, objective: 'GATE KEY: THE HONEYMOON SUITE', before: [['foot', 49.7, -1.6], ['stairs', 49.7, -10.6, 3], ['walk', 36, -10.4, 3]], foes: [['masseur', 43, -17], ['bruiser', 38.4, -18.8], ['peeper', 44.6, -20.6, 'W']], say: 'SORRY, GENTS. WRONG ROOM. NO. RIGHT ROOM.' },
