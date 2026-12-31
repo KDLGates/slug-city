@@ -71,6 +71,23 @@ ART.push(() => {
   const plate = (name, w, bg, fg, a, b) => tex(name, w, 32, 'metal', (p) => { p.each((x, y) => shade(bg, 0.9 + hash2(x >> 1, y, 4) * 0.14)); frame(p, fg, 1); p.ctext(a, 6, fg).ctext(b, 18, fg); p.grime(0.2, 4, 7); });
   plate('br_sign_cut', 112, [40, 96, 78], [244, 236, 214], 'CUTTING ROOM', 'COUNT YOUR FINGERS'); plate('br_sign_hall', 112, [176, 34, 34], [255, 232, 170], 'STUFFING HALL', 'FILL TO THE LINE'); plate('br_sign_smoke', 112, [60, 42, 34], [255, 190, 90], 'SMOKEHOUSE', 'LOW, SLOW, LOUD'); plate('br_sign_grill', 120, [30, 28, 32], [255, 150, 60], 'THE GRILL', 'HE COOKS. YOU CLAP.');
   tex('br_label', 96, 40, 'soft', (p) => { p.each(() => [238, 226, 196]); frame(p, [170, 30, 32], 2); p.ctext('GRADE "EH"', 6, [170, 30, 32]).ctext('LIPS, TIPS', 17, [60, 40, 36]).ctext('AND QUIPS', 28, [60, 40, 36]); p.grime(0.2, 4, 3); });
+  // locked freezer door: ice-white slab, red key band, and a card reader. Staff doors stay grey metal.
+  tex('br_door_cold', 96, 128, 'metal', (p) => {
+    p.each((x, y) => {
+      const frost = vnoise(x / 10, y / 12, 8, 41), ice = frost > 0.62;
+      return ice ? shade([214, 236, 246], 0.92 + hash2(x, y, 4) * 0.08) : shade([168, 206, 222], 0.9 + hash2(x >> 2, y >> 2, 7) * 0.12);
+    });
+    p.bevel(0, 0, 96, 128, 0.4);
+    frame(p, [48, 92, 118], 3);
+    p.rect(8, 10, 80, 28, [28, 72, 98]).bevel(8, 10, 80, 28, -0.25);
+    p.ctext('FREEZER', 18, [226, 246, 255], 2, 128);
+    p.rect(0, 50, 96, 26, [196, 28, 34]);
+    p.rect(0, 50, 96, 2, [255, 210, 120], 128).rect(0, 74, 96, 2, [120, 16, 20]);
+    p.ctext('RED KEY', 57, [255, 244, 220], 2, 128);
+    p.rect(34, 86, 28, 18, [22, 26, 34]).rect(38, 90, 20, 4, [80, 190, 255], 128).rect(38, 96, 8, 3, [255, 70, 50], 128);
+    p.rect(10, 108, 18, 8, [70, 110, 128]).rect(68, 108, 18, 8, [70, 110, 128]);
+    for (let i = 0; i < 18; i++) { const x = 6 + ((hash2(i, 2, 19) * 84) | 0), y = 40 + ((hash2(i, 5, 19) * 8) | 0); p.set(x, y, [236, 248, 255], 128); }
+  });
 });
 
 // `shelter` is good cover, `toy` something to shoot, kick or burn: tools/mapcheck.js reads both
