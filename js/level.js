@@ -7,7 +7,7 @@
 const NORTH = 0, SOUTH = Math.PI, WEST = Math.PI / 2, EAST = -Math.PI / 2;
 
 const LEVELS = [];
-const HINGED = ['doorclub', 'doorwood', 'doormetal', 'doorblue'];
+const HINGED = ['doorclub', 'doorwood', 'doormetal', 'doorblue', 'br_door_cold'];
 class Door {
   constructor(id, o = {}) {
     const s = G.world.byId[id]; Object.assign(this, { sec: s, closedC: s.f, openC: s.openC, open: false, v: 0, wait: 0, auto: 5, speed: 5, locked: false, ...o });
