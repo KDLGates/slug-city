@@ -89,7 +89,7 @@ Object.assign(TYPES, {
   },
   // ---- the harbour light. The beam goes round; with o.v it slides past once the boat has sailed (flag 'sail')
   lighthouse(p, o) {
-    p.hw = p.hd = 2.1; p.h = 25; p.mat = 'stone'; p.label = 'ADMIRE'; const L = FX.lamp(p.x, p.y + 4, p.z, 16, [1, 0.94, 0.7], 1.1), D = FX.lamp(p.x, p.y + 2.4, p.z + 3, 7, [1, 0.8, 0.5], 0.9);
+    p.hw = p.hd = 2.1; p.h = 25; p.mat = 'stone'; p.label = 'ADMIRE'; const L = FX.lamp(p.x, p.y + 22.1, p.z, 36, [1, 0.94, 0.7], 1.1), D = FX.lamp(p.x, p.y + 2.4, p.z + 3, 7, [1, 0.8, 0.5], 0.9);
     p.build = (b) => {
       b.cyl(0, 0, 0, 1, 2.4, 'concrete', 'concrete', 14, 2.3, { wrap: 4 }); b.cyl(0, 0, 1, 20.6, 2.1, 'lighthouse', null, 14, 1.35, { wrap: 3 }); b.cyl(0, 0, 20.6, 21, 2, 'metal', 'metalfloor', 14, 2, { wrap: 4 });
       b.cyl(0, 0, 21, 23.2, 0.95, 'neonstrip', null, 10, 0.9, { wrap: 2 }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.box(Math.cos(a) * 1.15 - 0.05, 21, Math.sin(a) * 1.15 - 0.05, Math.cos(a) * 1.15 + 0.05, 23.2, Math.sin(a) * 1.15 + 0.05, 'black'); }
@@ -97,10 +97,9 @@ Object.assign(TYPES, {
     };
     p.use = () => G.say(pick(['EIGHTY FEET AND NEVER BLINKS.', 'IT GOES ROUND ALL NIGHT. SHOW-OFF.']));
     p.tick = (dt) => {
-      if (!p.glass) { const b = new GeoB(p.sec.idx); for (const s of [1, -1]) { b.sign(s * 11.5, 0, 0.02, 0, 1, 21, 2.6, s > 0 ? 'beam' : 'beam2', 0, 0); b.sign(s * 11.5, 0, -0.02, 0, -1, 21, 2.6, s > 0 ? 'beam2' : 'beam', 0, 0); } p.glass = b.mesh(); R.scene.add(p.glass); }
-      if (o.v && G.flags.sail) { p.x = Math.max(o.stop, p.x + o.v * dt); p.bounds(); if (p.mesh) p.mesh.position.x = p.x; D.x = p.x; }
-      if (o.v || o.quay) { const on = !!o.v === !!G.flags.sail; p.glass.visible = on; if (p.mesh) p.mesh.visible = on; D.k = on ? 0.9 : 0; L.k = on ? 1.1 : 0; }
-      const a = G.time * 0.7; p.glass.position.set(p.x, p.y + 22.1, p.z); p.glass.rotation.y = a; L.x = p.x + Math.cos(a) * 11; L.z = p.z - Math.sin(a) * 11;
+      if (o.v && G.flags.sail) { p.x = Math.max(o.stop, p.x + o.v * dt); p.bounds(); if (p.mesh) p.mesh.position.x = p.x; D.x = p.x; L.x = p.x; }
+      if (o.v || o.quay) { const on = !!o.v === !!G.flags.sail; if (p.mesh) p.mesh.visible = on; D.k = on ? 0.9 : 0; L.k = on ? 1.1 : 0; }
+      const a = G.time * 0.7; L.x = p.x + Math.cos(a) * 11; L.y = p.y + 22.1; L.z = p.z - Math.sin(a) * 11;
     };
   },
   // a sign on a tall pole, lit on both sides: for places too low-built to hang one on
