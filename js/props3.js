@@ -97,10 +97,9 @@ Object.assign(TYPES, {
     };
     p.use = () => G.say(pick(['EIGHTY FEET AND NEVER BLINKS.', 'IT GOES ROUND ALL NIGHT. SHOW-OFF.']));
     p.tick = (dt) => {
-      if (!p.glass) { const b = new GeoB(p.sec.idx); for (const s of [1, -1]) { b.sign(s * 11.5, 0, 0.02, 0, 1, 21, 2.6, s > 0 ? 'beam' : 'beam2', 0, 0); b.sign(s * 11.5, 0, -0.02, 0, -1, 21, 2.6, s > 0 ? 'beam2' : 'beam', 0, 0); } p.glass = b.mesh(); R.scene.add(p.glass); }
-      if (o.v && G.flags.sail) { p.x = Math.max(o.stop, p.x + o.v * dt); p.bounds(); if (p.mesh) p.mesh.position.x = p.x; D.x = p.x; }
-      if (o.v || o.quay) { const on = !!o.v === !!G.flags.sail; p.glass.visible = on; if (p.mesh) p.mesh.visible = on; D.k = on ? 0.9 : 0; L.k = on ? 1.1 : 0; }
-      const a = G.time * 0.7; p.glass.position.set(p.x, p.y + 22.1, p.z); p.glass.rotation.y = a; L.x = p.x + Math.cos(a) * 11; L.y = p.y + 22.1; L.z = p.z - Math.sin(a) * 11;
+      if (o.v && G.flags.sail) { p.x = Math.max(o.stop, p.x + o.v * dt); p.bounds(); if (p.mesh) p.mesh.position.x = p.x; D.x = p.x; L.x = p.x; }
+      if (o.v || o.quay) { const on = !!o.v === !!G.flags.sail; if (p.mesh) p.mesh.visible = on; D.k = on ? 0.9 : 0; L.k = on ? 1.1 : 0; }
+      const a = G.time * 0.7; L.x = p.x + Math.cos(a) * 11; L.y = p.y + 22.1; L.z = p.z - Math.sin(a) * 11;
     };
   },
   // a sign on a tall pole, lit on both sides: for places too low-built to hang one on
