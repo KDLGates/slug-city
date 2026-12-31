@@ -298,7 +298,7 @@ R.buildSector = (s) => {
       const lt = nb.loT || s.wt;
       seg(fa, fb, Math.max(na, fa), Math.max(nbB, fb), lt, nb.loT ? nb.f - Tex[lt].h / PPM : s.f);
     }
-    const nc = ceil(nb);
+    const facing = nb.walls.find((q) => q.nb === s), nc = Math.max(ceil(nb), facing && facing.top != null ? facing.top : ceil(nb));
     if (nc < sc && !(nb.sky && s.sky)) {
       const ut = nb.upT || wt;
       if (nb.swing) seg(nc, nc, sc, sc, wt, s.f);
